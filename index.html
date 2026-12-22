@@ -24,7 +24,7 @@
   h1 span { font-weight: 500; color: var(--dim); }
   main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
   section {
-    padding: clamp(1.25rem, 4vw, 3rem); display: flex; flex-direction: column; justify-content: center;
+    padding: clamp(1.25rem, 4vw, 3rem); display: flex; flex-direction: column; padding-top: clamp(1.25rem, 10vh, 7rem);
     background: var(--road-2); border-block: 1px solid var(--line); min-width: 0;
   }
   section + section { border-left: 1px solid var(--line); }
@@ -36,7 +36,12 @@
   .state.small { font-size: clamp(3rem, 9vw, 7rem); line-height: 1; }
   .where { font: 700 clamp(1.6rem, 3.6vw, 2.75rem)/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; }
   .count { font-size: clamp(1.1rem, 2vw, 1.4rem); font-variant-numeric: tabular-nums; margin-top: .35rem; }
-  .after { margin-top: 1.25rem; min-height: 1.45em; color: var(--dim); }
+  .after { margin-top: 1.25rem; color: var(--dim); }
+  .after:empty { display: none; }
+  .times { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1.25rem; margin-top: 1.25rem; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+  .times[hidden] { display: none; }
+  .after:not(:empty) + .times { margin-top: .35rem; }
+  dt { font-weight: 600; text-align: right; }
   section.on { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
   section.on h2, section.on .state, section.on .after { color: var(--ink); }
   footer { color: var(--dim); font-size: .9rem; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
@@ -53,8 +58,8 @@
 <body>
 <header><h1>austin and brandons frigate calc <span>(calc is short for calculator)</span></h1></header>
 <main>
-  <section id="na"><h2>North America</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p></section>
-  <section id="eu"><h2>Europe</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p></section>
+  <section id="na"><h2>North America</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p><dl class="times" hidden><dt>🇺🇸 USA</dt><dd class="usa"></dd><dt>Canada</dt><dd class="canada"></dd></dl></section>
+  <section id="eu"><h2>Europe</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p><dl class="times" hidden><dt>🇺🇸 USA</dt><dd class="usa"></dd><dt>Canada</dt><dd class="canada"></dd></dl></section>
 </main>
 <footer>
   <span id="warn" role="status"></span>
@@ -65,23 +70,27 @@
 const HOUR = 3600e3;
 let schedule = null, loadFailed = false;
 
-const clock = t => {
-  const d = new Date(t), today = new Date(), tomorrow = new Date();
-  tomorrow.setDate(today.getDate() + 1);
-  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (d.toDateString() === today.toDateString()) return 'today at ' + time;
-  if (d.toDateString() === tomorrow.toDateString()) return 'tomorrow at ' + time;
-  return d.toLocaleDateString([], { weekday: 'long' }) + ' at ' + time;
+// B.C. stopped changing its clocks in 2026 and stays at UTC-7 all year. The fixed zone
+// (Etc/GMT+7 means UTC-7) is right even in browsers whose Vancouver rules are out of date.
+const USA = 'America/Los_Angeles', CANADA = 'Etc/GMT+7';
+const clock = (t, timeZone) => {
+  const day = x => new Date(x).toLocaleDateString('en-CA', { timeZone });
+  const days = Math.round((Date.parse(day(t)) - Date.parse(day(Date.now()))) / 864e5);
+  const time = new Date(t).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
+  return time + (days === 0 ? ' today' : days === 1 ? ' tomorrow'
+    : ' ' + new Date(t).toLocaleDateString('en-US', { timeZone, weekday: 'long' }));
 };
 const left = ms => {
   const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
   return (h ? h + 'h ' : '') + (h || m ? m + 'm ' : '') + s % 60 + 's';
 };
-const show = (id, on, state, where = '', count = '', after = '') => {
+const show = (id, on, state, where = '', count = '', after = '', at = 0) => {
   const el = document.getElementById(id);
   el.classList.toggle('on', on);
   const set = (sel, text) => { const n = el.querySelector(sel); if (n.textContent !== text) n.textContent = text; };
   set('.state', state); set('.where', where); set('.count', count); set('.after', after);
+  set('.usa', at ? clock(at, USA) : ''); set('.canada', at ? clock(at, CANADA) : '');
+  el.querySelector('.times').hidden = !at;
   el.querySelector('.state').classList.toggle('small', state.length > 3);
 };
 
@@ -99,11 +108,11 @@ function draw() {
     const next = r.frigate.find(e => e.start > now);
     if (live) {
       show(id, true, 'ON', live.map, 'Leaves in ' + left(live.end - now),
-        next ? `Next: ${next.map}, ${clock(next.start)}` : '');
+        next ? 'Next: ' + next.map : '', next ? next.start : 0);
     } else if (next) {
-      show(id, false, 'OFF', 'Next: ' + next.map, 'Starts in ' + left(next.start - now), clock(next.start).replace(/^./, c => c.toUpperCase()));
+      show(id, false, 'OFF', 'Next: ' + next.map, 'Starts in ' + left(next.start - now), '', next.start);
     } else {
-      show(id, false, 'OFF', 'Nothing scheduled yet', 'Schedule is known until ' + clock(r.through));
+      show(id, false, 'OFF', 'Nothing scheduled yet', 'Schedule is known until ' + clock(r.through, USA) + ' (USA)');
     }
   }
   const age = now - schedule.updated;
