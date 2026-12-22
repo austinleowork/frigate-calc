@@ -1,0 +1,69 @@
+name: Update schedule and publish
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */2 * * *'   # every 2 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # If this fails, the last good schedule.json is kept and still published.
+      - name: Get schedule from MetaForge
+        id: fetch
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          for region in north-america europe; do
+            curl -fsS --retry 3 --max-time 30 -A 'frigate-calc (hobby GitHub Pages site)' \
+              "https://metaforge.app/api/arc-raiders/events-schedule?region=$region" -o "/tmp/$region.json"
+            jq -e --arg r "$region" '.region == $r and (.data | length > 0)' "/tmp/$region.json" > /dev/null
+          done
+          jq -n --slurpfile na /tmp/north-america.json --slurpfile eu /tmp/europe.json '
+            def slim: {
+              through: ([.data[].endTime] | max),
+              frigate: ([.data[] | select(.name | test("frigate"; "i"))
+                | {map, start: .startTime, end: .endTime}] | sort_by(.start))
+            };
+            {updated: (now * 1000 | floor), na: ($na[0] | slim), eu: ($eu[0] | slim)}
+          ' > /tmp/schedule.json
+          mv /tmp/schedule.json schedule.json
+
+      - name: Save schedule
+        if: steps.fetch.outcome == 'success'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add schedule.json
+          git diff --cached --quiet || { git commit -m 'Update schedule' && git push; }
+
+      - name: Collect site files
+        run: mkdir _site && cp index.html schedule.json _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: deploy
+
+      # Turn the run red so GitHub emails you, after the site is already published.
+      - name: Report a failed update
+        if: steps.fetch.outcome == 'failure'
+        run: echo '::error::MetaForge fetch failed. Site is using the last saved schedule.' && exit 1
