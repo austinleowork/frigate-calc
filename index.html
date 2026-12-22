@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>austin and brandons frigate calc (calc is short for calculator)</title>
+<meta name="description" content="Is the ARC Frigate up? NA and EU.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --road: #1b2023; --road-2: #22292c; --line: #39444a;
+    --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+    background: var(--road); color: var(--text); font: 400 1rem/1.45 Barlow, system-ui, sans-serif;
+  }
+  header, footer { padding: 1rem clamp(1rem, 4vw, 3rem); }
+  h1 { font: 700 1.5rem/1.15 "Barlow Condensed", "Arial Narrow", sans-serif; }
+  h1 span { font-weight: 500; color: var(--dim); }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+  section {
+    padding: clamp(1.25rem, 4vw, 3rem); display: flex; flex-direction: column; justify-content: center;
+    background: var(--road-2); border-block: 1px solid var(--line); min-width: 0;
+  }
+  section + section { border-left: 1px solid var(--line); }
+  h2 { font: 600 1.125rem/1.3 Barlow, system-ui, sans-serif; color: var(--dim); }
+  .state {
+    font: 800 clamp(6rem, 21vw, 17rem)/.86 "Barlow Condensed", "Arial Narrow", sans-serif;
+    margin: .08em 0 .14em -.03em; color: #59666c;
+  }
+  .state.small { font-size: clamp(3rem, 9vw, 7rem); line-height: 1; }
+  .where { font: 700 clamp(1.6rem, 3.6vw, 2.75rem)/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; }
+  .count { font-size: clamp(1.1rem, 2vw, 1.4rem); font-variant-numeric: tabular-nums; margin-top: .35rem; }
+  .after { margin-top: 1.25rem; min-height: 1.45em; color: var(--dim); }
+  section.on { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
+  section.on h2, section.on .state, section.on .after { color: var(--ink); }
+  footer { color: var(--dim); font-size: .9rem; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+  footer a { color: var(--text); }
+  #warn { color: var(--lamp); font-weight: 600; }
+  #warn:empty { display: none; }
+  @media (max-width: 640px) {
+    main { grid-template-columns: 1fr; grid-auto-rows: 1fr; }
+    section + section { border-left: 0; }
+    .state { font-size: clamp(6rem, 34vw, 10rem); }
+  }
+</style>
+</head>
+<body>
+<header><h1>austin and brandons frigate calc <span>(calc is short for calculator)</span></h1></header>
+<main>
+  <section id="na"><h2>North America</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p></section>
+  <section id="eu"><h2>Europe</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p></section>
+</main>
+<footer>
+  <span id="warn" role="status"></span>
+  <span id="updated"></span>
+  <span>Schedule from <a href="https://metaforge.app/arc-raiders">MetaForge</a></span>
+</footer>
+<script>
+const HOUR = 3600e3;
+let schedule = null, loadFailed = false;
+
+const clock = t => {
+  const d = new Date(t), today = new Date(), tomorrow = new Date();
+  tomorrow.setDate(today.getDate() + 1);
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === today.toDateString()) return 'today at ' + time;
+  if (d.toDateString() === tomorrow.toDateString()) return 'tomorrow at ' + time;
+  return d.toLocaleDateString([], { weekday: 'long' }) + ' at ' + time;
+};
+const left = ms => {
+  const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return (h ? h + 'h ' : '') + (h || m ? m + 'm ' : '') + s % 60 + 's';
+};
+const show = (id, on, state, where = '', count = '', after = '') => {
+  const el = document.getElementById(id);
+  el.classList.toggle('on', on);
+  const set = (sel, text) => { const n = el.querySelector(sel); if (n.textContent !== text) n.textContent = text; };
+  set('.state', state); set('.where', where); set('.count', count); set('.after', after);
+  el.querySelector('.state').classList.toggle('small', state.length > 3);
+};
+
+function draw() {
+  const now = Date.now(), warn = document.getElementById('warn');
+  if (!schedule) {
+    if (loadFailed) for (const id of ['na', 'eu']) show(id, false, 'No data', '', 'Could not load the schedule. Retrying every minute.');
+    return;
+  }
+  for (const id of ['na', 'eu']) {
+    const r = schedule[id];
+    // Past the end of the saved schedule we do not know, so never claim OFF.
+    if (now >= r.through) { show(id, false, 'No data', '', 'The saved schedule ran out. Check in game.'); continue; }
+    const live = r.frigate.find(e => e.start <= now && now < e.end);
+    const next = r.frigate.find(e => e.start > now);
+    if (live) {
+      show(id, true, 'ON', live.map, 'Leaves in ' + left(live.end - now),
+        next ? `Next: ${next.map}, ${clock(next.start)}` : '');
+    } else if (next) {
+      show(id, false, 'OFF', 'Next: ' + next.map, 'Starts in ' + left(next.start - now), clock(next.start).replace(/^./, c => c.toUpperCase()));
+    } else {
+      show(id, false, 'OFF', 'Nothing scheduled yet', 'Schedule is known until ' + clock(r.through));
+    }
+  }
+  const age = now - schedule.updated;
+  document.getElementById('updated').textContent = 'Updated ' + (age < HOUR ? 'within the last hour' : Math.floor(age / HOUR) + 'h ago');
+  warn.textContent = age > 12 * HOUR ? 'Schedule has not refreshed lately, so double check in game.' : '';
+}
+
+async function load() {
+  try {
+    const res = await fetch('schedule.json?t=' + Math.floor(Date.now() / 60e3), { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    schedule = await res.json();
+    loadFailed = false;
+  } catch (err) { loadFailed = true; }
+  draw();
+}
+load();
+setInterval(draw, 1000);
+setInterval(() => { if (loadFailed || Date.now() % (5 * 60e3) < 60e3) load(); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
