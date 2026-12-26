@@ -36,20 +36,20 @@
   <canvas id="sky" aria-label="Geese flying over a lake. Click or tap them."></canvas>
   <div id="panel">
     <h1 id="title">Goose season</h1>
-    <p id="text">Click or tap the geese. You get three shots at each one, and they keep getting faster. Let three get away and you're done.</p>
+    <p id="text">Click or tap the geese. You get three shots at each one, and they keep getting faster. Let three get away and you're done. Rumor has it one of them is golden.</p>
     <button id="start">Start</button>
   </div>
 </main>
 <footer>
-  <div><span>Geese</span><strong id="score">0</strong></div>
+  <div><span>Score</span><strong id="score">0</strong></div>
   <div><span>Best</span><strong id="best">0</strong></div>
   <div><span>Shots</span><strong id="shots">3</strong></div>
   <div><span>Got away</span><strong id="away">0 of 3</strong></div>
 </footer>
 <script>
 const $ = id => document.getElementById(id), cv = $('sky'), cx = cv.getContext('2d'), KEY = 'frigate-geese';
-const SHOTS = 3, LIVES = 3, SIZE = .85, rand = (a, b) => a + Math.random() * (b - a);
-let W = 0, H = 0, S = 1, playing = false, score = 0, away = 0, shots = SHOTS, best = 0;
+const SHOTS = 3, LIVES = 3, GOLD_POINTS = 69, GOLD_ODDS = .1, rand = (a, b) => a + Math.random() * (b - a);
+let W = 0, H = 0, S = 1, playing = false, score = 0, away = 0, flown = 0, shots = SHOTS, best = 0;
 let goose = null, wait = 0, clock = 0, bits = [], backdrop = null;
 try { best = +localStorage.getItem(KEY) || 0; } catch {}
 
@@ -88,12 +88,13 @@ function resize() {
   }
 }
 
-function launch() {
-  goose = { dir: Math.random() < .5 ? 1 : -1, k: 0, secs: Math.max(.95, 2.7 * .945 ** (score + away)), base: rand(.28, .46), amp: rand(.08, .2), freq: rand(5, 11), phase: rand(0, 6), x: -999, y: 0, tilt: 0, down: false, vy: 0 };
+function launch(gold = flown >= 3 && Math.random() < GOLD_ODDS) {
+  goose = { gold, size: gold ? .48 : .85, dir: Math.random() < .5 ? 1 : -1, k: 0, secs: gold ? .9 : Math.max(.95, 2.7 * .945 ** flown), base: rand(.28, .46), amp: gold ? rand(.14, .24) : rand(.08, .2), freq: gold ? rand(12, 17) : rand(5, 11), phase: rand(0, 6), x: -999, y: 0, tilt: 0, down: false, vy: 0 };
+  if (!gold) flown++;
   shots = SHOTS; hud();
 }
 function hud() { $('score').textContent = score; $('best').textContent = best; $('shots').textContent = shots; $('away').textContent = away + ' of ' + LIVES; }
-function start() { score = away = 0; goose = null; bits = []; wait = .5; shots = SHOTS; playing = true; $('panel').hidden = true; hud(); }
+function start() { score = away = flown = 0; goose = null; bits = []; wait = .5; shots = SHOTS; playing = true; $('panel').hidden = true; hud(); }
 const BRAGS = [
   'The USA is still better: we put people on the moon.',
   'The USA is still better: free refills.',
@@ -112,7 +113,7 @@ let deck = [];
 const brag = () => { if (!deck.length) deck = [...BRAGS].sort(() => Math.random() - .5); return deck.pop(); };   // no repeats until all are used
 function end() {
   playing = false;
-  $('title').textContent = score === 1 ? '1 goose' : score + ' geese';
+  $('title').textContent = score === 1 ? '1 point' : score + ' points';
   $('text').textContent = (score && score >= best ? 'That\'s your best yet.' : 'Your best is ' + best + '.') + ' ' + brag();
   $('start').textContent = 'Go again'; $('start').disabled = true; $('panel').hidden = false;
   setTimeout(() => $('start').disabled = false, 700);    // so a late shot doesn't restart the game
@@ -120,17 +121,18 @@ function end() {
 function shoot(px, py, touch) {
   if (!playing || !goose || goose.down || !shots) return;
   shots--; bits.push({ ring: true, x: px, y: py, life: .3, max: .3 });
-  const G = S * SIZE, pad = touch ? 11 : 2, dx = (px - goose.x - goose.dir * 14 * G) / (58 * G + pad), dy = (py - goose.y + 6 * G) / (27 * G + pad);
+  const G = S * goose.size, pad = touch ? 11 : 2, dx = (px - goose.x - goose.dir * 14 * G) / (58 * G + pad), dy = (py - goose.y + 6 * G) / (27 * G + pad);
   if (dx * dx + dy * dy <= 1) {
-    goose.down = true; goose.vy = -160 * S; score++;
+    goose.down = true; goose.vy = -160 * S; score += goose.gold ? GOLD_POINTS : 1;
+    if (goose.gold) bits.push({ text: '+' + GOLD_POINTS, x: Math.max(60, Math.min(W - 60, goose.x)), y: goose.y, life: 1.8, max: 1.8 });
     if (score > best) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
-    for (let i = 0; i < 16; i++) bits.push({ x: goose.x, y: goose.y, vx: rand(-130, 130) * S, vy: rand(-150, 60) * S, a: rand(0, 6), life: rand(.7, 1.3), max: 1.3, color: ['#f3ead8', '#8a6d50', '#1b2023'][i % 3] });
+    for (let i = 0; i < 16; i++) bits.push({ x: goose.x, y: goose.y, vx: rand(-130, 130) * S, vy: rand(-150, 60) * S, a: rand(0, 6), life: rand(.7, 1.3), max: 1.3, color: (goose.gold ? ['#fff3b8', '#ffd23e', '#c98a00'] : ['#f3ead8', '#8a6d50', '#1b2023'])[i % 3] });
   }
   hud();
 }
 function step(dt) {
   clock += dt;
-  for (const b of bits) { b.life -= dt; if (!b.ring) { b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.5 * dt; b.vy += 190 * S * dt; b.a += 4 * dt; } }
+  for (const b of bits) { b.life -= dt; if (b.text) b.y -= 35 * dt; else if (!b.ring) { b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.5 * dt; b.vy += 190 * S * dt; b.a += 4 * dt; } }
   bits = bits.filter(b => b.life > 0);
   if (!playing) return;
   if (!goose) { wait -= dt; if (wait <= 0) launch(); return; }
@@ -144,26 +146,34 @@ function step(dt) {
   goose.x = goose.dir > 0 ? -edge + span * goose.k : W + edge - span * goose.k;
   goose.y = H * (goose.base + goose.amp * Math.sin(goose.k * goose.freq + goose.phase));
   goose.tilt = goose.k * goose.secs < .05 ? 0 : Math.max(-.35, Math.min(.35, (goose.y - y0) / dt / 500));
-  if (goose.k >= 1) { away++; goose = null; wait = .5; hud(); if (away >= LIVES) end(); }
+  if (goose.gold && Math.random() < dt * 45) bits.push({ x: goose.x, y: goose.y, vx: rand(-30, 30), vy: rand(-40, 10), a: rand(0, 6), life: rand(.3, .6), max: .6, color: '#fff3b8' });
+  if (goose.k >= 1) {                                      // a golden goose getting away costs nothing
+    if (!goose.gold) away++;
+    goose = null; wait = .5; hud(); if (away >= LIVES) end();
+  }
 }
+const PLAIN = { far: '#4c3b2c', dark: '#1b2023', light: '#f3ead8', body: '#8a6d50', belly: '#cdb594', wing: '#6b533c' };
+const GOLD = { far: '#b57a00', dark: '#8a5a00', light: '#fffbe6', body: '#ffd23e', belly: '#fff3b8', wing: '#eda900' };
 function drawGoose(g) {
+  const p = g.gold ? GOLD : PLAIN;
   const flap = g.down ? .9 : Math.sin(clock * 15), oval = (x, y, a, b, c, r = 0) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, a, b, r, 0, 7); cx.fill(); };
   const wing = (x, color, f) => { cx.fillStyle = color; cx.beginPath(); cx.moveTo(x + 17, -4); cx.quadraticCurveTo(x + 8, -26 * f - 4, x - 14, -50 * f); cx.quadraticCurveTo(x - 22, -20 * f, x - 17, 0); cx.closePath(); cx.fill(); };
-  cx.save(); cx.translate(g.x, g.y); cx.scale(g.dir * S * SIZE, S * SIZE); cx.rotate(g.tilt);
-  wing(6, '#4c3b2c', flap * .9);
-  cx.fillStyle = '#1b2023'; cx.beginPath(); cx.moveTo(-30, -7); cx.lineTo(-54, -5); cx.lineTo(-52, 5); cx.lineTo(-28, 7); cx.fill();
-  oval(-30, 3, 13, 8, '#f3ead8'); oval(0, 0, 37, 14, '#8a6d50'); oval(14, 4, 21, 9, '#cdb594');
-  cx.strokeStyle = '#1b2023'; cx.lineWidth = 9; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(29, -3); cx.quadraticCurveTo(44, -5, 60, -13); cx.stroke();
-  cx.fillStyle = '#1b2023'; cx.beginPath(); cx.moveTo(69, -19); cx.lineTo(84, -13); cx.lineTo(69, -10); cx.fill();
-  oval(65, -15, 9, 7, '#1b2023'); oval(61, -12, 4, 5.5, '#f3ead8', .5); oval(69, -17, 1.5, 1.5, '#f3ead8');
-  wing(0, '#6b533c', flap); cx.restore();
+  cx.save(); cx.translate(g.x, g.y); cx.scale(g.dir * S * g.size, S * g.size); cx.rotate(g.tilt);
+  wing(6, p.far, flap * .9);
+  cx.fillStyle = p.dark; cx.beginPath(); cx.moveTo(-30, -7); cx.lineTo(-54, -5); cx.lineTo(-52, 5); cx.lineTo(-28, 7); cx.fill();
+  oval(-30, 3, 13, 8, p.light); oval(0, 0, 37, 14, p.body); oval(14, 4, 21, 9, p.belly);
+  cx.strokeStyle = p.dark; cx.lineWidth = 9; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(29, -3); cx.quadraticCurveTo(44, -5, 60, -13); cx.stroke();
+  cx.fillStyle = p.dark; cx.beginPath(); cx.moveTo(69, -19); cx.lineTo(84, -13); cx.lineTo(69, -10); cx.fill();
+  oval(65, -15, 9, 7, p.dark); oval(61, -12, 4, 5.5, p.light, .5); oval(69, -17, 1.5, 1.5, p.light);
+  wing(0, p.wing, flap); cx.restore();
 }
 function paint() {
   cx.drawImage(backdrop, 0, 0, W, H);
   if (goose) drawGoose(goose);
   for (const b of bits) {
     cx.globalAlpha = Math.min(1, b.life / b.max * 1.6);
-    if (b.ring) { cx.strokeStyle = '#1b2023'; cx.lineWidth = 3; cx.beginPath(); cx.arc(b.x, b.y, 6 + 40 * (b.max - b.life), 0, 7); cx.stroke(); }
+    if (b.text) { cx.font = '800 56px "Barlow Condensed", "Arial Narrow", sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 7; cx.lineJoin = 'round'; cx.strokeStyle = '#1b2023'; cx.strokeText(b.text, b.x, b.y); cx.fillStyle = '#ffd23e'; cx.fillText(b.text, b.x, b.y); }
+    else if (b.ring) { cx.strokeStyle = '#1b2023'; cx.lineWidth = 3; cx.beginPath(); cx.arc(b.x, b.y, 6 + 40 * (b.max - b.life), 0, 7); cx.stroke(); }
     else { cx.fillStyle = b.color; cx.beginPath(); cx.ellipse(b.x, b.y, 7 * S, 2.6 * S, b.a, 0, 7); cx.fill(); }
   }
   cx.globalAlpha = 1;
