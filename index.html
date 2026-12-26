@@ -41,6 +41,7 @@
   .times { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1.25rem; margin-top: 1.25rem; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
   .times[hidden] { display: none; }
   .after:not(:empty) + .times { margin-top: .35rem; }
+  .flag { color: inherit; text-decoration: none; }
   dt { font-weight: 600; text-align: right; }
   section.on { background: var(--lamp); color: var(--ink); border-color: var(--lamp); }
   section.on h2, section.on .state, section.on .after { color: var(--ink); }
@@ -58,8 +59,8 @@
 <body>
 <header><h1>austin and brandons frigate calc <span>(calc is short for calculator)</span></h1></header>
 <main>
-  <section id="na"><h2>North America</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p><dl class="times" hidden><dt>🇺🇸 USA</dt><dd class="usa"></dd><dt>Canada</dt><dd class="canada"></dd></dl></section>
-  <section id="eu"><h2>Europe</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p><dl class="times" hidden><dt>🇺🇸 USA</dt><dd class="usa"></dd><dt>Canada</dt><dd class="canada"></dd></dl></section>
+  <section id="na"><h2>North America</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p><dl class="times" hidden><dt><a class="flag" href="blackjack.html">🇺🇸 USA</a></dt><dd class="usa"></dd><dt>Canada</dt><dd class="canada"></dd></dl></section>
+  <section id="eu"><h2>Europe</h2><p class="state small">Loading</p><p class="where"></p><p class="count"></p><p class="after"></p><dl class="times" hidden><dt><a class="flag" href="blackjack.html">🇺🇸 USA</a></dt><dd class="usa"></dd><dt>Canada</dt><dd class="canada"></dd></dl></section>
 </main>
 <footer>
   <span id="warn" role="status"></span>

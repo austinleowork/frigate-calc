@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>blackjack (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --road: #1b2023; --road-2: #22292c; --line: #39444a;
+    --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body {
+    min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+    background: var(--road-2); color: var(--text); font: 400 1rem/1.45 Barlow, system-ui, sans-serif;
+  }
+  body.won { background: var(--lamp); color: var(--ink); --dim: var(--ink); }
+  header {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem;
+    padding: 1rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid var(--line);
+  }
+  header a { color: #e6ebe9; }
+  #frigate b { color: var(--lamp); }
+  main { flex: 1; width: 100%; max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 2rem; display: flex; flex-direction: column; gap: 1.1rem; }
+  .big { font: 700 1.5rem/1.15 "Barlow Condensed", "Arial Narrow", sans-serif; }
+  .bank { display: flex; justify-content: space-between; align-items: end; gap: 1rem; }
+  .bank div:last-child { text-align: right; }
+  .bank span { display: block; color: var(--dim); font-weight: 600; }
+  .bank strong { font: 800 clamp(2.5rem, 9vw, 4rem)/1 "Barlow Condensed", "Arial Narrow", sans-serif; font-variant-numeric: tabular-nums; }
+  h2 { font: 600 1rem/1.4 Barlow, system-ui, sans-serif; color: var(--dim); margin-bottom: .4rem; }
+  .hand { display: flex; height: 6.6rem; }
+  .card {
+    flex: none; width: 4.7rem; height: 6.6rem; padding: .3rem .5rem; border-radius: .45rem;
+    background: #f7f3e8; color: #1b2023; border: 1px solid #1b2023;
+    font: 800 2rem/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  }
+  .card + .card { margin-left: -1.8rem; }
+  .card.red { color: #b3211b; }
+  .card span { display: block; }
+  .card.back { background: repeating-linear-gradient(45deg, #39444a 0 6px, #2b3439 6px 12px); }
+  .card.empty { background: none; border: 2px dashed var(--line); }
+  #msg { min-height: 2.3em; display: flex; align-items: center; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; }
+  button {
+    font: 700 1.25rem/1 "Barlow Condensed", "Arial Narrow", sans-serif; min-height: 3rem; padding: 0 1.2rem;
+    border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: #e6ebe9; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--lamp); }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); }
+  .won button.go { background: var(--ink); border-color: var(--ink); color: var(--lamp); }
+  #bet-row + .row { margin-top: .6rem; }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <div class="bank">
+    <div><span>Chips</span><strong id="chips"></strong></div>
+    <div><span>Bet</span><strong id="bet"></strong></div>
+  </div>
+  <section><h2 id="dealer-label">Dealer</h2><div class="hand" id="dealer"></div></section>
+  <section><h2 id="player-label">You</h2><div class="hand" id="player"></div></section>
+  <p id="msg" class="big" role="status"></p>
+  <div id="betting">
+    <div class="row" id="bet-row">
+      <button data-add="100">+100</button><button data-add="500">+500</button><button data-add="1000">+1,000</button>
+      <button id="allin">All in</button><button id="clear">Clear</button>
+    </div>
+    <div class="row"><button class="go" id="deal">Deal</button></div>
+  </div>
+  <div class="row" id="playing">
+    <button class="go" id="hit">Hit</button><button class="go" id="stand">Stand</button><button id="double">Double down</button>
+  </div>
+  <div class="row" id="over"><button class="go" id="restart">Start over with 5,000</button></div>
+</main>
+<script>
+const START = 5000, GOAL = 10000, KEY = 'frigate-blackjack';
+const $ = id => document.getElementById(id);
+const fresh = () => ({ chips: START, bet: 0, phase: 'bet', player: [], dealer: [], deck: [], msg: 'Double your 5,000 and you win. Hit zero and you\'re out.' });
+
+// While a hand is live, the bet has already left "chips". Saving everything means a refresh can't undo a hand.
+let g = fresh();
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase) g = s; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
+
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SUITS = ['\u2660','\u2665','\u2666','\u2663'];
+const shuffled = () => {
+  const d = SUITS.flatMap(s => RANKS.map(r => [r, s]));
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+};
+const total = hand => {
+  let sum = 0, aces = 0;
+  for (const [r] of hand) { if (r === 'A') { aces++; sum += 11; } else sum += +r || 10; }
+  while (sum > 21 && aces) { sum -= 10; aces--; }
+  return sum;
+};
+const natural = hand => hand.length === 2 && total(hand) === 21;
+const n = x => x.toLocaleString('en-US');
+
+function finish(payout, msg) {
+  g.chips += payout; g.phase = 'done'; g.msg = msg;
+  if (g.chips >= GOAL) { g.phase = 'won'; g.msg = msg + ' You doubled it. You win!'; }
+  else if (g.chips <= 0) { g.phase = 'lost'; g.msg = msg + ' You\'re out of chips. The house thanks you.'; }
+}
+function deal() {
+  g.bet = Math.min(g.bet, g.chips);
+  if (!g.bet) return;
+  g.chips -= g.bet; g.deck = shuffled();
+  g.player = [g.deck.pop(), g.deck.pop()]; g.dealer = [g.deck.pop(), g.deck.pop()];
+  g.phase = 'play'; g.msg = 'Your move.';
+  const p = natural(g.player), d = natural(g.dealer);
+  if (p && d) finish(g.bet, 'You both have blackjack. Bet returned.');
+  else if (p) finish(g.bet + Math.floor(g.bet * 1.5), `Blackjack! You win ${n(Math.floor(g.bet * 1.5))}.`);
+  else if (d) finish(0, `Dealer has blackjack. You lose ${n(g.bet)}.`);
+}
+function hit() {
+  g.player.push(g.deck.pop());
+  const t = total(g.player);
+  if (t > 21) finish(0, `Bust with ${t}. You lose ${n(g.bet)}.`);
+  else if (t === 21) stand();
+}
+function stand() {
+  while (total(g.dealer) < 17) g.dealer.push(g.deck.pop());
+  const p = total(g.player), d = total(g.dealer);
+  if (d > 21) finish(g.bet * 2, `Dealer busts with ${d}. You win ${n(g.bet)}.`);
+  else if (p > d) finish(g.bet * 2, `${p} beats ${d}. You win ${n(g.bet)}.`);
+  else if (p < d) finish(0, `Dealer's ${d} beats ${p}. You lose ${n(g.bet)}.`);
+  else finish(g.bet, `Tie at ${p}. Bet returned.`);
+}
+function double() {
+  g.chips -= g.bet; g.bet *= 2;
+  hit();
+  if (g.phase === 'play') stand();
+}
+
+const card = c => {
+  const el = document.createElement('div');
+  if (!c) { el.className = 'card back'; el.setAttribute('aria-label', 'Face-down card'); el.setAttribute('role', 'img'); return el; }
+  el.className = 'card' + ('\u2665\u2666'.includes(c[1]) ? ' red' : '');
+  for (const t of c) { const s = document.createElement('span'); s.textContent = t === c[1] ? t + '\uFE0E' : t; el.append(s); }
+  return el;
+};
+const blank = () => { const e = document.createElement('div'); e.className = 'card empty'; return e; };
+function draw() {
+  const live = g.phase === 'play', betting = g.phase === 'bet' || g.phase === 'done', over = g.phase === 'won' || g.phase === 'lost';
+  if (betting) g.bet = Math.min(g.bet, g.chips);
+  $('chips').textContent = n(g.chips); $('bet').textContent = n(g.bet); $('msg').textContent = g.msg;
+  $('player').replaceChildren(...(g.player.length ? g.player.map(card) : [blank(), blank()]));
+  $('dealer').replaceChildren(...(g.dealer.length ? g.dealer.map((c, i) => card(live && i ? null : c)) : [blank(), blank()]));
+  $('player-label').textContent = 'You' + (g.player.length ? ': ' + total(g.player) : '');
+  $('dealer-label').textContent = 'Dealer' + (g.dealer.length ? ': ' + (live ? total(g.dealer.slice(0, 1)) : total(g.dealer)) : '');
+  $('betting').hidden = !betting; $('playing').hidden = !live; $('over').hidden = !over;
+  document.querySelectorAll('[data-add]').forEach(b => b.disabled = g.bet + +b.dataset.add > g.chips);
+  $('allin').disabled = g.bet === g.chips; $('clear').disabled = $('deal').disabled = !g.bet;
+  $('double').disabled = g.player.length !== 2 || g.chips < g.bet;
+  document.body.classList.toggle('won', g.phase === 'won');
+  save();
+}
+const on = (id, fn) => $(id).addEventListener('click', () => { fn(); draw(); });
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { g.bet += +b.dataset.add; draw(); }));
+on('allin', () => g.bet = g.chips); on('clear', () => g.bet = 0);
+on('deal', deal); on('hit', hit); on('stand', stand); on('double', double); on('restart', () => g = fresh());
+draw();
+
+// Frigate light, so nobody misses one mid-hand.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
