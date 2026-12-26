@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>goose season (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--road); color: var(--text); font: 400 1rem/1.45 Barlow, system-ui, sans-serif; overflow: hidden; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: 1rem clamp(1rem, 4vw, 3rem); color: var(--dim); border-bottom: 1px solid var(--line); }
+  header a { color: var(--text); }
+  #frigate b { color: var(--lamp); }
+  main { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+  footer { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; padding: .7rem clamp(1rem, 4vw, 3rem) .9rem; border-top: 1px solid var(--line); }
+  footer span { display: block; color: var(--dim); font-weight: 600; font-size: .95rem; }
+  footer strong { font: 800 1.9rem/1 "Barlow Condensed", "Arial Narrow", sans-serif; font-variant-numeric: tabular-nums; }
+  #panel { position: absolute; inset: 0; margin: auto; width: min(24rem, calc(100% - 2rem)); height: fit-content; padding: 1.5rem; background: var(--road); border-radius: .5rem; }
+  h1 { font: 800 2.6rem/1 "Barlow Condensed", "Arial Narrow", sans-serif; }
+  #panel p { margin: .6rem 0 1.2rem; }
+  button { font: 700 1.35rem/1 "Barlow Condensed", "Arial Narrow", sans-serif; min-height: 3rem; padding: 0 1.3rem; border: 0; border-radius: .4rem; background: var(--lamp); color: var(--ink); cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <canvas id="sky" aria-label="Geese flying over a lake. Click or tap them."></canvas>
+  <div id="panel">
+    <h1 id="title">Goose season</h1>
+    <p id="text">Click or tap the geese. You get three shots at each one, and they keep getting faster. Let three get away and you're done.</p>
+    <button id="start">Start</button>
+  </div>
+</main>
+<footer>
+  <div><span>Geese</span><strong id="score">0</strong></div>
+  <div><span>Best</span><strong id="best">0</strong></div>
+  <div><span>Shots</span><strong id="shots">3</strong></div>
+  <div><span>Got away</span><strong id="away">0 of 3</strong></div>
+</footer>
+<script>
+const $ = id => document.getElementById(id), cv = $('sky'), cx = cv.getContext('2d'), KEY = 'frigate-geese';
+const SHOTS = 3, LIVES = 3, rand = (a, b) => a + Math.random() * (b - a);
+let W = 0, H = 0, S = 1, playing = false, score = 0, away = 0, shots = SHOTS, best = 0;
+let goose = null, wait = 0, clock = 0, bits = [], backdrop = null;
+try { best = +localStorage.getItem(KEY) || 0; } catch {}
+
+function resize() {
+  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  W = r.width; H = r.height; S = Math.max(.62, Math.min(1.3, W / 700, H / 460));
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d); cx.setTransform(d, 0, 0, d, 0, 0);
+  // The scenery never moves, so paint it once.
+  backdrop = document.createElement('canvas'); backdrop.width = cv.width; backdrop.height = cv.height;
+  const c = backdrop.getContext('2d'); c.scale(d, d);
+  const shore = H * .74, sky = c.createLinearGradient(0, 0, 0, shore);
+  sky.addColorStop(0, '#5f8794'); sky.addColorStop(.6, '#d9b98a'); sky.addColorStop(1, '#ffb84a');
+  c.fillStyle = sky; c.fillRect(0, 0, W, shore);
+  c.fillStyle = '#fff0c4'; c.beginPath(); c.arc(W * .72, shore - 34 * S, 36 * S, 0, 7); c.fill();
+  const hills = (y, h, color, f) => {
+    c.fillStyle = color; c.beginPath(); c.moveTo(0, shore);
+    for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, y - h * (.55 + .3 * Math.sin(x / S * f) + .15 * Math.sin(x / S * f * 2.7 + 1)));
+    c.lineTo(W, shore); c.fill();
+  };
+  hills(shore, 90 * S, '#8d8a7c', .008);
+  c.fillStyle = '#24383a';
+  for (let x = -10, i = 0; x < W + 20; i++) {           // pines
+    const h = (34 + 26 * Math.abs(Math.sin(i * 2.3)) + 14 * Math.abs(Math.sin(i * .37))) * S, w = h * .3;
+    for (let k = 0; k < 3; k++) { const t = shore - h + k * h * .25; c.beginPath(); c.moveTo(x, t); c.lineTo(x + w * (.55 + k * .25), t + h * .5); c.lineTo(x - w * (.55 + k * .25), t + h * .5); c.fill(); }
+    x += w * 1.15;
+  }
+  c.fillRect(0, shore - 24 * S, W, 25 * S);
+  const lake = c.createLinearGradient(0, shore, 0, H); lake.addColorStop(0, '#d19a4c'); lake.addColorStop(1, '#3f6068');
+  c.fillStyle = lake; c.fillRect(0, shore, W, H - shore);
+  c.strokeStyle = 'rgba(255,240,196,.55)'; c.lineWidth = 2 * S; c.lineCap = 'round';
+  for (let i = 0; i < 7; i++) { const w = (44 - i * 4) * S, y = shore + (8 + i * 9) * S, x = W * .72 + Math.sin(i * 2) * 9 * S; c.beginPath(); c.moveTo(x - w, y); c.lineTo(x + w, y); c.stroke(); }
+  for (let x = 0, i = 0; x < W; i++, x += (5 + 6 * Math.abs(Math.sin(i * 1.7))) * S) {   // reeds
+    const h = (26 + 34 * Math.abs(Math.sin(i * .9))) * S, lean = Math.sin(i * 3.1) * 9 * S;
+    c.strokeStyle = '#1d2c2b'; c.lineWidth = 2.4 * S; c.beginPath(); c.moveTo(x, H); c.quadraticCurveTo(x, H - h * .6, x + lean, H - h); c.stroke();
+    if (i % 6 === 0) { c.strokeStyle = '#5a3820'; c.lineWidth = 6 * S; c.beginPath(); c.moveTo(x + lean, H - h); c.lineTo(x + lean, H - h - 11 * S); c.stroke(); }
+  }
+}
+
+function launch() {
+  goose = { dir: Math.random() < .5 ? 1 : -1, k: 0, secs: Math.max(1.25, 3.4 * .955 ** (score + away)), base: rand(.24, .46), amp: rand(.05, .16), freq: rand(3, 8), phase: rand(0, 6), x: -999, y: 0, tilt: 0, down: false, vy: 0 };
+  shots = SHOTS; hud();
+}
+function hud() { $('score').textContent = score; $('best').textContent = best; $('shots').textContent = shots; $('away').textContent = away + ' of ' + LIVES; }
+function start() { score = away = 0; goose = null; bits = []; wait = .5; shots = SHOTS; playing = true; $('panel').hidden = true; hud(); }
+function end() {
+  playing = false;
+  $('title').textContent = score === 1 ? '1 goose' : score + ' geese';
+  $('text').textContent = (score && score >= best ? 'That\'s your best yet.' : 'Your best is ' + best + '.') + ' The rest are headed for a golf course.';
+  $('start').textContent = 'Go again'; $('start').disabled = true; $('panel').hidden = false;
+  setTimeout(() => $('start').disabled = false, 700);    // so a late shot doesn't restart the game
+}
+function shoot(px, py, touch) {
+  if (!playing || !goose || goose.down || !shots) return;
+  shots--; bits.push({ ring: true, x: px, y: py, life: .3, max: .3 });
+  const pad = touch ? 14 : 4, dx = (px - goose.x - goose.dir * 14 * S) / (58 * S + pad), dy = (py - goose.y + 6 * S) / (30 * S + pad);
+  if (dx * dx + dy * dy <= 1) {
+    goose.down = true; goose.vy = -160 * S; score++;
+    if (score > best) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
+    for (let i = 0; i < 16; i++) bits.push({ x: goose.x, y: goose.y, vx: rand(-130, 130) * S, vy: rand(-150, 60) * S, a: rand(0, 6), life: rand(.7, 1.3), max: 1.3, color: ['#f3ead8', '#8a6d50', '#1b2023'][i % 3] });
+  }
+  hud();
+}
+function step(dt) {
+  clock += dt;
+  for (const b of bits) { b.life -= dt; if (!b.ring) { b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.5 * dt; b.vy += 190 * S * dt; b.a += 4 * dt; } }
+  bits = bits.filter(b => b.life > 0);
+  if (!playing) return;
+  if (!goose) { wait -= dt; if (wait <= 0) launch(); return; }
+  if (goose.down) {
+    goose.vy += 900 * S * dt; goose.y += goose.vy * dt; goose.x += goose.dir * 50 * S * dt; goose.tilt += 5 * dt;
+    if (goose.y > H + 60 * S) { goose = null; wait = .35; }
+    return;
+  }
+  goose.k += dt / goose.secs * (shots ? 1 : 1.8);        // out of shots: it leaves in a hurry
+  const edge = 90 * S, span = W + edge * 2, y0 = goose.y;
+  goose.x = goose.dir > 0 ? -edge + span * goose.k : W + edge - span * goose.k;
+  goose.y = H * (goose.base + goose.amp * Math.sin(goose.k * goose.freq + goose.phase));
+  goose.tilt = goose.k * goose.secs < .05 ? 0 : Math.max(-.35, Math.min(.35, (goose.y - y0) / dt / 500));
+  if (goose.k >= 1) { away++; goose = null; wait = .5; hud(); if (away >= LIVES) end(); }
+}
+function drawGoose(g) {
+  const flap = g.down ? .9 : Math.sin(clock * 15), oval = (x, y, a, b, c, r = 0) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, a, b, r, 0, 7); cx.fill(); };
+  const wing = (x, color, f) => { cx.fillStyle = color; cx.beginPath(); cx.moveTo(x + 17, -4); cx.quadraticCurveTo(x + 8, -26 * f - 4, x - 14, -50 * f); cx.quadraticCurveTo(x - 22, -20 * f, x - 17, 0); cx.closePath(); cx.fill(); };
+  cx.save(); cx.translate(g.x, g.y); cx.scale(g.dir * S, S); cx.rotate(g.tilt);
+  wing(6, '#4c3b2c', flap * .9);
+  cx.fillStyle = '#1b2023'; cx.beginPath(); cx.moveTo(-30, -7); cx.lineTo(-54, -5); cx.lineTo(-52, 5); cx.lineTo(-28, 7); cx.fill();
+  oval(-30, 3, 13, 8, '#f3ead8'); oval(0, 0, 37, 14, '#8a6d50'); oval(14, 4, 21, 9, '#cdb594');
+  cx.strokeStyle = '#1b2023'; cx.lineWidth = 9; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(29, -3); cx.quadraticCurveTo(44, -5, 60, -13); cx.stroke();
+  cx.fillStyle = '#1b2023'; cx.beginPath(); cx.moveTo(69, -19); cx.lineTo(84, -13); cx.lineTo(69, -10); cx.fill();
+  oval(65, -15, 9, 7, '#1b2023'); oval(61, -12, 4, 5.5, '#f3ead8', .5); oval(69, -17, 1.5, 1.5, '#f3ead8');
+  wing(0, '#6b533c', flap); cx.restore();
+}
+function paint() {
+  cx.drawImage(backdrop, 0, 0, W, H);
+  if (goose) drawGoose(goose);
+  for (const b of bits) {
+    cx.globalAlpha = Math.min(1, b.life / b.max * 1.6);
+    if (b.ring) { cx.strokeStyle = '#1b2023'; cx.lineWidth = 3; cx.beginPath(); cx.arc(b.x, b.y, 6 + 40 * (b.max - b.life), 0, 7); cx.stroke(); }
+    else { cx.fillStyle = b.color; cx.beginPath(); cx.ellipse(b.x, b.y, 7 * S, 2.6 * S, b.a, 0, 7); cx.fill(); }
+  }
+  cx.globalAlpha = 1;
+}
+let last = performance.now();
+function frame(t) { const dt = Math.min(.05, Math.max(.001, (t - last) / 1000)); last = t; step(dt); paint(); requestAnimationFrame(frame); }
+cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); shoot(e.clientX - r.left, e.clientY - r.top, e.pointerType !== 'mouse'); e.preventDefault(); });
+$('start').addEventListener('click', start);
+new ResizeObserver(() => { resize(); paint(); }).observe(cv);
+resize(); hud(); requestAnimationFrame(frame);
+
+// Frigate light, so nobody misses one mid-hunt.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
