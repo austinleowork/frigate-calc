@@ -1,18 +1,8 @@
 {
-  "updated": 1798228508398,
+  "updated": 1798243760630,
   "na": {
-    "through": 1798376400000,
+    "through": 1798390800000,
     "frigate": [
-      {
-        "map": "Blue Gate",
-        "start": 1798228800000,
-        "end": 1798232400000
-      },
-      {
-        "map": "Spaceport",
-        "start": 1798236000000,
-        "end": 1798239600000
-      },
       {
         "map": "Buried City",
         "start": 1798243200000,
@@ -77,22 +67,22 @@
         "map": "Pendola Pass",
         "start": 1798372800000,
         "end": 1798376400000
+      },
+      {
+        "map": "Spaceport",
+        "start": 1798380000000,
+        "end": 1798383600000
+      },
+      {
+        "map": "Blue Gate",
+        "start": 1798387200000,
+        "end": 1798390800000
       }
     ]
   },
   "eu": {
-    "through": 1798351200000,
+    "through": 1798365600000,
     "frigate": [
-      {
-        "map": "Blue Gate",
-        "start": 1798203600000,
-        "end": 1798207200000
-      },
-      {
-        "map": "Spaceport",
-        "start": 1798210800000,
-        "end": 1798214400000
-      },
       {
         "map": "Buried City",
         "start": 1798218000000,
@@ -157,6 +147,16 @@
         "map": "Pendola Pass",
         "start": 1798347600000,
         "end": 1798351200000
+      },
+      {
+        "map": "Spaceport",
+        "start": 1798354800000,
+        "end": 1798358400000
+      },
+      {
+        "map": "Blue Gate",
+        "start": 1798362000000,
+        "end": 1798365600000
       }
     ]
   }
