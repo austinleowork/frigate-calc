@@ -48,7 +48,7 @@
 </footer>
 <script>
 const $ = id => document.getElementById(id), cv = $('sky'), cx = cv.getContext('2d'), KEY = 'frigate-geese';
-const SHOTS = 3, LIVES = 3, rand = (a, b) => a + Math.random() * (b - a);
+const SHOTS = 3, LIVES = 3, SIZE = .85, rand = (a, b) => a + Math.random() * (b - a);
 let W = 0, H = 0, S = 1, playing = false, score = 0, away = 0, shots = SHOTS, best = 0;
 let goose = null, wait = 0, clock = 0, bits = [], backdrop = null;
 try { best = +localStorage.getItem(KEY) || 0; } catch {}
@@ -89,22 +89,38 @@ function resize() {
 }
 
 function launch() {
-  goose = { dir: Math.random() < .5 ? 1 : -1, k: 0, secs: Math.max(1.25, 3.4 * .955 ** (score + away)), base: rand(.24, .46), amp: rand(.05, .16), freq: rand(3, 8), phase: rand(0, 6), x: -999, y: 0, tilt: 0, down: false, vy: 0 };
+  goose = { dir: Math.random() < .5 ? 1 : -1, k: 0, secs: Math.max(.95, 2.7 * .945 ** (score + away)), base: rand(.28, .46), amp: rand(.08, .2), freq: rand(5, 11), phase: rand(0, 6), x: -999, y: 0, tilt: 0, down: false, vy: 0 };
   shots = SHOTS; hud();
 }
 function hud() { $('score').textContent = score; $('best').textContent = best; $('shots').textContent = shots; $('away').textContent = away + ' of ' + LIVES; }
 function start() { score = away = 0; goose = null; bits = []; wait = .5; shots = SHOTS; playing = true; $('panel').hidden = true; hud(); }
+const BRAGS = [
+  'The USA is still better: we put people on the moon.',
+  'The USA is still better: free refills.',
+  'The USA is still better: we invented the drive-thru, then drove a V8 through it.',
+  'The USA is still better: our bacon is actually bacon.',
+  'The USA is still better: our milk doesn\'t come in a bag.',
+  'The USA is still better: Mustang, Corvette, Viper. Your move, Canada.',
+  'The USA is still better: even your geese fly here for the winter.',
+  'The USA is still better: we have Buc-ee\'s.',
+  'The USA is still better: our eagle would eat this goose.',
+  'The USA is still better: 50 stars beats one leaf.',
+  'The USA is still better: our site, our flag, our blackjack table.',
+  'The USA is still better, and Canada is too polite to argue.'
+];
+let deck = [];
+const brag = () => { if (!deck.length) deck = [...BRAGS].sort(() => Math.random() - .5); return deck.pop(); };   // no repeats until all are used
 function end() {
   playing = false;
   $('title').textContent = score === 1 ? '1 goose' : score + ' geese';
-  $('text').textContent = (score && score >= best ? 'That\'s your best yet.' : 'Your best is ' + best + '.') + ' The rest are headed for a golf course.';
+  $('text').textContent = (score && score >= best ? 'That\'s your best yet.' : 'Your best is ' + best + '.') + ' ' + brag();
   $('start').textContent = 'Go again'; $('start').disabled = true; $('panel').hidden = false;
   setTimeout(() => $('start').disabled = false, 700);    // so a late shot doesn't restart the game
 }
 function shoot(px, py, touch) {
   if (!playing || !goose || goose.down || !shots) return;
   shots--; bits.push({ ring: true, x: px, y: py, life: .3, max: .3 });
-  const pad = touch ? 14 : 4, dx = (px - goose.x - goose.dir * 14 * S) / (58 * S + pad), dy = (py - goose.y + 6 * S) / (30 * S + pad);
+  const G = S * SIZE, pad = touch ? 11 : 2, dx = (px - goose.x - goose.dir * 14 * G) / (58 * G + pad), dy = (py - goose.y + 6 * G) / (27 * G + pad);
   if (dx * dx + dy * dy <= 1) {
     goose.down = true; goose.vy = -160 * S; score++;
     if (score > best) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
@@ -133,7 +149,7 @@ function step(dt) {
 function drawGoose(g) {
   const flap = g.down ? .9 : Math.sin(clock * 15), oval = (x, y, a, b, c, r = 0) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, a, b, r, 0, 7); cx.fill(); };
   const wing = (x, color, f) => { cx.fillStyle = color; cx.beginPath(); cx.moveTo(x + 17, -4); cx.quadraticCurveTo(x + 8, -26 * f - 4, x - 14, -50 * f); cx.quadraticCurveTo(x - 22, -20 * f, x - 17, 0); cx.closePath(); cx.fill(); };
-  cx.save(); cx.translate(g.x, g.y); cx.scale(g.dir * S, S); cx.rotate(g.tilt);
+  cx.save(); cx.translate(g.x, g.y); cx.scale(g.dir * S * SIZE, S * SIZE); cx.rotate(g.tilt);
   wing(6, '#4c3b2c', flap * .9);
   cx.fillStyle = '#1b2023'; cx.beginPath(); cx.moveTo(-30, -7); cx.lineTo(-54, -5); cx.lineTo(-52, 5); cx.lineTo(-28, 7); cx.fill();
   oval(-30, 3, 13, 8, '#f3ead8'); oval(0, 0, 37, 14, '#8a6d50'); oval(14, 4, 21, 9, '#cdb594');
