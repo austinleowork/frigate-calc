@@ -137,7 +137,18 @@ const KEY = 'frigate-drag', $ = id => document.getElementById(id), n = x => Math
 const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : n(a), BETS = [0, 100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
 let g = Bank.link({ bet: 3, car: 'rust', own: ['rust'], paint: {}, rival: 'nugget', times: {}, top: 0, runs: 0, wins: 0, sound: false, live: null }, 'bal');
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.own) && CARS.some(c => c.id === s.car)) g = Bank.link(s, 'bal'); } catch {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} }, say = t => $('msg').textContent = t;
+// Cars, best times and race counts also live in their own record that only ever grows, so an old tab can't save over them.
+const KEEP = 'frigate-drag-keep';
+function merge() {
+  let k = {}; try { k = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch {}
+  for (const id of Array.isArray(k.own) ? k.own : []) if (!g.own.includes(id) && CARS.some(c => c.id === id)) g.own.push(id);
+  for (const [id, t] of Object.entries(k.times || {})) if (t >= 5 && (!g.times[id] || t < g.times[id])) g.times[id] = t;
+  const all = Object.values(g.times); g.top = all.length ? Math.min(...all) : 0; g.runs = Math.max(g.runs, k.runs || 0); g.wins = Math.max(g.wins, k.wins || 0);
+  try { localStorage.setItem(KEEP, JSON.stringify({ own: g.own, times: g.times, runs: g.runs, wins: g.wins })); } catch {}
+}
+const save = () => { merge(); try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} }, reread = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.own) && s.times) Object.assign(g, s); } catch {} };
+g.times = g.times || {}; merge();
+const say = t => $('msg').textContent = t;
 let seen = CARS.findIndex(c => c.id === g.car), sure = 0, ghosts = []; const car = () => CARS.find(c => c.id === g.car), paintOf = id => g.paint[id] ?? { rust: 0, tuner: 2, muscle: 1, wedge: 0, hyper: 4 }[id];
 const foe = () => { if (g.rival.startsWith('ghost:')) { const h = ghosts.find(x => 'ghost:' + x.id === g.rival); if (h) return { ghost: true, id: 'ghost', name: h.name, time: h.drag }; g.rival = 'nugget'; } return RIVALS.find(r => r.id === g.rival) || RIVALS[0]; };
 let ac;
@@ -297,7 +308,7 @@ const isMain = e => e.code === 'Space' || e.code === 'ArrowUp' || e.key.toLowerC
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const live = phase === 'stage' || phase === 'run'; if (live && isMain(e)) { e.preventDefault(); if (!e.repeat) { down(); btn(); } } else if (live && isNos(e)) { e.preventDefault(); if (!e.repeat) squirt(); } else if (!live && e.code === 'Space' && !e.repeat && !/BUTTON|A|SUMMARY/.test(document.activeElement.tagName)) { e.preventDefault(); start(); } });
 addEventListener('keyup', e => { if (isMain(e) && held !== null) { e.preventDefault(); up(); btn(); } }); addEventListener('blur', () => { if (held !== null && phase === 'stage') held = null; });
 if (g.live) { say(`You left mid-race, so ${n(g.live.bet)} went to ${g.live.name}.`); g.live = null; save(); } else say('Hold to rev, let go on green, shift at the redline.');
-Bank.watch(() => { if (phase === 'idle' || phase === 'done') ui(); }); addEventListener('resize', size); size(); list(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(size);
+Bank.watch(() => { if (phase === 'idle' || phase === 'done') { reread(); ui(); } }); addEventListener('resize', size); size(); list(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(size);
 addEventListener('load', async () => { try { const r = await fetch(Board.DB + '/players.json?orderBy=%22bal%22&limitToLast=50'), me = Board.get('frigate-me'); ghosts = Object.entries(await r.json() || {}).map(([id, p]) => ({ id, ...p })).filter(p => p.drag && (!me || p.id !== me.id)).sort((a, b) => a.drag - b.drag).slice(0, 4); if (ghosts.length) list(); } catch {} });
 
 // Frigate light, so nobody misses one mid-hand.
