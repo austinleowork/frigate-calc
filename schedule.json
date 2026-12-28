@@ -1,5 +1,5 @@
 {
-  "updated": 1798444327375,
+  "updated": 1798445805196,
   "na": {
     "through": 1798592400000,
     "frigate": [
@@ -36,7 +36,7 @@
     ]
   },
   "eu": {
-    "through": 1798567200000,
+    "through": 1798570800000,
     "frigate": [
       {
         "map": "Blue Gate",
