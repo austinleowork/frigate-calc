@@ -47,7 +47,8 @@
     <p><b>Launch:</b> hold the button (or Space, or W) to rev. Start holding on the last yellow and let go when it turns green. Your time off the line counts as much as your driving: around 0.2s is great, and over 0.3s is hard to win back. Let go before green and that's a red light, which loses the race.</p>
     <p><b>Shift:</b> tap when the needle is in the green, right before the redline. A perfect shift gives you a little kick. Late is slow and early is slower.</p>
     <p><b>Nitro:</b> one shot per race (D or N). In first gear it just spins the tires, so hit it the moment you shift into second.</p>
-    <p>First across the line wins, and your reaction time counts. Rivals tune their cars to match yours, so a faster car gets you better times, not easier wins. No luck in your half, but they do have good and bad days. Bets top out at 250,000. Leaving mid-race loses the bet. Free runs count for your best time.</p></details>
+    <p><b>Winning:</b> everything you do right grows your slice of the pie: a quick start, a clean launch, nitro in 2nd and perfect shifts. Just before the line it's a photo finish, and that same pie spins to decide it. The slice you see is your real chance. Tougher rivals pay more but give you a smaller slice. Ghosts from the leaderboard skip the wheel: fastest car wins.</p>
+    <p>Rivals keep up with any car, so a faster one gets you better times, not better odds. Bets top out at 250,000. Leaving mid-race loses the bet. Free runs count for your best time.</p></details>
 </main>
 <script>
 // ---- One bank for every game on the site, kept in this browser.
@@ -97,7 +98,13 @@ function step(s, dt) {
   if (d >= QUARTER && s.d < QUARTER) { const f = (QUARTER - s.d) / (d - s.d); s.et = s.t + dt * f; s.trap = v; } s.v = v; s.d = d; s.t += dt; return s;
 }
 // Rivals. "gap" is how far behind a flawless run they usually finish, "sd" how streaky they are, "pays" what beating them returns.
-const RIVALS = [{ id: 'nugget', name: 'Nugget', ride: 'the family hatchback', gap: 1.1, sd: .4, pays: 1.2 }, { id: 'chip', name: 'Chip', ride: 'a loaded log truck', gap: .6, sd: .3, pays: 1.5 }, { id: 'dizzy', name: 'Dizzy', ride: 'a hamster-powered micro', gap: .34, sd: .24, pays: 2 }, { id: 'gus', name: 'Gus', ride: 'a hearse. He brought his own', gap: .14, sd: .16, pays: 3 }, { id: 'boss', name: 'The Boss', ride: 'a gold garbage truck with a rocket', gap: 0, sd: .13, pays: 6 }];
+const RIVALS = [{ id: 'nugget', name: 'Nugget', ride: 'the family hatchback', gap: 1.1, sd: .4, pays: 1.2, odds: [.6, 1] }, { id: 'chip', name: 'Chip', ride: 'a loaded log truck', gap: .6, sd: .3, pays: 1.5, odds: [.45, .95] }, { id: 'dizzy', name: 'Dizzy', ride: 'a hamster-powered micro', gap: .34, sd: .24, pays: 2, odds: [.25, .75] }, { id: 'gus', name: 'Gus', ride: 'a hearse. He brought his own', gap: .14, sd: .16, pays: 3, odds: [.12, .5] }, { id: 'boss', name: 'The Boss', ride: 'a gold garbage truck with a rocket', gap: 0, sd: .13, pays: 6, odds: [.04, .25] }];
+// How well you've driven so far, 0 to 1: leaving quickly 25, a clean launch 15, nitro in 2nd 20, shifts 40.
+function points(run, react, launched, nos) {
+  const each = 40 / (run.car.top.length - 1), k = { perfect: 1, good: .6, late: .15, early: .1 };
+  return { react: 25 * clamp((.5 - react) / .3, 0, 1), launch: launched === 'perfect' ? 15 : 0, nos: { 2: 20, 3: 14, 4: 8, 5: 4, 6: 2 }[nos] || 0, shift: run.shifts.reduce((t, q) => t + each * k[q], 0) };
+}
+const scoreOf = p => { const q = (p.react + p.launch + p.nos + p.shift) / 100; return q > .995 ? 1 : q; }, chanceOf = (r, q) => lerp(r.odds[0], r.odds[1], q);
 const bell = () => { let t = 0; for (let i = 0; i < 6; i++) t += Math.random(); return (t - 3) * 1.414; };
 const PERFECT = {}; for (const c of CARS) { const s = newRun(c); launch(s, .7); while (!s.et) { if (s.g < c.top.length - 1 && s.v / c.top[s.g] >= .955) shift(s); if (s.g === 1 && s.cut <= 0) nitro(s); step(s, 1 / 240); } PERFECT[c.id] = s.et; }
 const rivalTime = (car, r) => Math.max(PERFECT[car.id] + .05, PERFECT[car.id] + .18 + r.gap + bell() * r.sd);      // reaction included
@@ -137,14 +144,16 @@ const KEY = 'frigate-drag', $ = id => document.getElementById(id), n = x => Math
 const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : n(a), BETS = [0, 100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
 let g = Bank.link({ bet: 3, car: 'rust', own: ['rust'], paint: {}, rival: 'nugget', times: {}, top: 0, runs: 0, wins: 0, sound: false, live: null }, 'bal');
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.own) && CARS.some(c => c.id === s.car)) g = Bank.link(s, 'bal'); } catch {}
-// Cars, best times and race counts also live in their own record that only ever grows, so an old tab can't save over them.
-const KEEP = 'frigate-drag-keep';
+// Every car you own and every best time has its own slot in storage, only ever set or improved, so no other tab can save over it.
+const KEEP = 'frigate-drag-keep', slot = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (localStorage.getItem(k) !== String(v)) localStorage.setItem(k, v); } catch {} return null; };
 function merge() {
-  let k = {}; try { k = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch {}
-  for (const id of Array.isArray(k.own) ? k.own : []) if (!g.own.includes(id) && CARS.some(c => c.id === id)) g.own.push(id);
-  for (const [id, t] of Object.entries(k.times || {})) if (t >= 5 && (!g.times[id] || t < g.times[id])) g.times[id] = t;
+  let k = {}; try { k = JSON.parse(slot(KEEP)) || {}; } catch {}
+  for (const { id } of CARS) {
+    if (slot('frigate-own-' + id) || (Array.isArray(k.own) && k.own.includes(id))) { if (!g.own.includes(id)) g.own.push(id); } if (g.own.includes(id)) slot('frigate-own-' + id, 1);
+    const t = Math.min(...[g.times[id], (k.times || {})[id], +slot('frigate-best-' + id)].filter(x => x >= 5)); if (Number.isFinite(t)) { g.times[id] = t; slot('frigate-best-' + id, t); }
+  }
   const all = Object.values(g.times); g.top = all.length ? Math.min(...all) : 0; g.runs = Math.max(g.runs, k.runs || 0); g.wins = Math.max(g.wins, k.wins || 0);
-  try { localStorage.setItem(KEEP, JSON.stringify({ own: g.own, times: g.times, runs: g.runs, wins: g.wins })); } catch {}
+  slot(KEEP, JSON.stringify({ own: g.own, times: g.times, runs: g.runs, wins: g.wins }));
 }
 const save = () => { merge(); try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} }, reread = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.own) && s.times) Object.assign(g, s); } catch {} };
 g.times = g.times || {}; merge();
@@ -172,38 +181,64 @@ function start() {
 }
 function down() {
   if (phase === 'stage' || (phase === 'run' && R.react === null)) { catchUp(); if (held === null) held = clock; }
-  else if (phase === 'run' && !R.me.et) { catchUp(); const q = shift(R.me); if (!q) return; sfx.shift(q); flame = q === 'perfect' ? .35 : .15; pop({ perfect: 'PERFECT!', good: 'Good', late: 'Late', early: 'Too early' }[q], { perfect: '#7dffb0', good: '#ffe08a', late: '#ff9d92', early: '#ff9d92' }[q], q === 'perfect' ? 56 : 42); if (q === 'perfect') shake = Math.max(shake, .25); btn(); }
+  else if (spinning()) R.photo.quick = true;
+  else if (phase === 'run' && !R.me.et) { catchUp(); const q = shift(R.me); if (!q) return; odds(); sfx.shift(q); flame = q === 'perfect' ? .35 : .15; pop({ perfect: 'PERFECT!', good: 'Good', late: 'Late', early: 'Too early' }[q], { perfect: '#7dffb0', good: '#ffe08a', late: '#ff9d92', early: '#ff9d92' }[q], q === 'perfect' ? 56 : 42); if (q === 'perfect') shake = Math.max(shake, .25); btn(); }
 }
 function up() {
   if (held === null) return; catchUp(); const rpm = REV(clock - held); held = null; if (phase === 'stage') { if (clock >= R.first) foul(); return; }
-  if (phase === 'run' && R.react === null) { R.react = clock - R.green; const q = launch(R.me, rpm); pop(q === 'perfect' ? 'PERFECT LAUNCH!' : q === 'spin' ? 'Wheelspin!' : 'Bogged down', q === 'perfect' ? '#7dffb0' : '#ff9d92', q === 'perfect' ? 52 : 44); pop(`${R.react.toFixed(2)}s off the line${R.react < .2 ? '. Lightning!' : R.react < .3 ? '' : '. Too slow!'}`, R.react < .3 ? '#ffe08a' : '#ff9d92', 34); if (q !== 'bog') shake = .3; R.launch = q; if (hint()) say('Tap to shift when the needle hits green.'); btn(); }
+  if (phase === 'run' && R.react === null) { R.react = clock - R.green; const q = launch(R.me, rpm); pop(q === 'perfect' ? 'PERFECT LAUNCH!' : q === 'spin' ? 'Wheelspin!' : 'Bogged down', q === 'perfect' ? '#7dffb0' : '#ff9d92', q === 'perfect' ? 52 : 44); pop(`${R.react.toFixed(2)}s off the line${R.react < .2 ? '. Lightning!' : R.react < .3 ? '' : '. Too slow!'}`, R.react < .3 ? '#ffe08a' : '#ff9d92', 34); if (q !== 'bog') shake = .3; R.launch = q; odds(); if (hint()) say('Tap to shift when the needle hits green.'); btn(); }
 }
-function squirt() { if (phase !== 'run' || R.react === null || R.me.et) return; catchUp(); const was = R.me.g, q = nitro(R.me); if (!q) return; R.nos = was + 1; sfx.nos(); pop(q === 'spin' ? 'Nitro in first?! Wheelspin!' : 'NITRO!', q === 'spin' ? '#ff9d92' : '#7fd4ff', 52); shake = .5; btn(); }
+function squirt() { if (phase !== 'run' || R.react === null || R.me.et || spinning()) return; catchUp(); const was = R.me.g, q = nitro(R.me); if (!q) return; R.nos = was + 1; odds(); sfx.nos(); pop(q === 'spin' ? 'Nitro in first?! Wheelspin!' : 'NITRO!', q === 'spin' ? '#ff9d92' : '#7fd4ff', 52); shake = .5; btn(); }
 function foul() { R.foul = true; R.react = clock - R.green; phase = 'run'; sfx.foul(); pop('RED LIGHT', '#ff5b5b', 74); shake = .4; settle(false); say(R.bet ? `Red light. You left ${(-R.react).toFixed(2)}s early and lost ${n(R.bet)}.` : `Red light. You left ${(-R.react).toFixed(2)}s early.`); setTimeout(done, 1900); btn(); }
 function settle(won) { if (R.won !== null) return; R.won = won; R.prize = won && R.bet ? Math.floor(R.bet * R.f.pays) : 0; g.bal += R.prize; g.live = null; if (won) g.wins++; bubble = { t: pick(TALK[R.f.id][won ? 'lost' : 'won']), until: clock + 5 }; save(); }
-// After a loss: the one thing that cost the most time
+// ---- Win odds. Good driving grows your slice; just before the line the wheel settles it. Ghosts are a straight race, no wheel.
+const FREEZE = QUARTER - 10, spinning = () => !!(R && R.photo && !R.photo.over), pct = c => Math.round(c * 100) + '%';
+function odds() {
+  if (!R || R.f.ghost || R.foul || R.react === null) return; const was = R.chance ?? R.f.odds[0]; R.q = scoreOf(points(R.me, R.react, R.launch, R.nos)); R.chance = chanceOf(R.f, R.q); R.bump = { by: R.chance - was, a: 0 };
+}
+function photo() {                                 // decided and paid here; the wheel then shows it
+  const c = R.chance, won = Math.random() < c; settle(won); g.shown = { name: R.f.name, won, bet: R.bet, prize: R.prize }; save(); R.later = bubble; bubble = null; if (c >= 1) { R.photo = { over: true }; return; }
+  const from = won ? 0 : c, wide = won ? c : 1 - c, edge = Math.min(.006, wide * .12), at = from + edge + Math.random() * (wide - edge * 2), turns = calm ? 1 : 5 + Math.floor(Math.random() * 2);
+  R.photo = { t: 0, T: calm ? 1 : 3.7, end: -TAU / 4 - at * TAU, turns, c, won, peg: null, over: false, quick: false }; sfx.foul(); say(`Photo finish! You drove yourself a ${pct(c)} shot.`); btn();
+}
+const wheelAt = p => p.end - p.turns * TAU * (1 - clamp((p.t - .5) / p.T, 0, 1)) ** 3;
+function spinTick(real) {
+  const p = R.photo; p.t += real * (p.quick ? 3 : 1); const peg = Math.floor(wheelAt(p) / (TAU / 24)); if (p.peg !== null && peg !== p.peg) tone(1100, 0, .025, .07, 'square', 700); p.peg = peg;
+  if (p.t >= p.T + .5 && !p.told) { p.told = true; sfx[p.won ? 'win' : 'lose'](); } if (p.t >= p.T + 1.35) { p.over = true; btn(); }
+}
+// Where the other car is compared to yours, in metres. They hang around you, further back the better you drive, and draw level for the photo.
+function relative() {
+  const s = R.me, own = theirPlace(clock - R.green) - s.d; if (R.f.ghost || R.foul || R.react === null || (R.won !== null && !R.photo)) return own;
+  if (R.photo) return (R.won ? -1 : 1) * clamp((s.d - FREEZE) * .17, 0, 20);
+  const p = clamp(s.d / FREEZE, 0, 1), k = clamp(s.d / 60, 0, 1); return lerp(own, (.55 - R.q) * 26 * Math.sin(Math.PI * p), k * k * (3 - 2 * k));
+}
+// After a loss: the one thing that would have helped the odds most
 function coach() {
-  const s = R.me, bad = k => s.shifts.filter(x => x === k).length, late = R.nos > 2 ? [0, 0, 0, .08, .16, .28][R.nos] || .28 : 0;
-  const costs = [[R.react - .18, `${R.react.toFixed(2)}s to leave the line. Aim for 0.2`], [R.launch === 'perfect' ? 0 : R.launch === 'spin' ? .46 : .35, R.launch === 'spin' ? 'the wheelspin at launch' : 'too few revs at launch'], [!R.nos ? .31 : R.nos === 1 ? .6 : late, !R.nos ? 'you never used the nitro' : R.nos === 1 ? 'nitro in 1st just spins the tires' : 'late nitro. Hit it as soon as you\'re in 2nd'], [bad('early') * .3 + bad('late') * .25 + bad('good') * .08, 'missed shifts']].sort((a, b) => b[0] - a[0])[0];
-  return costs[0] < .09 ? ' That was a great run. They were just faster this time.' : ` Biggest time loss: ${costs[1]}.`;
+  const s = R.me, p = points(s, R.react, R.launch, R.nos), poor = s.shifts.filter(x => x !== 'perfect').length, skipped = s.car.top.length - 1 - s.shifts.length;
+  const lost = [[25 - p.react, `your ${R.react.toFixed(2)}s start. Aim for 0.2`], [15 - p.launch, R.launch === 'spin' ? 'wheelspin at launch' : 'too few revs at launch'], [20 - p.nos, !R.nos ? 'never using the nitro' : R.nos === 1 ? 'using nitro in 1st' : 'late nitro. Hit it as soon as you\'re in 2nd'], [40 - p.shift, poor ? `${poor} missed ${poor === 1 ? 'shift' : 'shifts'}` : `${skipped} ${skipped === 1 ? 'shift' : 'shifts'} you never made`]].sort((a, b) => b[0] - a[0])[0];
+  return R.q > .97 ? ' You drove it perfectly. Blame the wheel.' : ` What cost you the most: ${lost[1]}.`;
 }
 function crossed() {
-  const s = R.me, et = Math.round(s.et * 1000) / 1000, old = g.times[g.car], rec = !old || et < old, top = !g.top || et < g.top; if (rec) g.times[g.car] = et; if (top) g.top = et; settle(R.react + s.et < R.them); save();
-  const gap = Math.abs(R.them - R.react - s.et); slip = { et, mph: s.trap * 2.237, react: R.react, gap, rec, top: top && g.runs > 1, grades: s.shifts, won: R.won }; sfx[R.won ? 'win' : 'lose']();
-  say((R.won ? `You beat ${R.f.name} by ${gap.toFixed(2)}s` : `${R.f.name} got you by ${gap.toFixed(2)}s`) + (R.bet ? R.won ? `. You win ${n(R.prize - R.bet)}.` : `. You lose ${n(R.bet)}.` : '.') + (rec ? ' New best for this car!' : '') + (R.won ? '' : coach())); if (R.won) for (let i = 0; i < 130; i++) bits.push({ x: W * Math.random(), y: -20 - Math.random() * 160, vx: (Math.random() - .5) * 90, vy: 90 + Math.random() * 190, t: 2.6 + Math.random() * 1.4, c: pick(PAINT) }); setTimeout(done, 2100); btn();
+  g.shown = null;
+  const s = R.me, et = Math.round(s.et * 1000) / 1000, old = g.times[g.car], rec = !old || et < old, top = !g.top || et < g.top; if (rec) g.times[g.car] = et; if (top) g.top = et; if (R.photo) { R.them = R.react + s.et + (R.won ? 1 : -1) * (.01 + Math.random() * .06); bubble = R.later; bubble.until = clock + 5; } settle(R.react + s.et < R.them); save();
+  const gap = Math.abs(R.them - R.react - s.et); slip = { et, mph: s.trap * 2.237, react: R.react, gap, rec, top: top && g.runs > 1, grades: s.shifts, won: R.won, c: R.photo ? R.chance : null }; if (!R.photo || R.chance >= 1) sfx[R.won ? 'win' : 'lose']();
+  say((R.won ? `You beat ${R.f.name} by ${gap.toFixed(2)}s` : `${R.f.name} got you by ${gap.toFixed(2)}s`) + (R.photo && R.chance < 1 ? ` on ${/^(8|11%|18)/.test(pct(R.chance)) ? 'an' : 'a'} ${pct(R.chance)} shot` : '') + (R.bet ? R.won ? `. You win ${n(R.prize - R.bet)}.` : `. You lose ${n(R.bet)}.` : '.') + (rec ? ' New best for this car!' : '') + (R.won ? '' : R.f.ghost || R.photo ? coach() : '')); if (R.won) for (let i = 0; i < 130; i++) bits.push({ x: W * Math.random(), y: -20 - Math.random() * 160, vx: (Math.random() - .5) * 90, vy: 90 + Math.random() * 190, t: 2.6 + Math.random() * 1.4, c: pick(PAINT) }); setTimeout(done, 2100); btn();
 }
 function done() { if (phase === 'done' || phase === 'idle') return; phase = 'done'; engine(null); lock = performance.now() + 500; ui(); }
 const theirPlace = t => R.foul && !R.f.ghost ? QUARTER * (Math.max(0, t) / R.them) ** 1.6 : t <= .18 ? 0 : QUARTER * ((t - .18) / (R.them - .18)) ** 1.6;
 let last = 0, acc = 0; function catchUp() { const p = performance.now(); if (last) tick(Math.min(.1, (p - last) / 1000)); last = p; }
 function tick(real) {
   shake = Math.max(0, shake - real); for (const p of pops) p.a += real; pops = pops.filter(p => p.a < 1.1); if (phase === 'idle' || phase === 'done') { clock += real; return; }
-  if (phase === 'run' && R.react !== null && !R.me.et && !R.foul && !calm) { const s = R.me, close = Math.abs(theirPlace(clock - R.green) - s.d) < 9; slow = s.d > QUARTER - 34 && close ? .32 : 1; } else slow = 1;
+  if (spinning()) { if (R.bump) R.bump.a = 9; return spinTick(real); } if (R && R.bump) R.bump.a += real;
+  if (R.photo && !R.me.et && R.chance < 1 && !calm) slow = .32;
+  else if (phase === 'run' && R.f.ghost && R.react !== null && !R.me.et && !R.foul && !calm) { const s = R.me, close = Math.abs(theirPlace(clock - R.green) - s.d) < 9; slow = s.d > QUARTER - 34 && close ? .32 : 1; } else slow = 1;
   acc += real * slow; const dt = 1 / 240; while (acc >= dt) { acc -= dt; clock += dt; flame = Math.max(0, flame - dt);
     if (phase === 'stage') { const lit = clock < R.first ? -1 : Math.min(3, Math.floor((clock - R.first) / AMBER)); if (lit > R.lit) { R.lit = lit; sfx[lit === 3 ? 'green' : 'amber'](); btn(); } if (clock >= R.green) { phase = 'run'; btn(); } }
     else if (phase === 'run' && !R.foul) {
-      if (R.react !== null) { const was = R.me.et; step(R.me, dt); if (R.me.et && !was) { crossed(); slow = 1; } }
-      if (R.won === null && clock - R.green >= R.them && (R.react === null || !R.me.et)) { settle(false); say(`${R.f.name} is across first.`); }
-      if (R.react === null && clock - R.green > R.them + 1.5) { say(R.bet ? `You never left the line. That cost you ${n(R.bet)}.` : 'You never left the line.'); done(); } if (R.react !== null && !R.me.et && clock - R.green > 45) done();
+      if (R.react !== null) { const was = R.me.et; step(R.me, dt); if (R.me.et && !was) { crossed(); slow = 1; } if (!R.f.ghost && R.won === null && R.me.d >= FREEZE) { photo(); if (spinning()) { acc = 0; break; } } }
+      if (R.won === null && clock - R.green >= R.them && (R.react === null || R.f.ghost && !R.me.et)) { settle(false); say(`${R.f.name} is across first.`); }
+      if (R.react === null && clock - R.green > R.them + 1.5) { say(R.bet ? `You never left the line. That cost you ${n(R.bet)}.` : 'You never left the line.'); done(); } if (R.react !== null && !R.me.et && clock - R.green > 60) { settle(false); say(`${R.f.name} went home.`); done(); }
+      R.rel = R.rel === undefined || R.photo || R.react === null ? relative() : R.rel + (relative() - R.rel) * dt * 7;
     } }
 }
 
@@ -267,7 +302,7 @@ function frame(ts) {
   if (shake > 0 && !calm) cx.translate((Math.random() - .5) * shake * 14, (Math.random() - .5) * shake * 9); const { hz, ppm } = scenery(d, live ? v : 0), L = lane(), roll = racing && phase === 'stage' ? clamp(1 - clock / 1.3, 0, 1) ** 2 : 0, home = small ? 40 : 120, front = home + 212 * L.zn, x0 = home - roll * 330 + (racing ? Math.min(small ? 40 : 90, v * 1.4) : 0);
   mark(d, 0, front, ppm, x => { cx.fillStyle = '#fff'; cx.fillRect(x, hz + 34, 9, H); }); mark(d, QUARTER / 2, front, ppm, x => { box(x - 44, hz - 40, 88, 34, 5, '#2f74d0'); text('1/8 MILE', x, hz - 22, 23, '#fff', '', 0); });
   mark(d, QUARTER, front, ppm, x => { for (let r = 0; hz + 34 + r * 13 < H; r++) for (let j = 0; j < 3; j++) { cx.fillStyle = (r + j) % 2 ? '#fff' : '#15131d'; cx.fillRect(x + j * 13, hz + 34 + r * 13, 13, 13); } cx.fillStyle = '#e8e6e0'; cx.fillRect(x + 12, hz - 120, 9, 156); box(x - 96, hz - 150, 226, 48, 6, '#d3263f'); text('FINISH', x + 17, hz - 125, 42, '#fff'); });
-  const shown = racing ? R.f : foe(), rel = racing && phase !== 'stage' ? theirPlace(clock - R.green) - d : 0, off = W * .55 * Math.tanh(rel / 24), them = shown.ghost ? null : RSHELL[shown.id], tv = racing && phase === 'run' && clock > R.green ? 1.6 * QUARTER / R.them * clamp((clock - R.green) / R.them, 0, 1) ** .6 : 0, rx = x0 + off + 8;
+  const shown = racing ? R.f : foe(), rel = racing && phase !== 'stage' ? R.foul || R.rel === undefined ? theirPlace(clock - R.green) - d : R.rel : 0, off = W * .55 * Math.tanh(rel / 24), them = shown.ghost ? null : RSHELL[shown.id], tv = racing && R.rel !== undefined && R.react !== null && !R.f.ghost && !R.foul && (R.won === null || R.photo) && d > 25 ? v : racing && phase === 'run' && clock > R.green ? 1.6 * QUARTER / R.them * clamp((clock - R.green) / R.them, 0, 1) ** .6 : 0, rx = x0 + off + 8;
   if (shown.ghost) drawCar(rx, L.far, L.zf, pic('mine-tuner-5', () => mine('tuner', 5)), SHELL.tuner, (d + rel), tv, 0, { alpha: .5 }); else drawCar(rx, L.far, L.zf, pic('r-' + shown.id, () => theirs(shown.id)), them, d + rel, tv, tv > 0 && tv < 18 ? .035 : 0, { fire: shown.id === 'boss' && tv > 1 ? 1.2 : 0 });
   if (rx < -190 && live) text('◀ ' + shown.name, 14, L.far + 40, 26, '#ffd77a', undefined, undefined, 'left'); if (rx > W - 20 && live) text(shown.name + ' ▶', W - 14, L.far + 40, 26, '#ffd77a', undefined, undefined, 'right');
   const id = racing ? s.car.id : CARS[seen].id, lock0 = !racing && !g.own.includes(id), rp = racing ? phase === 'stage' || (phase === 'run' && R.react === null) ? needle() : rpmOf(s) : .14, squat = racing && phase === 'run' && R.react !== null && !R.foul && !s.et ? clamp((14 - v) / 14, .1, 1) * .06 : held !== null ? .015 : 0;
@@ -277,23 +312,37 @@ function frame(ts) {
   if (racing) { // instruments
     const manual = phase === 'stage' || (phase === 'run' && R.react === null), topg = s.g >= s.car.top.length - 1, hot = manual ? rp >= LAUNCH[0] && rp <= LAUNCH[1] && held !== null : !topg && !s.et && rp >= SWEET[0] && rp < SWEET[1]; if (live) { leds(x0 + 40, L.near - 14, manual ? rp / .8 : (rp - .55) / .4, hot); tach(rp, manual ? 'N' : s.g + 1, v * 2.237, manual ? LAUNCH : topg ? null : SWEET, hot); engine(rp); }
     if (phase === 'stage' && clock > .9 || phase === 'run' && clock - R.green < 1.1) tree(R.foul && phase === 'run' ? R.lit : phase === 'run' ? 3 : R.lit, R.foul);
-    const bx = small ? 40 : W * .18, bw = W - bx * 2, by = 18; if (phase === 'run' && clock - R.green > 1.1 || phase === 'done') { box(bx, by - 4, bw, 8, 4, 'rgba(14,12,20,.8)'); const P = q => bx + bw * clamp(q / QUARTER, 0, 1); dot(P(R.foul ? 0 : theirPlace(clock - R.green)), by, 9, '#c9b6e6'); dot(P(d), by, 11, '#ffb21a'); text('YOU', P(d), by + 24, 18, '#ffd77a'); }
+    const bx = small ? 40 : W * .18, bw = W - bx * 2, by = 18; if (phase === 'run' && clock - R.green > 1.1 || phase === 'done') { box(bx, by - 4, bw, 8, 4, 'rgba(14,12,20,.8)'); const P = q => bx + bw * clamp(q / QUARTER, 0, 1); dot(P(R.foul ? 0 : d + rel), by, 9, '#c9b6e6'); dot(P(d), by, 11, '#ffb21a'); text('YOU', P(d), by + 24, 18, '#ffd77a'); }
     if (phase === 'run' && R.react === null && clock - R.green > .7) text(held === null ? 'HOLD, THEN LET GO!' : 'LET GO!', W / 2, small ? 250 : 150, 52, '#7dffb0'); else if (hint() && phase === 'stage' && clock > 1.4) text(R.lit < 2 ? held !== null && R.lit < 1 ? 'Easy... wait for the last yellow' : 'Wait for it...' : 'HOLD!', small ? W / 2 : W * .3, small ? 268 : 150, 40, '#ffe08a'); else if (hint() && phase === 'run' && R.react !== null && !s.et && !topg && hot) text('SHIFT!', x0 + 105, L.near - 44, 42, '#7dffb0');
   } else if (lock0) text(CARS[seen].price ? 'For sale: ' + n(CARS[seen].price) : '', x0 + 110 * L.zn, L.near + 50, 34, '#ffd77a');
   if (bubble && racing && clock < bubble.until && !(small && slip)) { cx.font = '700 21px "Barlow Condensed", "Arial Narrow", sans-serif'; const w = cx.measureText(bubble.t).width + 26, bx = clamp(rx + 70, 8, W - w - 8), by = L.far - 34; box(bx, by - 18, w, 36, 11, '#fdf8ec'); cx.beginPath(); cx.moveTo(bx + 24, by + 17); cx.lineTo(bx + 42, by + 17); cx.lineTo(bx + 28, by + 31); cx.fillStyle = '#fdf8ec'; cx.fill(); text(bubble.t, bx + 13, by + 1, 21, '#25182f', '', 0, 'left'); }
   pops.forEach((p, i) => { cx.globalAlpha = clamp((1.1 - p.a) * 3, 0, 1); text(p.t, W * (small ? .5 : .46), (small ? 226 : 128) - p.a * 26 - (pops.length - 1 - i) * 40, Math.min(p.z * (1 + Math.max(0, .15 - p.a) * 2), W / Math.max(8, p.t.length) * 1.9), p.c); cx.globalAlpha = 1; });
-  if (slip && (over > .25 || phase === 'done')) { const w = 300, x = small ? W / 2 - w / 2 : 34, y = small ? 60 : 40, row = (k, val, i, c = '#25182f') => { text(k, x + 18, y + 92 + i * 27, 21, '#6a6076', '', 0, 'left'); text(val, x + w - 18, y + 92 + i * 27, 24, c, '', 0, 'right'); }; box(x, y, w, 204, 10, '#fdf8ec'); text(slip.won ? 'WINNER' : 'TIME SLIP', x + w / 2, y + 26, 27, slip.won ? '#15803d' : '#6a6076', '', 0); text(slip.et.toFixed(3) + 's', x + w / 2, y + 60, 46, '#25182f', '', 0); row('Reaction', slip.react.toFixed(3), 0); row('Trap speed', slip.mph.toFixed(1) + ' mph', 1); row('Perfect shifts', slip.grades.filter(q => q === 'perfect').length + ' of ' + (car().top.length - 1), 2); row(slip.top ? 'Your fastest ever!' : slip.rec ? 'Best in this car!' : 'Car best', slip.rec ? '★' : g.times[g.car].toFixed(3), 3, slip.rec ? '#d08a00' : undefined); }
+  if (slip && (over > .25 || phase === 'done')) { const w = 300, x = small ? W / 2 - w / 2 : 34, y = small ? 60 : 40, row = (k, val, i, c = '#25182f') => { text(k, x + 18, y + 92 + i * 27, 21, '#6a6076', '', 0, 'left'); text(val, x + w - 18, y + 92 + i * 27, 24, c, '', 0, 'right'); }; box(x, y, w, slip.c !== null ? 231 : 204, 10, '#fdf8ec'); text(slip.won ? 'WINNER' : 'TIME SLIP', x + w / 2, y + 26, 27, slip.won ? '#15803d' : '#6a6076', '', 0); text(slip.et.toFixed(3) + 's', x + w / 2, y + 60, 46, '#25182f', '', 0); row('Reaction', slip.react.toFixed(3), 0); row('Trap speed', slip.mph.toFixed(1) + ' mph', 1); if (slip.c !== null) row('Win odds', pct(slip.c), 3); row('Perfect shifts', slip.grades.filter(q => q === 'perfect').length + ' of ' + (car().top.length - 1), 2); row(slip.top ? 'Your fastest ever!' : slip.rec ? 'Best in this car!' : 'Car best', slip.rec ? '★' : g.times[g.car].toFixed(3), slip.c !== null ? 4 : 3, slip.rec ? '#d08a00' : undefined); }
   bits = bits.filter(b => (b.t -= real) > 0); for (const b of bits) { b.x += b.vx * real; b.y += b.vy * real; cx.save(); cx.translate(b.x, b.y); cx.rotate(b.t * 6); cx.fillStyle = b.c; cx.fillRect(-5, -3, 10, 6); cx.restore(); }
+  if (racing && !R.f.ghost && !R.foul && R.react !== null && !slip && R.chance !== undefined && !(R.won !== null && !R.photo)) pie(real);
+}
+// The pie: small in the corner while you drive, then it flies to the middle and becomes the wheel.
+function pie(real) {
+  const p = R.photo && R.photo.t !== undefined ? R.photo : null, u = p ? clamp(p.over ? 1 - ((R.back = (R.back || 0) + real) / .3) : p.t / .45, 0, 1) : 0, k = u * u * (3 - 2 * u); R.seen = R.seen === undefined ? R.f.odds[0] : R.seen + (R.chance - R.seen) * Math.min(1, real * 9); const c = p ? p.c : R.seen, b = !p && R.bump && R.bump.a < 1.1 ? R.bump : null;
+  const x = lerp(small ? 72 : 84, small ? W / 2 : W * .5, k), y = lerp(small ? 112 : 88, small ? 320 : 238, k), r = lerp(small ? 46 : 44, small ? 190 : 150, k) * (b && b.by > .004 ? 1 + Math.max(0, .3 - b.a) * .5 : 1), rot = p ? lerp(-TAU / 4, wheelAt(p), p.t > .45 ? 1 : 0) : -TAU / 4;
+  if (k > 0) { cx.fillStyle = `rgba(10,8,18,${.62 * k})`; cx.fillRect(-20, -20, W + 40, H + 40); }
+  dot(x, y, r + 7 + 5 * k, '#14111c'); cx.strokeStyle = '#ffd77a'; cx.lineWidth = 3 + 3 * k; cx.beginPath(); cx.arc(x, y, r + 5 + 5 * k, 0, TAU); cx.stroke(); const slice = (a, z, f) => { cx.fillStyle = f; cx.beginPath(); cx.moveTo(x, y); cx.arc(x, y, r, rot + a * TAU, rot + z * TAU); cx.closePath(); cx.fill(); }, hit = p && p.told;
+  slice(0, c, hit && !p.won ? '#12633a' : '#1fb565'); slice(c, 1, hit && p.won ? '#6b1f2a' : '#c9303f'); cx.strokeStyle = '#14111c'; cx.lineWidth = 2 + 2 * k; for (const a of [0, c]) { cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + Math.cos(rot + a * TAU) * r, y + Math.sin(rot + a * TAU) * r); cx.stroke(); }
+  if (k > .9) { for (let i = 0; i < 24; i++) { const a = rot + i * TAU / 24; dot(x + Math.cos(a) * (r - 9), y + Math.sin(a) * (r - 9), 3.4, '#ffe9b0'); }
+    for (const [a, w, t] of [[c / 2, c, 'YOU'], [(1 + c) / 2, 1 - c, R.f.name.toUpperCase()]]) if (w > .09) { cx.save(); cx.translate(x, y); cx.rotate(rot + a * TAU); text(t, r * .6, 0, Math.min(34, 20 + w * 60, 195 / t.length), '#fff'); cx.restore(); }
+    dot(x, y, 30, '#14111c'); text(pct(c), x, y + 1, 25, '#ffd77a', '', 0); cx.fillStyle = '#fff'; cx.strokeStyle = '#14111c'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(x - 17, y - r - 22); cx.lineTo(x + 17, y - r - 22); cx.lineTo(x, y - r + 14); cx.closePath(); cx.stroke(); cx.fill();
+    text(hit ? p.won ? 'YOU GOT IT!' : 'NIPPED AT THE LINE!' : 'PHOTO FINISH!', x, small ? 72 : 36, 50, hit ? p.won ? '#7dffb0' : '#ff9d92' : '#ffe08a'); }
+  else { text(pct(c), x, y + 1, 30, '#fff'); text('WIN ODDS', x, y + r + 22, 19, '#ffd77a'); if (b) { cx.globalAlpha = clamp((1.1 - b.a) * 3, 0, 1); text(b.by > .004 ? '+' + Math.max(1, Math.round(b.by * 100)) + '%' : 'no gain', x + r + 14, y - 26 - b.a * 16, 27, b.by > .004 ? '#7dffb0' : '#ff9d92', undefined, undefined, 'left'); cx.globalAlpha = 1; } }
 }
 
 // ---- Panel
-function btn() { const m = $('main'), t = phase === 'stage' || (phase === 'run' && R.react === null && !R.foul) ? phase === 'run' ? ['LET GO!', 'Release now'] : held !== null ? ['Revving...', 'Let go on green'] : ['Hold to rev', 'Space or W'] : ['Shift', 'Space or W']; m.innerHTML = ''; m.append(t[0], Object.assign(document.createElement('small'), { textContent: t[1] })); const s = R && R.me; m.disabled = !!(R && (R.foul || s.et)); $('nos').disabled = !(phase === 'run' && R.react !== null && !R.foul && s.nos > 0 && !s.nosOn && !s.et); }
+function btn() { const m = $('main'), t = spinning() ? ['Faster', 'Hurry the wheel'] : phase === 'stage' || (phase === 'run' && R.react === null && !R.foul) ? phase === 'run' ? ['LET GO!', 'Release now'] : held !== null ? ['Revving...', 'Let go on green'] : ['Hold to rev', 'Space or W'] : ['Shift', 'Space or W']; m.innerHTML = ''; m.append(t[0], Object.assign(document.createElement('small'), { textContent: t[1] })); const s = R && R.me; m.disabled = !!(R && (R.foul || s.et)); $('nos').disabled = spinning() || !(phase === 'run' && R.react !== null && !R.foul && s.nos > 0 && !s.nosOn && !s.et); }
 function ui() {
   const live = phase === 'stage' || phase === 'run', c = CARS[seen], own = g.own.includes(c.id), f = foe(); $('drive').hidden = !live; $('panel').hidden = live; if (live) btn(); while (g.bet && BETS[g.bet] > g.bal) g.bet--; const b = BETS[g.bet];
   $('carpic').src = svg(mine(c.id, paintOf(c.id)), still(SHELL[c.id].w)); $('carpic').style.opacity = own ? 1 : .5; $('carname').textContent = c.name; $('carline').textContent = own ? g.times[c.id] ? `Best: ${g.times[c.id].toFixed(3)}s` : c.line : c.line; $('paints').style.visibility = own ? '' : 'hidden'; document.querySelectorAll('#paints button').forEach((e, i) => e.setAttribute('aria-pressed', i === paintOf(c.id)));
   $('buy').hidden = own; $('buy').disabled = g.bal < c.price; $('buy').textContent = g.bal < c.price ? `Costs ${n(c.price)}` : sure ? `Tap again to pay ${n(c.price)}` : `Buy for ${n(c.price)}`;
   $('rec').style.visibility = live ? 'hidden' : ''; document.querySelectorAll('.rv').forEach(e => e.setAttribute('aria-pressed', e.dataset.id === g.rival)); $('bal').textContent = wide(g.bal); $('bet').textContent = f.ghost ? 'Free' : b ? n(b) : 'Free run'; $('less').disabled = f.ghost || !g.bet; $('more').disabled = $('max').disabled = f.ghost || g.bet === BETS.length - 1 || BETS[g.bet + 1] > g.bal;
-  $('pays').textContent = !own ? 'Buy this car to race it.' : f.ghost ? `No bets. Just beat ${f.time.toFixed(3)}s.` : b ? `Beat ${f.name}, get ${n(Math.floor(b * f.pays))} back.` : 'No bet, but best times still count.'; $('race').disabled = !own; $('race').textContent = phase === 'done' ? 'Race again' : 'Race'; $('refill').hidden = g.bal >= Bank.LOW;
+  $('pays').textContent = !own ? 'Buy this car to race it.' : f.ghost ? `No bets. Just beat ${f.time.toFixed(3)}s.` : b ? `Beat ${f.name}, get ${n(Math.floor(b * f.pays))} back. Drive clean for ${f.odds[1] < 1 ? 'up to ' + pct(f.odds[1]) + ' odds' : 'a sure win'}.` : 'No bet, but best times still count.'; $('race').disabled = !own; $('race').textContent = phase === 'done' ? 'Race again' : 'Race'; $('refill').hidden = g.bal >= Bank.LOW;
   $('rec').textContent = g.runs ? `${n(g.wins)} ${g.wins === 1 ? 'win' : 'wins'} in ${n(g.runs)} ${g.runs === 1 ? 'race' : 'races'}.` + (g.top ? ` Fastest quarter mile: ${g.top.toFixed(3)}s.` : '') : 'Quarter mile. Two cars. One of them is a hearse.'; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound); save();
 }
 function list() { const mk = (id, img, name, line, tag, cls = '') => { const e = document.createElement('button'); e.className = 'rv ' + cls; e.dataset.id = id; const i = new Image(); i.src = img; i.alt = ''; const s = document.createElement('span'), b = document.createElement('b'), t = document.createElement('i'); b.textContent = name; s.append(b, line); t.textContent = tag; e.append(i, s, t); e.onclick = () => { g.rival = id; if (phase === 'done') { phase = 'idle'; R = null; slip = null; } ui(); }; return e; };
@@ -307,7 +356,7 @@ const grab = e => { if (phase !== 'stage' && phase !== 'run') return; e.preventD
 const isMain = e => e.code === 'Space' || e.code === 'ArrowUp' || e.key.toLowerCase() === 'w', isNos = e => ['d', 'n'].includes(e.key.toLowerCase()) || e.code === 'ArrowRight';
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const live = phase === 'stage' || phase === 'run'; if (live && isMain(e)) { e.preventDefault(); if (!e.repeat) { down(); btn(); } } else if (live && isNos(e)) { e.preventDefault(); if (!e.repeat) squirt(); } else if (!live && e.code === 'Space' && !e.repeat && !/BUTTON|A|SUMMARY/.test(document.activeElement.tagName)) { e.preventDefault(); start(); } });
 addEventListener('keyup', e => { if (isMain(e) && held !== null) { e.preventDefault(); up(); btn(); } }); addEventListener('blur', () => { if (held !== null && phase === 'stage') held = null; });
-if (g.live) { say(`You left mid-race, so ${n(g.live.bet)} went to ${g.live.name}.`); g.live = null; save(); } else say('Hold to rev, let go on green, shift at the redline.');
+if (g.live) { say(`You left mid-race, so ${n(g.live.bet)} went to ${g.live.name}.`); g.live = null; save(); } else if (g.shown) { const w = g.shown; say(w.won ? `You left during the photo finish. You beat ${w.name}${w.bet ? ` and won ${n(w.prize - w.bet)}` : ''}.` : `You left during the photo finish. ${w.name} won${w.bet ? ` and you lost ${n(w.bet)}` : ''}.`); g.shown = null; save(); } else say('Hold to rev, let go on green, shift at the redline.');
 Bank.watch(() => { if (phase === 'idle' || phase === 'done') { reread(); ui(); } }); addEventListener('resize', size); size(); list(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(size);
 addEventListener('load', async () => { try { const r = await fetch(Board.DB + '/players.json?orderBy=%22bal%22&limitToLast=50'), me = Board.get('frigate-me'); ghosts = Object.entries(await r.json() || {}).map(([id, p]) => ({ id, ...p })).filter(p => p.drag && (!me || p.id !== me.id)).sort((a, b) => a.drag - b.drag).slice(0, 4); if (ghosts.length) list(); } catch {} });
 
