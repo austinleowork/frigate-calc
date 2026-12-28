@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>an actual calculator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --road-2: #22292c; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--road-2); color: var(--text); font: 400 1rem/1.4 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .8rem clamp(1rem, 4vw, 3rem); background: var(--road); color: var(--dim); border-bottom: 1px solid var(--line); }
+  header a { color: var(--text); } #frigate b { color: var(--lamp); }
+  main { flex: 1; display: grid; place-items: center; padding: 1rem; }
+  #calc { width: min(100%, 23rem); }
+  #screen { position: relative; overflow: hidden; background: #c9d6c0; color: #1a2418; border-radius: .6rem; padding: .8rem 1rem .7rem; text-align: right; margin-bottom: .8rem; }
+  #sum { min-height: 1.5rem; font-size: 1.1rem; overflow: hidden; white-space: nowrap; direction: rtl; } #sum bdi { direction: ltr; }
+  #out { font: 700 3.4rem/1.1 var(--head); height: 1.1em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #bird { position: absolute; left: 0; bottom: 0; width: 6rem; height: 6rem; pointer-events: none; transform: translateX(-7rem); }
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+  .keys button { height: clamp(3.3rem, 9.5dvh, 4.4rem); font: 700 1.8rem/1 var(--head); border: 0; border-radius: .6rem; background: #35424a; color: var(--text); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .keys button:hover { background: #41515a; } .keys button:active, .keys button.down { background: #566a75; }
+  .keys .fn { background: #29343a; color: var(--dim); } .keys .op { background: #4a5b45; } .keys .op:hover { background: #5a6e54; }
+  .keys .eq { background: var(--lamp); color: var(--ink); } .keys .eq:hover { background: #ffc552; }
+  .keys button:focus-visible, a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main><div id="calc">
+  <div id="screen"><div id="sum"></div><div id="out" role="status">0</div><canvas id="bird" width="192" height="192" aria-hidden="true"></canvas></div>
+  <div class="keys" id="keys"></div>
+</div></main>
+<script>
+const $ = id => document.getElementById(id);
+// A plain calculator: times and divide go before plus and minus.
+let list = [], cur = '0', done = false, bad = '', away = false;      // list is [number, op, number, op...]
+const SIGN = { '+': '+', '-': '\u2212', '*': '\u00d7', '/': '\u00f7' };
+const tidy = x => parseFloat(x.toPrecision(12)), mid = x => parseFloat(x.toPrecision(15));
+function pretty(s) {
+  const x = Number(s); if (/e/.test(s) || Math.abs(x) >= 1e13 || x !== 0 && Math.abs(x) < 1e-7) return x.toPrecision(7).replace(/\.?0+(?=e|$)/, '').replace('e+', 'e').replace('-', '\u2212');
+  const [a, b] = String(s).split('.'), neg = a.startsWith('-'); return (neg ? '\u2212' : '') + a.replace('-', '').replace(/\B(?=(\d{3})+$)/g, ',') + (b === undefined ? '' : '.' + b);
+}
+function solve(items) {                                              // returns a number, or a word when there isn't one
+  const t = [...items];
+  for (let i = 1; i < t.length;) { if (t[i] !== '*' && t[i] !== '/') { i += 2; continue; } const a = t[i - 1], b = t[i + 1]; if (t[i] === '/' && b === 0) return a === 0 ? 'chicken' : 'zero'; t.splice(i - 1, 3, mid(t[i] === '*' ? a * b : a / b)); }
+  let x = t[0]; for (let i = 1; i < t.length; i += 2) x = mid(t[i] === '+' ? x + t[i + 1] : x - t[i + 1]);
+  return Number.isFinite(x) ? tidy(x) : 'big';
+}
+function show() {
+  const o = $('out'), text = bad || pretty(cur); o.textContent = text; o.style.fontSize = text.length > 9 ? Math.max(1.3, 3.4 * 9.5 / text.length) + 'rem' : '';
+  const b = document.createElement('bdi'); b.textContent = list.map(x => typeof x === 'number' ? pretty(String(x)) : SIGN[x] || x).join(' '); $('sum').replaceChildren(b);
+}
+function key(k) {
+  if (away) return;
+  if (bad && k !== 'C') { list = []; cur = '0'; bad = ''; done = false; }
+  if (/^\d$/.test(k)) { if (done) { list = []; cur = '0'; done = false; } if (cur.replace(/\D/g, '').length < 12) cur = cur === '0' || cur === '' ? k : cur === '-0' ? '-' + k : cur + k; }
+  else if (k === '.') { if (done) { list = []; cur = '0'; done = false; } if (cur === '') cur = '0'; if (!cur.includes('.') && !/e/.test(cur)) cur += '.'; }
+  else if (k === 'C') { list = []; cur = '0'; bad = ''; done = false; }
+  else if (k === 'back') { if (done) { list = []; done = false; } else if (cur !== '') cur = cur.length < 2 || /^-.$/.test(cur) || /e/.test(cur) ? '0' : cur.slice(0, -1); }
+  else if (k === 'sign') { if (done) { list = []; done = false; } if (cur !== '') cur = cur.startsWith('-') ? cur.slice(1) : '-' + cur; }
+  else if (k === '%') { if (done) { list = []; done = false; } if (cur !== '') cur = String(tidy(Number(cur) / 100)); }
+  else if (SIGN[k]) { if (done) { list = []; done = false; } if (cur === '' && list.length) list[list.length - 1] = k; else { list.push(Number(cur), k); cur = ''; } }
+  else if (k === '=' && !done && list.length) {
+    if (cur === '') list.pop(); else list.push(Number(cur)); const x = solve(list); list.push('='); done = true;
+    if (x === 'chicken') { bad = 'Undefined'; show(); return chicken(); }
+    if (typeof x === 'string') bad = x === 'zero' ? "Can't divide by 0" : 'Too big'; else cur = String(x);
+  }
+  if (cur === '' && !bad) { const o = $('out'); show(); o.textContent = pretty(String(list[list.length - 2])); return; }
+  show();
+}
+const KEYS = [['C', 'C', 'fn', 'Clear'], ['\u00b1', 'sign', 'fn', 'Change sign'], ['%', '%', 'fn', 'Percent'], ['\u00f7', '/', 'op', 'Divide'], ['7'], ['8'], ['9'], ['\u00d7', '*', 'op', 'Times'], ['4'], ['5'], ['6'], ['\u2212', '-', 'op', 'Minus'], ['1'], ['2'], ['3'], ['+', '+', 'op', 'Plus'], ['0'], ['.', '.', '', 'Point'], ['\u232b', 'back', 'fn', 'Delete'], ['=', '=', 'eq', 'Equals']];
+const BTN = {}; for (const [t, k = t, cls = '', name = t] of KEYS) { const b = document.createElement('button'); b.textContent = t; b.className = cls; b.setAttribute('aria-label', name); b.onclick = () => key(k); BTN[k] = b; $('keys').append(b); }
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = { Enter: '=', Escape: 'C', Delete: 'C', Backspace: 'back', x: '*', X: '*', ',': '.' }[e.key] || e.key;
+  if (k === '=' && document.activeElement.tagName === 'A') return; if (!BTN[k]) return; e.preventDefault(); key(k); BTN[k].classList.add('down'); setTimeout(() => BTN[k].classList.remove('down'), 110);
+});
+show();
+
+// 0 / 0
+function hen(c, t, { hop = 0, scared = 0, walk = 0 } = {}) {      // our chicken, about 80 tall, feet at 0,0, facing right
+  const TAU = Math.PI * 2, o = (x, y, a, b, f, r = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, r, 0, TAU); c.fill(); }, leg = Math.sin(walk) * 7;
+  c.strokeStyle = '#e8862a'; c.lineWidth = 4; c.lineCap = c.lineJoin = 'round';
+  for (const [x, l] of [[-6, leg], [7, -leg]]) { const y = hop ? -7 : 0; c.beginPath(); c.moveTo(x, -20); c.lineTo(x + (hop ? -5 : l * .5), y - Math.max(0, l) * .5); c.lineTo(x + 9 + (hop ? -5 : l * .5), y - Math.max(0, l) * .5); c.stroke(); }
+  c.fillStyle = '#e9ddc6'; c.beginPath(); c.moveTo(-18, -34); c.quadraticCurveTo(-42, -40, -39, -62); c.quadraticCurveTo(-31, -56, -29, -50); c.quadraticCurveTo(-28, -62, -21, -64); c.quadraticCurveTo(-18, -50, -8, -46); c.fill();
+  o(-1, -33, 26, 20, '#fffaf0'); c.fillStyle = '#fffaf0'; c.beginPath(); c.moveTo(3, -46); c.quadraticCurveTo(9, -56, 9, -66); c.lineTo(29, -66); c.quadraticCurveTo(30, -44, 22, -28); c.fill();
+  for (const [x, y, q] of [[12, -81, 5.5], [19, -84, 6.5], [26, -80, 5]]) o(x, y, q, q + 1, '#e03a3e'); o(19, -68, 13, 13, '#fffaf0');
+  o(29, -56, 4, 7, '#e03a3e'); c.fillStyle = '#ffb21a'; c.beginPath(); c.moveTo(30, -73); c.lineTo(45, -66 - scared * 3); c.lineTo(30, -64); c.fill(); if (scared) { c.beginPath(); c.moveTo(30, -64); c.lineTo(42, -58); c.lineTo(29, -60); c.fill(); }
+  o(23, -71, scared ? 5.5 : 3.6, scared ? 5.5 : 4.2, scared ? '#fff' : '#1d1503'); if (scared) o(24, -71, 2, 2, '#1d1503'); else o(24.2, -72.4, 1.2, 1.2, '#fff');
+  c.save(); c.translate(-6, -40); c.rotate(hop ? -.9 + Math.sin(t * 45) * .5 : Math.sin(t * 2) * .03); c.fillStyle = '#e9ddc6'; c.beginPath(); c.moveTo(6, -4); c.quadraticCurveTo(-4, -10, -20, -2); c.quadraticCurveTo(-17, 4, -13, 5); c.quadraticCurveTo(-12, 10, -6, 9); c.quadraticCurveTo(6, 12, 9, 2); c.fill(); c.restore();
+}
+function chicken() {
+  away = true; const go = () => { location.href = 'chicken.html'; }; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setTimeout(go, 900);
+  const cv = $('bird'), c = cv.getContext('2d'), w = $('screen').clientWidth, t0 = performance.now() + 500;
+  const step = now => { const t = Math.max(0, now - t0) / 1000, k = t / 2.1, stare = k > .42 && k < .62, p = k < .42 ? k / .42 * .5 : stare ? .5 : .5 + (k - .62) / .38 * .5;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 192, 192); c.setTransform(1.95, 0, 0, 1.95, 90, 184); hen(c, now / 1000, { walk: stare ? 0 : t * 20, scared: stare ? 1 : 0 }); cv.style.transform = `translateX(${-100 + (w + 110) * p}px)`;
+    k < 1 ? requestAnimationFrame(step) : go(); }; requestAnimationFrame(step);
+}
+addEventListener('pageshow', e => { if (e.persisted) { away = false; key('C'); $('bird').style.transform = ''; } });
+
+// Frigate light, so nobody misses one mid-spin.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
