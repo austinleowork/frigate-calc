@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>austins highway (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --deep: #0e1a20; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503; --glow: #8ff0d2; --red: #ff8478; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--deep); color: var(--text); font: 400 1rem/1.4 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid var(--line); }
+  header a { color: #e6ebe9; }
+  #frigate b { color: var(--lamp); }
+  main { width: min(100vw - 1.5rem, 60rem); margin: 0 auto; padding: .7rem 0 .9rem; display: flex; flex-direction: column; gap: .6rem; }
+  .past { display: flex; gap: .35rem; height: 1.9rem; overflow: hidden; flex-wrap: wrap; }
+  .past i { font: 700 1.1rem/1.9rem var(--head); padding: 0 .55rem; border-radius: .3rem; background: #17272e; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .past i.mid { color: var(--glow); } .past i.high { background: var(--lamp); color: var(--ink); }
+  #road { display: block; width: 100%; height: clamp(19rem, 100dvh - 19.5rem, 42rem); border-radius: .5rem; background: #1a1d2b; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #msg { font: 700 1.35rem/1.15 var(--head); min-height: 1.15em; text-align: center; }
+  .bar { display: grid; grid-template-columns: 1fr auto 17rem; gap: .5rem 1.2rem; align-items: end; }
+  .meter span, .field > span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; line-height: 1.2; }
+  .meter strong { font: 800 clamp(1.7rem, 5vw, 2.5rem)/1.1 var(--head); font-variant-numeric: tabular-nums; }
+  .row { display: flex; align-items: center; gap: .4rem; }
+  #bet { font: 800 1.7rem/1 var(--head); min-width: 5rem; text-align: center; font-variant-numeric: tabular-nums; }
+  button { font: 700 1.2rem/1 var(--head); min-width: 2.8rem; min-height: 2.8rem; padding: 0 .8rem; border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: #e6ebe9; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--lamp); }
+  button:disabled { opacity: .4; cursor: default; }
+  #auto { font: 700 1.3rem/1 var(--head); width: 6rem; height: 2.8rem; padding: 0 .6rem; border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: #e6ebe9; }
+  #auto::placeholder { color: var(--dim); opacity: 1; }
+  #go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-height: 3.8rem; font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #cash { min-height: 3.8rem; font-size: 1.35rem; background: var(--glow); border-color: var(--glow); color: var(--ink); font-variant-numeric: tabular-nums; }
+  #levels { display: flex; gap: .4rem; flex-wrap: wrap; }
+  #levels button { min-height: 2.5rem; }
+  #levels button[aria-pressed=true] { border-color: var(--lamp); box-shadow: inset 0 0 0 2px var(--lamp); }
+  .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .4rem 1.5rem; }
+  h1 { font: 800 1.7rem/1.1 var(--head); }
+  button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; color: var(--dim); align-items: center; }
+  .foot button { font: 600 1rem/1 Barlow, system-ui, sans-serif; min-height: 2.4rem; background: none; color: var(--text); }
+  summary { cursor: pointer; font-weight: 600; padding: .3rem 0; }
+  details p { margin: .3rem 0 .7rem; max-width: 65ch; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: .15rem 1.6rem .15rem 0; }
+  #go.cash { background: var(--glow); border-color: var(--glow); }
+  @media (max-width: 760px) {
+    .bar { grid-template-columns: 1fr; gap: .6rem; } .betbox .row { justify-content: space-between; } #bet { flex: 1; }
+    #road { height: 52dvh; } #msg { min-height: 2.3em; } #levels { width: 100%; } #levels button { flex: 1; padding: 0 .3rem; font-size: 1.05rem; }
+  }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <div class="top"><h1>Austin's highway</h1><div id="levels"></div></div>
+  <canvas id="road" role="img" aria-label="Your car on a four-lane highway, seen from above"></canvas>
+  <p id="msg" role="status"></p>
+  <div class="bar">
+    <div class="meter balance"><span>Balance</span><strong id="bal"></strong></div>
+    <div class="field betbox"><span>Bet</span><div class="row"><button id="less" aria-label="Lower bet">−</button><span id="bet"></span><button id="more" aria-label="Raise bet">+</button><button id="allin">All in</button></div></div>
+    <button id="go"></button>
+  </div>
+  <div class="foot"><span id="stats"></span><button id="sound"></button></div>
+  <details><summary>How it works and what it pays</summary>
+    <p>Left and right arrows change lanes, space cashes out. On a phone, tap the left or right side of the road. Hit anything and you lose the bet.</p>
+    <p>The multiplier starts at zero and has to climb past 1x before you're ahead. This one is all you: nothing decides your crash in advance, and every wave of traffic leaves a lane open with time to reach it.</p>
+    <table id="odds"></table>
+    <p>Switching tabs pauses the race. Closing the page mid-race forfeits the bet.</p>
+  </details>
+</main>
+<script>
+// ---- The driving. Four lanes. Traffic comes in waves, and there's always at least one lane open that you have time to reach.
+const LANES = 4, HT = 620, PLEN = 100, PY = HT - 142, STEER = .11, CAP = 1000;
+const LEVELS = {
+  Easy:   { v: 330, a: 9,  T: 20, e: 1.3, fill: [.3, .62], react: [1, .34] },
+  Medium: { v: 410, a: 11, T: 16, e: 1.6, fill: [.4, .72], react: [.8, .24] },
+  Hard:   { v: 500, a: 16, T: 13, e: 2, fill: [.5, .82], react: [.6, .17] },
+  Insane: { v: 620, a: 24, T: 10, e: 2.4, fill: [.6, .92], react: [.45, .12] }
+};
+const multAt = (lv, t) => Math.min(CAP, Math.floor((t / LEVELS[lv].T) ** LEVELS[lv].e * 100 + 1e-6) / 100);
+const newWorld = lv => ({ lv, t: 0, v: LEVELS[lv].v, x: 1, lane: 1, cars: [], gap: 60, safe: 1, wave: 0, dist: 0 });
+function spawn(w) {
+  const L = LEVELS[w.lv], hard = Math.min(1, w.t / 45), from = w.safe; let to = from;
+  if (Math.random() < .72) do { to = Math.floor(Math.random() * LANES); } while (to === from || Math.abs(to - from) > 2);
+  // "to" stays open in this wave. The gap before it was sized for getting there.
+  let longest = 0, any = false; const block = [];
+  for (let i = 0; i < LANES; i++) if (i !== to && Math.random() < L.fill[0] + (L.fill[1] - L.fill[0]) * hard) { block.push(i); any = true; }
+  if (!any) block.push(from !== to ? from : (to + 1 + Math.floor(Math.random() * (LANES - 1))) % LANES);
+  for (const i of block) { const kind = Math.random() < .17 ? 'truck' : Math.random() < .45 ? 'super' : 'coupe', len = kind === 'truck' ? 150 : 104, back = Math.random() * 26; longest = Math.max(longest, len + back); w.cars.push({ lane: i, y: -8 - back, len, kind, c: Math.floor(Math.random() * 8), wave: w.wave }); }
+  w.wave++; w.safe = to;
+  const react = L.react[0] + (L.react[1] - L.react[0]) * hard;
+  w.gap = longest + PLEN + 16 + w.v * (react + STEER * 2);          // room to clear this wave, then move up to two lanes
+}
+function drive(w, dt) {                                             // returns the car you hit, or null
+  w.t += dt; w.v = LEVELS[w.lv].v + LEVELS[w.lv].a * w.t; const d = w.v * dt; w.dist += d;
+  for (const c of w.cars) c.y += d; w.cars = w.cars.filter(c => c.y - c.len < HT + 60);
+  if ((w.gap -= d) <= 0) spawn(w);
+  const s = dt / STEER; w.x += Math.max(-s, Math.min(s, w.lane - w.x));
+  for (const c of w.cars) if (Math.abs(c.lane - w.x) < .46 && c.y - 7 > PY && c.y - c.len + 7 < PY + PLEN) return c;
+  return null;
+}
+const steer = (w, dir) => { w.lane = Math.max(0, Math.min(LANES - 1, w.lane + dir)); };
+
+const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-race', START = 5000;
+const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+const x2 = m => (m >= 100 ? Math.floor(m).toLocaleString('en-US') : m.toFixed(2)) + 'x', mph = v => Math.round(v / 6 + 10);
+let g = { bal: START, bet: 100, best: START, top: {}, refills: 0, level: 'Medium', sound: false, racing: 0 };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Number.isFinite(s.bal)) g = { ...g, ...s }; } catch {} if (!LEVELS[g.level]) g.level = 'Medium';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} }, say = m => { $('msg').textContent = m; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
+let phase = 'idle', lock = 0, w = newWorld(g.level), paused = false, wreck = null, away = 0;    // phase: idle, race, crash, safe
+
+function start() {
+  if (g.bal < BETS[0]) { g.bal = START; g.refills++; g.bet = 100; save(); say('Fresh 5,000. Insurance paid out.'); return draw(); }
+  g.bet = Math.min(g.bet, g.bal); g.bal -= g.bet; g.racing = g.bet; save();
+  w = newWorld(g.level); phase = 'race'; paused = false; wreck = null; away = 0; bits = []; pops = []; lock = 0; say(touch ? 'Tap left or right of your car to change lanes.' : 'Arrows to change lanes. Space to cash out.'); engineOn(true); $('go').blur(); draw();
+}
+function cash() {
+  const m = multAt(w.lv, w.t), prize = Math.floor(g.racing * m); g.bal += prize; g.best = Math.max(g.best, g.bal); const record = m > (g.top[w.lv] || 0); if (record) g.top[w.lv] = m;
+  const up = prize - g.racing; g.racing = 0; phase = 'safe'; lock = performance.now() + 800; save(); engineOn(false); sfx.cash(); pops.push({ x: laneX(w.x), y: PY - 24, t: 0, text: '+' + n(prize) });
+  say(`Out at ${x2(m)} doing ${mph(w.v)} mph. You get ${n(prize)}${up < 0 ? ', which is less than you bet' : ''}.${record && m >= 1 ? ' New best on ' + w.lv + '!' : ''}`); draw();
+}
+function crash(c) {
+  const lost = g.racing, m = multAt(w.lv, w.t); g.racing = 0; phase = 'crash'; lock = performance.now() + 1300; wreck = { t: 0, spin: (w.x - c.lane || .3) > 0 ? 1 : -1, v: w.v }; save(); engineOn(false); sfx.crash(); boom(laneX(w.x), PY + 14);
+  say(`Crashed at ${mph(w.v)} mph with ${x2(m)} on the board. You lose ${n(lost)}.` + (g.bal < BETS[0] ? ' And you\'re broke.' : '')); draw();
+}
+function press() { if (performance.now() < lock) return; if (phase === 'race') { if (paused) return resume(); return cash(); } start(); }
+function resume() { paused = false; last = performance.now(); engineOn(true); say('Back on it.'); draw(); }
+function turn(d) { if (phase !== 'race') return; if (paused) return resume(); const was = w.lane; steer(w, d); if (w.lane !== was) sfx.lane(); }
+if (g.racing) { say(`You walked away mid-race, so that ${n(g.racing)} is gone.`); g.racing = 0; save(); }
+
+// ---- Sound, all synthesized
+let ac = null, master = null, drone = null;
+function audio() {
+  if (!g.sound) return null;
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.gain.value = .5; const lim = ac.createDynamicsCompressor(); master.connect(lim); lim.connect(ac.destination); }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(f, len, { type = 'sine', vol = .2, to = f, at = 0, wob = 0 } = {}) {
+  const c = audio(); if (!c) return; const t = c.currentTime + at, o = c.createOscillator(), v = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + len);
+  if (wob) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 6; lg.gain.value = wob; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + len); }
+  v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, len / 4)); v.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(v); v.connect(master); o.start(t); o.stop(t + len + .02);
+}
+function noise(len, freq, vol) {
+  const c = audio(); if (!c) return; const b = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; v.gain.value = vol; s.connect(f); f.connect(v); v.connect(master); s.start();
+}
+
+
+
+let motor = null;
+function engineOn(on) {
+  if (motor) { const e = motor; motor = null; e.v.gain.setTargetAtTime(.0001, ac.currentTime, .1); setTimeout(() => e.o.forEach(o => o.stop()), 700); }
+  const c = on && audio(); if (!c) return; const v = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; v.gain.value = .0001; v.gain.setTargetAtTime(.11, c.currentTime, .2); f.connect(v); v.connect(master);
+  motor = { v, f, o: [1, 1.5, 2.01].map((k, i) => { const o = c.createOscillator(); o.type = i === 2 ? 'square' : 'sawtooth'; o.frequency.value = 55 * k; o.connect(f); o.start(); return o; }) };
+}
+function revs() { if (!motor) return; const gear = Math.floor(w.v / 210), q = w.v / 210 - gear, f = 58 + q * 62 + gear * 7; motor.o.forEach((o, i) => o.frequency.setTargetAtTime(f * [1, 1.5, 2.01][i], ac.currentTime, .05)); motor.f.frequency.value = 420 + w.v * .7; }
+const sfx = {
+  cash: () => [0, 4, 7, 12, 16].forEach((k, j) => tone(523 * 2 ** (k / 12), .32, { type: 'triangle', vol: .24, at: j * .06 })), lane: () => { noise(.09, 1500, .16); tone(700, .08, { to: 480, type: 'triangle', vol: .06 }); },
+  crash: () => { noise(.9, 700, 1.1); noise(.3, 4200, .6); tone(170, .6, { to: 36, vol: .5 }); [1900, 2600, 3300].forEach((f, i) => tone(f, .25, { to: f * .8, vol: .05, at: .12 + i * .09 })); }, mark: () => { tone(660, .1, { type: 'triangle', vol: .14 }); tone(990, .14, { type: 'triangle', vol: .14, at: .08 }); }
+};
+
+// ---- Drawing
+const TAU = Math.PI * 2, cv = $('road'), cx = cv.getContext('2d'), LW = 98, H = HT; let W = 1300, X0 = 0, now = 0, last = 0, scroll = 0, bits = [], pops = [], mark = 1;
+const laneX = l => X0 + (l + .5) * LW, wide = () => W >= 960;
+const text = (t, x, y, size, fill, lw = 0) => { cx.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; if (lw) { cx.strokeStyle = 'rgba(12,14,22,.9)'; cx.lineWidth = lw; cx.strokeText(t, x, y); } cx.fillStyle = fill; cx.fillText(t, x, y); };
+function resize() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = H * r.width / r.height; X0 = (W - LANES * LW) / 2; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(cv.height / H, 0, 0, cv.height / H, 0, 0); }
+const PAINT = ['#d8303a', '#e9eef0', '#2f7fe0', '#3a424a', '#2fa56b', '#7a55c7', '#c9d3d6', '#1f8a93'];
+function carArt(c) {               // nose down, centered on 0,0
+  const L = c.len; cx.save(); const body = (w, l, r, f) => { cx.fillStyle = f; cx.beginPath(); cx.roundRect(-w / 2, -l / 2, w, l, r); cx.fill(); };
+  cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.roundRect(-31, -L / 2 - 5, 58, L, 14); cx.fill();
+  if (c.beam) { const b = cx.createLinearGradient(0, L / 2, 0, L / 2 + 250); b.addColorStop(0, 'rgba(255,240,190,.42)'); b.addColorStop(1, 'rgba(255,240,190,0)'); cx.fillStyle = b; cx.beginPath(); cx.moveTo(-20, L / 2 - 4); cx.lineTo(-74, L / 2 + 250); cx.lineTo(74, L / 2 + 250); cx.lineTo(20, L / 2 - 4); cx.fill(); }
+  cx.fillStyle = 'rgba(255,240,190,0)'; cx.beginPath(); cx.moveTo(-20, L / 2 - 4); cx.lineTo(-36, L / 2 + 74); cx.lineTo(36, L / 2 + 74); cx.lineTo(20, L / 2 - 4); cx.fill();
+  cx.fillStyle = '#121517'; for (const [wx, wy] of [[-28, -L * .3], [28, -L * .3], [-28, L * .29], [28, L * .29]]) { cx.beginPath(); cx.roundRect(wx - 5, wy - 11, 10, 22, 3); cx.fill(); }
+  if (c.kind === 'truck') { body(56, L, 6, '#dfe5e6'); cx.fillStyle = '#b9c3c6'; for (let i = -58; i < 26; i += 14) cx.fillRect(-26, i, 52, 2); cx.fillStyle = c.c; cx.beginPath(); cx.roundRect(-28, 34, 56, 41, [2, 2, 12, 12]); cx.fill(); cx.fillStyle = '#1c2a33'; cx.beginPath(); cx.roundRect(-22, 48, 44, 13, 4); cx.fill(); }
+  else if (c.kind === 'super') { cx.fillStyle = c.c; cx.beginPath(); cx.moveTo(-27, -46); cx.quadraticCurveTo(-31, -22, -25, -4); cx.quadraticCurveTo(-29, 22, -21, 42); cx.quadraticCurveTo(0, 60, 21, 42); cx.quadraticCurveTo(29, 22, 25, -4); cx.quadraticCurveTo(31, -22, 27, -46); cx.quadraticCurveTo(0, -53, -27, -46); cx.fill(); cx.fillStyle = '#1c2a33'; cx.beginPath(); cx.moveTo(-17, 2); cx.quadraticCurveTo(0, 25, 17, 2); cx.lineTo(13, -16); cx.lineTo(-13, -16); cx.fill(); cx.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 3; i++) cx.fillRect(-12 + i * 2, -26 - i * 6, 24 - i * 4, 3); cx.fillStyle = '#15191b'; cx.beginPath(); cx.roundRect(-29, -54, 58, 7, 2); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.75)'; cx.fillRect(-6, 20, 4, 27); cx.fillRect(2, 20, 4, 27); }
+  else { body(54, L, 15, c.c); cx.fillStyle = '#1c2a33'; cx.beginPath(); cx.roundRect(-20, 6, 40, 16, 5); cx.fill(); cx.beginPath(); cx.roundRect(-19, -38, 38, 12, 5); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.17)'; cx.beginPath(); cx.roundRect(-18, -23, 36, 26, 5); cx.fill(); }
+  cx.fillStyle = '#fff6cf'; for (const s of [-1, 1]) { cx.beginPath(); cx.ellipse(s * 17, L / 2 - 7, 5.5, 4, s * -.5, 0, TAU); cx.fill(); } cx.fillStyle = c.brake ? '#ff3b30' : '#d23a35'; for (const s of [-1, 1]) cx.fillRect(s * 18 - 6, -L / 2 + 1, 12, 4);
+  cx.restore();
+}
+
+// Roadside, repeating every 2400 units
+const SIDE = Array.from({ length: 46 }, (_, i) => ({ s: i % 2 ? 1 : -1, d: 34 + (i * 131) % 430, y: (i * 331) % 2400, k: ['cactus', 'rock', 'bush', 'rock', 'cactus', 'sign'][i % 6], z: .75 + (i % 5) * .13 }));
+function side(o, x, y) {
+  cx.save(); cx.translate(x, y); cx.scale(o.z, o.z); cx.lineCap = 'round';
+  if (o.k === 'cactus') { cx.strokeStyle = 'rgba(0,0,0,.25)'; cx.lineWidth = 13; cx.beginPath(); cx.moveTo(4, 5); cx.lineTo(38, 18); cx.stroke(); for (const [c, lw] of [['#25543f', 15], ['#357657', 8]]) { cx.strokeStyle = c; cx.lineWidth = lw; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(0, -58); cx.moveTo(0, -20); cx.lineTo(-19, -23); cx.lineTo(-19, -42); cx.moveTo(0, -28); cx.lineTo(18, -31); cx.lineTo(18, -48); cx.stroke(); } }
+  else if (o.k === 'rock') { cx.fillStyle = '#4d3a44'; cx.beginPath(); cx.moveTo(-24, 9); cx.lineTo(-17, -11); cx.lineTo(3, -18); cx.lineTo(23, -5); cx.lineTo(25, 10); cx.fill(); cx.fillStyle = '#6b505a'; cx.beginPath(); cx.moveTo(-17, -11); cx.lineTo(3, -18); cx.lineTo(9, -3); cx.lineTo(-9, 1); cx.fill(); }
+  else if (o.k === 'bush') { for (const [a, b, r] of [[-11, 2, 11], [10, 2, 10], [0, -6, 13]]) { cx.fillStyle = r > 12 ? '#5d6b4a' : '#48543b'; cx.beginPath(); cx.arc(a, b, r, 0, TAU); cx.fill(); } }
+  else { cx.fillStyle = '#6d7a80'; cx.fillRect(-26, -6, 4, 32); cx.fillRect(22, -6, 4, 32); cx.fillStyle = '#1f6b46'; cx.beginPath(); cx.roundRect(-44, -48, 88, 44, 5); cx.fill(); cx.strokeStyle = '#e9eef0'; cx.lineWidth = 2; cx.stroke(); text(['FRIGATE', 'CASINO', 'BUFFET', 'NO EXIT'][Math.floor(o.y / 97) % 4], 0, -25, 23, '#fff'); }
+  cx.restore();
+}
+function boom(x, y) { for (let i = 0; i < (calm ? 14 : 80); i++) { const a = Math.random() * TAU, v = 60 + Math.random() * 430; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: a, vr: (Math.random() - .5) * 16, w: 3 + Math.random() * 13, h: 2 + Math.random() * 5, t: 0, len: .6 + Math.random() * 1.1, c: ['#ffb21a', '#ffd97a', '#ff6a2b', '#23282d', '#c9d3d6', '#fff'][i % 6] }); } }
+function paint(dt) {
+  const racing = phase === 'race' && !paused, v = phase === 'race' ? (paused ? 0 : w.v) : phase === 'crash' ? wreck.v * Math.max(0, 1 - wreck.t * 1.1) : phase === 'safe' ? w.v * .75 : 90; if (!racing) scroll += v * dt;
+  const fast = Math.max(0, Math.min(1, (v - 500) / 1300)), shake = calm || !racing ? 0 : fast * 3.2; cx.save(); cx.translate(Math.sin(now / 17) * shake, Math.cos(now / 21) * shake);
+  cx.fillStyle = '#3a2b3b'; cx.fillRect(-9, -9, W + 18, H + 18); cx.fillStyle = '#44333f'; for (let i = 0; i < 16; i++) { const y = ((i * 173 + scroll) % (H + 240)) - 120; cx.beginPath(); cx.ellipse((i * 257) % W, y, 90 + (i * 31) % 90, 20 + (i * 7) % 16, 0, 0, TAU); cx.fill(); }
+  const R = LANES * LW; for (const o of SIDE) { const y = ((o.y + scroll) % 2400) - 100, x = o.s < 0 ? X0 - o.d - 10 : X0 + R + o.d + 10; if (y < H + 90 && x > -70 && x < W + 70 && !(o.k === 'sign' && o.d < 60)) side(o, x, y); }
+  cx.fillStyle = '#5b5560'; cx.fillRect(X0 - 24, -9, R + 48, H + 18); cx.fillStyle = '#2b2e38'; cx.fillRect(X0 - 10, -9, R + 20, H + 18); cx.fillStyle = '#ffb21a'; cx.fillRect(X0 - 6, -9, 4, H + 18); cx.fillStyle = '#e9eef0'; cx.fillRect(X0 + R + 2, -9, 4, H + 18);
+  cx.fillStyle = 'rgba(255,255,255,.62)'; for (let l = 1; l < LANES; l++) for (let y = (scroll % 92) - 92; y < H; y += 92) cx.fillRect(X0 + l * LW - 2.5, y, 5, 44 + fast * 22);
+  const list = phase === 'idle' ? [] : w.cars; for (const c of list) { cx.save(); cx.translate(laneX(c.lane), c.y - c.len / 2); cx.rotate(Math.PI); carArt({ len: c.len, kind: c.kind, c: PAINT[c.c] }); cx.restore(); }
+  const px = laneX(w.x), py = PY + PLEN / 2 - away; let rot = (w.lane - w.x) * .2; if (wreck) rot = wreck.spin * Math.min(4.4, wreck.t * 7 * Math.max(.3, 1 - wreck.t * .5));
+  cx.save(); cx.translate(px + (wreck ? wreck.spin * Math.min(34, wreck.t * 70) : 0), py); cx.rotate(Math.PI + rot);
+  if (phase === 'safe') { cx.fillStyle = '#6fd0ff'; for (const s of [-11, 11]) { cx.beginPath(); cx.moveTo(s - 6, -50); cx.lineTo(s, -92 - Math.random() * 26); cx.lineTo(s + 6, -50); cx.fill(); } }
+  carArt({ len: 104, kind: 'super', c: wreck ? '#a87a22' : '#ffb21a', beam: !wreck, brake: !!wreck }); cx.restore();
+  if (wreck && !calm) for (let i = 0; i < 5; i++) { const q = (wreck.t * .7 + i / 5) % 1; cx.fillStyle = `rgba(150,150,160,${.34 * (1 - q)})`; cx.beginPath(); cx.arc(px + Math.sin(i * 9 + q * 3) * 18, py - q * 130, 12 + q * 34, 0, TAU); cx.fill(); }
+  if (fast > .05 && !calm) { cx.strokeStyle = `rgba(255,255,255,${.3 * fast})`; cx.lineWidth = 2; for (let i = 0; i < 22; i++) { const x = (i * 197.3) % W, y = ((i * 311 + scroll * 1.6) % (H + 220)) - 160; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x, y + 60 + 100 * fast); cx.stroke(); } }
+  bits = bits.filter(b => (b.t += dt) < b.len); for (const b of bits) { b.x += b.vx * dt; b.y += (b.vy + v * .3) * dt; b.vx *= 1 - 1.6 * dt; b.vy *= 1 - 1.6 * dt; b.r += b.vr * dt; cx.save(); cx.globalAlpha = 1 - (b.t / b.len) ** 2; cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c; cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); cx.restore(); }
+  pops = pops.filter(p => (p.t += dt) < 1.9); for (const p of pops) { cx.globalAlpha = 1 - (p.t / 1.9) ** 3; text(p.text, Math.max(100, Math.min(W - 100, p.x)), p.y - p.t * 70, p.size || 58, p.color || '#ffb21a', 9); cx.globalAlpha = 1; }
+  cx.restore();
+  if (phase !== 'idle') { const m = multAt(w.lv, w.t), col = phase === 'crash' ? '#ff8478' : m >= 1 ? '#fff' : '#b9b3bf', sp = mph(phase === 'crash' ? wreck.v : w.v) + ' mph';
+    if (wide()) { const cxl = X0 / 2 - 6; text(x2(m), cxl, H * .36, Math.min(118, X0 * .33), col, 10); text(m < 1 ? '1x is break even' : LEVELS[w.lv] ? w.lv : '', cxl, H * .36 + 74, 30, '#d9cfd9', 6); text(sp, W - X0 / 2 + 6, H * .36, Math.min(84, X0 * .23), '#ffd97a', 9); }
+    else { cx.fillStyle = 'rgba(14,16,24,.88)'; cx.fillRect(0, 0, W, 66); text(x2(m), W * .28, 35, 56, col); text(sp, W * .74, 36, 38, '#ffd97a'); } }
+  else text(touch ? 'Tap Race to go' : 'Press space to race', W / 2, H * .4, Math.min(64, W * .1), '#fff', 10);
+  if (paused) { cx.fillStyle = 'rgba(14,16,24,.72)'; cx.fillRect(0, 0, W, H); text('Paused', W / 2, H * .42, 90, '#fff'); text(touch ? 'Tap to keep going' : 'Press an arrow to keep going', W / 2, H * .42 + 72, 36, '#8ff0d2'); }
+}
+let extra = 0;
+function frame(t) {
+  const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; now = t;
+  if (phase === 'race' && !paused) {
+    extra += dt; let hitCar = null; while (extra >= 1 / 120 && !hitCar) { extra -= 1 / 120; const d0 = w.dist; hitCar = drive(w, 1 / 120); scroll += w.dist - d0; }
+    const m = multAt(w.lv, w.t); if (hitCar) crash(hitCar); else if (m >= CAP) cash(); else { $('go').textContent = 'Cash out ' + n(Math.floor(g.racing * m)); if (m >= mark) { pops.push({ x: laneX(1.5), y: H * .3, t: .5, text: mark + 'x', size: 70, color: '#8ff0d2' }); sfx.mark(); mark = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1e9].find(k => k > mark); } } revs();
+  } else { extra = 0; if (phase !== 'race') mark = 1; if (phase === 'safe') { away += (240 + away * 3.4) * dt; for (const c of w.cars) c.y += w.v * .35 * dt; } if (wreck) { wreck.t += dt; for (const c of w.cars) c.y -= wreck.v * .55 * Math.min(1, wreck.t * 1.3) * dt; } }
+  paint(dt); if (lock && performance.now() >= lock) { lock = 0; draw(); } requestAnimationFrame(frame);
+}
+
+// ---- Controls
+function draw() {
+  const racing = phase === 'race', broke = !racing && g.bal < BETS[0], held = performance.now() < lock, busy = racing || held;
+  $('bal').textContent = n(g.bal); if (!racing && !broke) g.bet = Math.min(g.bet, g.bal); $('bet').textContent = n(racing ? g.racing : g.bet);
+  $('go').className = racing ? 'cash' : ''; if (!racing) $('go').textContent = broke ? 'Refill' : phase === 'idle' ? 'Race' : 'Race again'; $('go').disabled = held;
+  $('less').disabled = busy || g.bet <= BETS[0]; $('more').disabled = busy || !BETS.some(b => b > g.bet && b <= g.bal); $('allin').disabled = busy || broke || g.bet === g.bal;
+  document.querySelectorAll('#levels button').forEach(b => { b.disabled = busy; b.setAttribute('aria-pressed', b.textContent === g.level); });
+  $('stats').textContent = `Highest balance ${n(g.best)}.` + (g.top[g.level] ? ` Best on ${g.level} ${x2(g.top[g.level])}.` : '') + (g.refills ? ` Refills ${g.refills}.` : '');
+  $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', g.sound);
+}
+for (const l in LEVELS) { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { g.level = l; phase = 'idle'; w = newWorld(l); wreck = null; away = 0; b.blur(); save(); say(`${l}: starts at ${mph(LEVELS[l].v)} mph. ${LEVELS[l].T} seconds to break even, then it climbs ${{ Easy: 'gently', Medium: 'nicely', Hard: 'fast', Insane: 'stupidly fast' }[l]}.`); draw(); }; $('levels').append(b); }
+$('go').onclick = press;
+$('less').onclick = () => { g.bet = [...BETS].reverse().find(b => b < g.bet) || BETS[0]; save(); draw(); }; $('more').onclick = () => { g.bet = BETS.find(b => b > g.bet && b <= g.bal) || g.bet; save(); draw(); }; $('allin').onclick = () => { g.bet = g.bal; save(); draw(); };
+$('sound').onclick = () => { g.sound = !g.sound; save(); if (g.sound) { audio(); sfx.cash(); if (phase === 'race' && !paused) engineOn(true); } else if (ac) { engineOn(false); ac.suspend(); } $('sound').blur(); draw(); };
+addEventListener('keydown', e => {
+  const k = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }[e.key];
+  if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); if (!e.repeat) turn(k); return; }
+  if (e.code === 'Space' && (phase === 'race' || !/BUTTON|A|SUMMARY/.test(document.activeElement.tagName) || document.activeElement === $('go'))) { e.preventDefault(); if (!e.repeat) press(); }
+});
+addEventListener('keyup', e => { if (e.code === 'Space' && (phase === 'race' || document.activeElement === $('go'))) e.preventDefault(); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (phase !== 'race') return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W; turn(x < (wide() ? W / 2 : laneX(w.lane)) ? -1 : 1); });
+const pause = () => { if (phase === 'race' && !paused) { paused = true; engineOn(false); say('Paused.'); draw(); } };
+addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', pause);
+$('odds').innerHTML = '<tr><th>Level</th><th>Start</th><th>Even at</th><th>30 seconds</th><th>60 seconds</th></tr>' + Object.keys(LEVELS).map(l => `<tr><td>${l}</td><td>${mph(LEVELS[l].v)} mph</td><td>${LEVELS[l].T} seconds</td><td>${x2(multAt(l, 30))}</td><td>${x2(multAt(l, 60))}</td></tr>`).join('');
+new ResizeObserver(resize).observe(cv); resize(); if (!$('msg').textContent) say('No luck here. Just you and your reflexes.'); draw(); requestAnimationFrame(frame);
+
+// Frigate light, so nobody misses one mid-race.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
