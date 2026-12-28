@@ -67,7 +67,7 @@
   </div>
   <div class="foot"><span id="stats"></span><button id="sound"></button></div>
   <details><summary>How it works and what it pays</summary>
-    <p>Left and right arrows change lanes, space cashes out. On a phone, tap the left or right side of the road. Hit anything and you lose the bet.</p>
+    <p>Left and right arrows (or A and D) change lanes, space (or W) starts the race and cashes out. On a phone, tap the left or right side of the road. Hit anything and you lose the bet.</p>
     <p>The multiplier starts at zero and has to climb past 1x before you're ahead. This one is all you: nothing decides your crash in advance, and every wave of traffic leaves a lane open with time to reach it.</p>
     <table id="odds"></table>
     <p>Switching tabs pauses the race. Closing the page mid-race forfeits the bet.</p>
@@ -140,7 +140,7 @@ let phase = 'idle', lock = 0, w = newWorld(g.level), paused = false, wreck = nul
 function start() {
   if (g.bal < BETS[0]) { Bank.refill(); g.bet = 100; save(); say('Fresh 5,000. Insurance paid out.'); return draw(); }
   g.bet = Math.min(g.bet, g.bal); g.bal -= g.bet; g.racing = g.bet; save();
-  w = newWorld(g.level); phase = 'race'; paused = false; wreck = null; away = 0; bits = []; pops = []; lock = 0; say(touch ? 'Tap left or right of your car to change lanes.' : 'Arrows to change lanes. Space to cash out.'); engineOn(true); $('go').blur(); draw();
+  w = newWorld(g.level); phase = 'race'; paused = false; wreck = null; away = 0; bits = []; pops = []; lock = 0; say(touch ? 'Tap left or right of your car to change lanes.' : 'Arrows or A/D to change lanes. Space or W to cash out.'); engineOn(true); $('go').blur(); draw();
 }
 function cash() {
   const m = multAt(w.lv, w.t), prize = Math.floor(g.racing * m); g.bal += prize; g.best = Math.max(g.best, g.bal); const record = m > (g.top[w.lv] || 0); if (record) g.top[w.lv] = m;
@@ -241,8 +241,8 @@ function paint(dt) {
   if (phase !== 'idle') { const m = multAt(w.lv, w.t), col = phase === 'crash' ? '#ff8478' : m >= 1 ? '#fff' : '#b9b3bf', sp = mph(phase === 'crash' ? wreck.v : w.v) + ' mph';
     if (wide()) { const cxl = X0 / 2 - 6; text(x2(m), cxl, H * .36, Math.min(118, X0 * .33), col, 10); text(m < 1 ? '1x is break even' : LEVELS[w.lv] ? w.lv : '', cxl, H * .36 + 74, 30, '#d9cfd9', 6); text(sp, W - X0 / 2 + 6, H * .36, Math.min(84, X0 * .23), '#ffd97a', 9); }
     else { cx.fillStyle = 'rgba(14,16,24,.88)'; cx.fillRect(0, 0, W, 66); text(x2(m), W * .28, 35, 56, col); text(sp, W * .74, 36, 38, '#ffd97a'); } }
-  else text(touch ? 'Tap Race to go' : 'Press space to race', W / 2, H * .4, Math.min(64, W * .1), '#fff', 10);
-  if (paused) { cx.fillStyle = 'rgba(14,16,24,.72)'; cx.fillRect(0, 0, W, H); text('Paused', W / 2, H * .42, 90, '#fff'); text(touch ? 'Tap to keep going' : 'Press an arrow to keep going', W / 2, H * .42 + 72, 36, '#8ff0d2'); }
+  else text(touch ? 'Tap Race to go' : 'Press space or W to race', W / 2, H * .4, Math.min(64, W * .1), '#fff', 10);
+  if (paused) { cx.fillStyle = 'rgba(14,16,24,.72)'; cx.fillRect(0, 0, W, H); text('Paused', W / 2, H * .42, 90, '#fff'); text(touch ? 'Tap to keep going' : 'Press left or right to keep going', W / 2, H * .42 + 72, 36, '#8ff0d2'); }
 }
 let extra = 0;
 function frame(t) {
@@ -271,6 +271,7 @@ $('sound').onclick = () => { g.sound = !g.sound; save(); if (g.sound) { audio();
 addEventListener('keydown', e => {
   const k = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }[e.key];
   if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); if (!e.repeat) turn(k); return; }
+  if (e.key.toLowerCase() === 'w' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); if (!e.repeat) press(); return; }
   if (e.code === 'Space' && (phase === 'race' || !/BUTTON|A|SUMMARY/.test(document.activeElement.tagName) || document.activeElement === $('go'))) { e.preventDefault(); if (!e.repeat) press(); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space' && (phase === 'race' || document.activeElement === $('go'))) e.preventDefault(); });
