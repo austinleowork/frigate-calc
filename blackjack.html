@@ -71,6 +71,7 @@
   #foot { text-align: center; padding-bottom: 1rem; } #foot button { font-size: 1rem; min-height: 2.6rem; }
   @media (max-width: 640px) { #bar { grid-template-columns: 1fr 1fr; padding: .6rem .75rem 1rem; } #act { grid-column: 1 / -1; grid-row: 3; } .num strong { font-size: 1.8rem; } .row { gap: .4rem; } .chip { width: 3.1rem; height: 3.1rem; } #playing button { flex: 1; min-width: 0; min-height: 3.5rem; padding: 0 .5rem; } }
   @media (prefers-reduced-motion: reduce) { #gus #breathe, .lid { animation: none; } .lid { transform: scaleY(0); } }
+  @media (max-width: 500px) { #betting #clear, #betting #twice, #betting #allin, #betting #deal { padding-inline: .7rem; min-width: 0; } #betting #deal { flex: 1; } }
 </style>
 </head>
 <body>
@@ -135,7 +136,7 @@
   <p id="msg" role="status"></p>
   <div class="num"><span>Balance</span><strong id="chips"></strong></div>
   <div id="act">
-    <div id="betting"><div class="row" id="chiprow"></div><div class="row" style="margin-top:.5rem"><button id="clear">Clear</button><button id="allin">All in</button><button class="go" id="deal">Deal</button></div></div>
+    <div id="betting"><div class="row" id="chiprow"></div><div class="row" style="margin-top:.5rem"><button id="clear">Clear</button><button id="twice">Double bet</button><button id="allin">All in</button><button class="go" id="deal">Deal</button></div></div>
     <div class="row" id="playing"><button class="go" id="hit">Hit</button><button class="go" id="stand">Stand</button><button id="double">Double</button><button id="split">Split</button></div>
     <div class="row" id="over"><button class="go" id="restart">Refill 5,000</button></div>
   </div>
@@ -315,7 +316,7 @@ function ui() {
   $('betting').hidden = !(betting && !busy); $('over').hidden = !(g.phase === 'lost' && !busy); $('playing').hidden = !(busy || live);
   $('hit').disabled = $('stand').disabled = busy; const h = live && cur(); $('double').disabled = busy || !h || h.c.length !== 2 || have < h.stake; $('split').hidden = busy || !canSplit(); $('split').disabled = have < (h ? h.stake : 0);
   document.querySelectorAll('[data-add]').forEach(b => { const v = +b.dataset.add; b.disabled = g.bet + v > have; b.hidden = v >= 5000 && v > have; });
-  $('allin').disabled = g.bet === have; $('clear').disabled = !g.bet; $('deal').disabled = !g.bet || g.bet > have;
+  $('allin').disabled = g.bet === have; $('clear').disabled = !g.bet; $('twice').disabled = !g.bet || g.bet * 2 > have; $('deal').disabled = !g.bet || g.bet > have;
   coinUi();
   $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound);
   save();
@@ -355,7 +356,7 @@ async function act(fn) {
 }
 const on = (id, fn) => $(id).addEventListener('click', fn);
 for (const [v, c, t] of [...DENOMS].reverse().slice(1)) { const b = document.createElement('button'); b.className = 'chip'; b.dataset.add = v; b.style.setProperty('--c', c); b.textContent = t; b.setAttribute('aria-label', 'Add ' + n(v)); b.addEventListener('click', () => { audio(); g.bet += v; sfx.chip(); ui(); }); $('chiprow').append(b); }
-on('allin', () => { audio(); g.bet = g.chips - coinHold; sfx.chip(); ui(); }); on('clear', () => { g.bet = 0; ui(); });
+on('allin', () => { audio(); g.bet = g.chips - coinHold; sfx.chip(); ui(); }); on('clear', () => { g.bet = 0; ui(); }); on('twice', () => { if (g.bet && g.bet * 2 <= g.chips - coinHold) { g.bet *= 2; g.msg = `${n(g.bet)} on the table. Deal when ready.`; audio(); sfx.chip(); ui(); } });
 on('deal', () => act(deal)); on('hit', () => act(hit)); on('stand', () => act(stand)); on('double', () => act(double)); on('split', () => act(split));
 on('restart', () => { if (flipping) return; Bank.refill(); again(); still(); });
 on('sound', () => { g.sound = !g.sound; audio(); sfx.chip(); ui(); });
