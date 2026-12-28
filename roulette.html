@@ -10,81 +10,110 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --road: #1b2023; --road-2: #22292c; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503;
-    --felt: #1f5443; --felt-line: #d9d2b8; --red: #b3211b; --black: #15191b; --head: "Barlow Condensed", "Arial Narrow", sans-serif;
-  }
+  :root { --road: #1b2023; --deep: #14171b; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
-  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--road-2); color: var(--text); font: 400 1rem/1.45 Barlow, system-ui, sans-serif; }
-  body.won { background: var(--lamp); color: var(--ink); --dim: var(--ink); }
-  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .8rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid var(--line); }
-  header a { color: #e6ebe9; }
-  #frigate b { color: var(--lamp); }
-  main { width: 100%; max-width: 64rem; margin: 0 auto; padding: 1.1rem 1rem; display: flex; flex-direction: column; gap: 1.1rem; flex: 1; }
-  .top { display: grid; grid-template-columns: 19rem 1fr; gap: 2.5rem; align-items: center; }
-  #wheel { width: 100%; aspect-ratio: 1; display: block; }
-  .bank { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; }
-  .bank span, .past-label { display: block; color: var(--dim); font-weight: 600; }
-  .bank strong { font: 800 clamp(2.4rem, 8vw, 3.8rem)/1 var(--head); font-variant-numeric: tabular-nums; }
-  #msg { font: 700 1.5rem/1.2 var(--head); min-height: 2.4em; margin: .8rem 0 .6rem; }
-  #past { display: flex; gap: .3rem; min-height: 1.9rem; margin-top: .2rem; }
-  #past i { width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: 50%; font: 700 1rem/1 var(--head); color: #fff; }
-  .red { background: var(--red); } .black { background: var(--black); } .green { background: #2c8a5f; }
-  #board { position: relative; height: 16rem; background: var(--felt); border: 2px solid var(--felt-line); border-radius: .4rem; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  #board button { position: absolute; padding: 0; margin: 0; border: 0; background: none; color: #fff; cursor: pointer; font: 700 1.35rem/1 var(--head); }
-  #board .cell { outline: 1px solid var(--felt-line); }
-  #board .cell.red { background: var(--red); } #board .cell.black { background: var(--black); }
-  #board .spot { z-index: 2; }
-  #board .cell.hot { box-shadow: inset 0 0 0 4px var(--lamp); }
-  #board .cell.hit { background: var(--lamp); color: var(--ink); animation: hit .5s ease-in-out 5 alternate; z-index: 1; }
-  @keyframes hit { to { box-shadow: 0 0 26px 6px var(--lamp); } }
-  #board.locked button { cursor: default; }
-  .chip { position: absolute; z-index: 3; width: 1.75rem; height: 1.75rem; margin: -.875rem 0 0 -.875rem; display: grid; place-items: center; border-radius: 50%; pointer-events: none;
-    background: #f7f3e8; color: var(--ink); border: 3px dashed #2a5da8; font: 800 .82rem/1 var(--head); box-shadow: 0 1px 3px rgba(0,0,0,.6); }
-  .chip.big { border-color: var(--red); }
-  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-  .bar button { font: 700 1.2rem/1 var(--head); min-height: 2.9rem; padding: 0 1rem; border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: #e6ebe9; cursor: pointer; }
-  .bar button:hover:not(:disabled) { border-color: var(--lamp); }
-  .bar button[aria-pressed=true] { border-color: var(--lamp); box-shadow: inset 0 0 0 2px var(--lamp); }
-  .bar button:disabled { opacity: .4; cursor: default; }
-  .bar .go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 6rem; }
-  .won .bar .go { background: var(--ink); border-color: var(--ink); color: var(--lamp); }
-  .gap { flex: 1; }
-  button:focus-visible, a:focus-visible { outline: 3px solid var(--lamp) !important; outline-offset: 2px; z-index: 4; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--deep); color: var(--text); font: 400 1rem/1.4 Barlow, system-ui, sans-serif; overflow-x: hidden; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: var(--dim); border-bottom: 1px solid var(--line); }
+  header a { color: var(--text); } #frigate b { color: var(--lamp); }
+  #stage { position: relative; overflow: hidden; background: #1d1822; flex: none; }
+  #room { position: absolute; left: 50%; top: 0; width: 0; height: 720px; transform-origin: 0 0; }
+  #room > * { position: absolute; }
+  #scene { left: -1600px; top: 0; width: 3200px; height: 720px; display: block; }
+  .card { position: absolute; left: 0; top: 0; width: 100px; height: 140px; transform-origin: 0 0; transition: transform .34s cubic-bezier(.2,.75,.3,1), opacity .3s; perspective: 700px; }
+  .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .38s; }
+  .card.down .in { transform: rotateY(180deg); }
+  .face, .back { position: absolute; inset: 0; border-radius: 9px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 3px 7px rgba(0,0,0,.4); }
+  .face { background: #fbf7ec; color: #1b2023; font: 800 36px/.95 var(--head); padding: 7px 0 0 9px; }
+  .face.red { color: #c0261f; } .face span { display: block; width: 28px; text-align: center; } .face .s { font-size: 28px; }
+  .face .big { position: absolute; right: 9px; bottom: 9px; width: auto; font-size: 68px; line-height: .8; }
+  .back { transform: rotateY(180deg); border: 6px solid #fbf7ec; background: repeating-linear-gradient(45deg, #a8323a 0 7px, #8a2530 7px 14px); }
+  .tot { left: 0; top: 0; min-width: 46px; padding: 5px 10px 6px; border-radius: 22px; background: rgba(10,20,16,.86); color: #fff; font: 800 28px/1 var(--head); text-align: center; transition: transform .3s; }
+  .tot.bust { background: #c0261f; }
+  .stack { left: 0; top: 0; width: 0; height: 0; transition: transform .5s cubic-bezier(.4,0,.3,1), opacity .35s; }
+  .stack svg { position: absolute; left: -100px; top: -140px; width: 200px; height: 160px; overflow: visible; }
+  #bubble { left: 122px; top: 66px; width: 168px; padding: 10px 13px 11px; border-radius: 14px; background: #fbf7ec; color: #1b2023; font: 600 20px/1.2 Barlow, system-ui, sans-serif; }
+  #bubble::before { content: ""; position: absolute; left: -15px; top: 34px; border: 9px solid transparent; border-right-color: #fbf7ec; border-left: 0; border-right-width: 16px; }
+  #pop { left: -300px; top: 420px; width: 600px; text-align: center; font: 800 66px/1 var(--head); color: #ffd77a; text-shadow: 0 0 5px #0c1712, 0 4px 0 #0c1712, 0 0 18px #0c1712; opacity: 0; transform: translateY(24px) scale(.8); transition: all .25s; pointer-events: none; }
+  #pop.on { opacity: 1; transform: none; } #pop.bad { color: #ff9d92; } #pop.meh { color: #e6ebe9; }
+  /* Gus */
+  .m { display: none; }
+  #gus[data-mood=idle] .idle, #gus[data-mood=smug] .smug, #gus[data-mood=sad] .sad, #gus[data-mood=shock] .shock, #gus[data-mood=dead] .dead { display: inline; }
+  #ghead { transition: transform .45s cubic-bezier(.5,0,.7,1); } #gbody { transition: transform .45s; } #gus #breathe { animation: br 3.6s ease-in-out infinite; }
+  @keyframes br { 50% { transform: translateY(3px); } }
+  .lid { animation: blink 4.7s infinite; transform-box: fill-box; transform-origin: top; } @keyframes blink { 0%, 95%, 100% { transform: scaleY(0); } 97%, 98% { transform: scaleY(1); } }
+  #gus[data-mood=dead] #ghead { transform: translate(-14px, 62px) rotate(-97deg); } #gus[data-mood=dead] #gbody { transform: translateY(74px); } #gus[data-mood=dead] #breathe { animation: none; }
+  #gus[data-mood=shock] #ghead { transform: translateY(-9px); }
+  #lily { opacity: 0; transform: translateY(40px); transition: all .4s .45s; } .rip #lily { opacity: 1; transform: none; }
+  .neon { fill: #4a4350; } .neon.on { fill: #ffd27a; filter: drop-shadow(0 0 8px #ffb21a); }
+  .card { filter: none; } .card.off { filter: brightness(.55); } .tot.now { background: var(--lamp); color: var(--ink); }
+  #gus[data-mood=watch] .watch, #gus[data-mood=dizzy] .dizzy { display: inline; } .look { transform: translate(var(--ex, 0px), var(--ey, 0px)); } #gus[data-mood=watch] #ghead { transform: rotate(calc(var(--ex, 0px) / 1px * .7deg)); transition: none; }
+  #gus .cheek { transition: transform .35s cubic-bezier(.3,1.6,.5,1); transform-box: fill-box; transform-origin: center; } #gus[data-mood=smug] .cheek { transform: scale(1.32); } #gus[data-mood=dizzy] #ghead { animation: wob 1.1s ease-in-out infinite; } @keyframes wob { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } } .spiral { animation: turn 1.1s linear infinite; transform-box: fill-box; transform-origin: center; } @keyframes turn { to { transform: rotate(360deg); } }
+  #wheelbox { left: -535px; top: 156px; width: 330px; height: 330px; transform: scaleY(.6); transition: transform .7s cubic-bezier(.4,0,.2,1); z-index: 6; pointer-events: none; } #wheel { width: 100%; height: 100%; display: block; filter: drop-shadow(0 22px 0 #3a2010) drop-shadow(0 30px 10px rgba(0,0,0,.5)); }
+  #wheelbox.near { transform: translate(370px, 98px) scale(1.72, 1.4); }
+  #tilt { left: -490px; top: 428px; width: 980px; height: 262px; perspective: 1500px; z-index: 4; } #tilt #board { height: 100%; transform: rotateX(17deg); transform-origin: 50% 100%; }
+  #board { position: relative; background: #17694a; border: 3px solid #e4dcbc; border-radius: 8px; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: filter .4s; } #board.locked { filter: brightness(.62); } #board.show { filter: none; }
+  #board button { position: absolute; padding: 0; margin: 0; min-height: 0; border: 0; border-radius: 0; background: none; color: #fff; cursor: pointer; font: 800 27px/1 var(--head); }
+  #board .cell { outline: 1.5px solid #e4dcbc; } #board .cell.red { background: #b8281f; } #board .cell.black { background: #15191b; } #board .spot { z-index: 2; } #board .cell.hot { box-shadow: inset 0 0 0 4px var(--lamp); } #board .cell.hit { background: var(--lamp); color: var(--ink); animation: hit .5s ease-in-out 5 alternate; z-index: 1; } @keyframes hit { to { box-shadow: 0 0 26px 6px var(--lamp); } } #board.locked button { cursor: default; }
+  #tilt #board [data-id^=col] { font-size: 21px; white-space: nowrap; }
+  .bc { position: absolute; z-index: 3; width: 38px; height: 38px; margin: -19px 0 0 -19px; display: grid; place-items: center; border-radius: 50%; pointer-events: none; background: var(--c); color: #fff; border: 4px dashed #fff; font: 800 15px/1 var(--head); box-shadow: 0 0 0 1.5px var(--c), 0 3px 5px rgba(0,0,0,.6); transition: transform .6s cubic-bezier(.5,0,.8,.6), opacity .6s; } .bc.lose { transform: translateY(-190px) scale(.5); opacity: 0; } .bc.pay { transform: scale(1.45); box-shadow: 0 0 0 1.5px var(--c), 0 0 22px 6px #ffd77a; }
+  .red { background: #b8281f; } .black { background: #15191b; } .green { background: #2c8a5f; }
+  #tote { left: 330px; top: 150px; width: 208px; padding: 10px 10px 12px; border-radius: 12px; background: #15121a; border: 4px solid #57444f; text-align: center; } #tote b { display: block; font: 800 22px/1 var(--head); color: #ffd77a; letter-spacing: 1px; margin-bottom: 8px; }
+  #past { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; min-height: 118px; align-content: start; } #past i { height: 36px; display: grid; place-items: center; border-radius: 6px; font: 800 22px/1 var(--head); font-style: normal; color: #fff; } #past i:first-child { box-shadow: 0 0 0 3px #ffd77a; }
+  #pop { top: 330px; z-index: 9; } #bubble { left: 118px; top: 58px; z-index: 7; } #bank { z-index: 5; }
+  #low { display: none; }
+  /* the part you press */
+  #bar { width: 100%; max-width: 62rem; margin: 0 auto; padding: .7rem 1rem 1.2rem; display: grid; grid-template-columns: auto 1fr auto; gap: .5rem 1.5rem; align-items: center; }
+  #msg { grid-column: 1 / -1; text-align: center; font: 700 1.4rem/1.15 var(--head); min-height: 1.6rem; }
+  .num span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; } .num strong { font: 800 2.2rem/1 var(--head); font-variant-numeric: tabular-nums; }
+  #bar .num:last-child { text-align: right; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; align-items: center; }
+  button { font: 700 1.25rem/1 var(--head); min-height: 3rem; padding: 0 1.1rem; border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--lamp); } button:focus-visible, a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+  button:disabled { opacity: .38; cursor: default; }
+  button.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 7rem; }
+  .chip { width: 3.4rem; height: 3.4rem; padding: 0; border-radius: 50%; border: 5px dashed #fff; background: var(--c); background-clip: padding-box; box-shadow: 0 0 0 2px var(--c), inset 0 0 0 2px rgba(255,255,255,.35); color: #fff; font-size: 1.15rem; margin: 2px; }
+  .chip { opacity: .8; } .chip[aria-pressed=true] { opacity: 1; transform: translateY(-4px); box-shadow: 0 0 0 2px var(--c), 0 0 0 5px #ffd77a; }
+  .chip:hover:not(:disabled) { border-color: #fff; transform: translateY(-3px); }
+  #foot { text-align: center; padding-bottom: 1rem; } #foot button { font-size: 1rem; min-height: 2.6rem; }
+  @media (max-width: 640px) { #bar { grid-template-columns: 1fr 1fr; padding: .6rem .75rem 1rem; } #act { grid-column: 1 / -1; grid-row: 3; } .num strong { font-size: 1.8rem; } .row { gap: .4rem; } .chip { width: 3.1rem; height: 3.1rem; } #playing button { flex: 1; min-width: 0; min-height: 3.5rem; padding: 0 .5rem; } }
+  @media (prefers-reduced-motion: reduce) { #gus #breathe, .lid { animation: none; } .lid { transform: scaleY(0); } }
+  #foot { padding: 0 1rem 1rem; }
   @media (max-width: 700px) {
-    .top { grid-template-columns: 1fr; gap: .8rem; }
-    #wheel { width: min(16rem, 70vw); margin: 0 auto; }
-    #board { height: 36rem; }
-    .bar { position: sticky; bottom: 0; z-index: 5; background: var(--road-2); padding: .6rem 0; margin-bottom: -1.1rem; gap: .4rem; }
-    .won .bar { background: var(--lamp); }
-    .bar button { padding: 0 .7rem; font-size: 1.1rem; }
-    .gap { display: none; }
-    .bar .go { flex: 1; }
+    #wheelbox { left: -285px; top: 150px; width: 300px; height: 300px; } #wheelbox.near { transform: translate(135px, 6px) scale(1.5, 1.02); } #gus, #paws { transform: translateX(92px); } #wall { display: none; } #bubble { left: -286px; top: 46px; width: 190px; } #bubble::before { left: auto; right: -15px; border: 9px solid transparent; border-left-color: #fbf7ec; border-right: 0; border-left-width: 16px; } #tote, #bank { display: none; } #pop { top: 270px; }
+    #low { display: block; background: #115239; padding: .8rem .75rem 1rem; } #low #board { height: 36rem; } #low #board button { font-size: 1.35rem; } #low #past { display: flex; min-height: 1.9rem; margin-bottom: .7rem; gap: .25rem; } #low #past i { width: 1.9rem; height: 1.9rem; font-size: 1.05rem; } #low #past i:nth-child(n+11) { display: none; }
+    #bar { position: sticky; bottom: 0; z-index: 12; background: var(--deep); padding: .5rem .6rem .7rem; gap: .35rem 1rem; box-shadow: 0 -6px 16px rgba(0,0,0,.5); } #msg { font-size: 1.2rem; } #act { grid-column: 1 / -1; grid-row: 3; } #chiprow { flex-wrap: nowrap; gap: .25rem; } .chip { width: 2.5rem; height: 2.5rem; margin: 0; font-size: .9rem; border-width: 4px; flex: none; } #btns { flex-wrap: nowrap; } #btns button { min-height: 2.7rem; padding: 0 .7rem; min-width: 0; flex: 1; font-size: 1.1rem; } #bar .num strong { font-size: 1.45rem; }
   }
 </style>
 </head>
 <body>
 <header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
 <main>
-  <div class="top">
-    <canvas id="wheel" role="img" aria-label="Roulette wheel"></canvas>
-    <div>
-      <div class="bank">
-        <div><span>Chips</span><strong id="chips"></strong></div>
-        <div><span>Bet</span><strong id="bet"></strong></div>
-      </div>
-      <p id="msg" role="status"></p>
-      <span class="past-label">Last spins</span><div id="past"></div>
-    </div>
-  </div>
-  <div id="board"></div>
-  <div class="bar" id="playing">
-    <button data-chip="100">100</button><button data-chip="500">500</button><button data-chip="1000">1,000</button><button data-chip="5000">5,000</button><button data-chip="25000">25,000</button><button data-chip="all">All in</button>
-    <span class="gap"></span>
-    <button id="undo">Undo</button><button id="clear">Clear</button><button id="rebet">Rebet</button><button class="go" id="spin">Spin</button>
-  </div>
-  <div class="bar" id="over"><button class="go" id="restart">Refill 5,000</button></div>
+<div id="stage"><div id="room"><svg id="scene" viewBox="-1600 0 3200 720" aria-hidden="true"><defs><radialGradient id="felt" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#22895a"/><stop offset=".55" stop-color="#166443"/><stop offset="1" stop-color="#0b3a28"/></radialGradient><radialGradient id="glow" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ffd98a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a2c"/><stop offset=".25" stop-color="#56311d"/><stop offset="1" stop-color="#2a170e"/></linearGradient><pattern id="paper" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M40 12L52 40L40 68L28 40Z" fill="#1d3b42"/></pattern></defs>
+<rect x="-1600" width="3200" height="320" fill="#17303a"/><rect x="-1600" width="3200" height="320" fill="url(#paper)"/><rect x="-1600" y="226" width="3200" height="500" fill="#3a2219"/><rect x="-1600" y="222" width="3200" height="8" fill="#5d3826"/>
+<g id="wall"><g transform="translate(-330 24)"><rect x="-112" width="224" height="112" rx="14" fill="#17131b" stroke="#57444f" stroke-width="4"/><g font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" text-anchor="middle"><text y="40" font-size="32" fill="#ff9d92" letter-spacing="3">FRIGATE</text><text id="neon-na" class="neon" x="-46" y="90" font-size="43">NA</text><text id="neon-eu" class="neon" x="46" y="90" font-size="43">EU</text></g></g>
+<g transform="translate(690 60)"><rect x="-100" width="200" height="124" rx="4" fill="#caa15a"/><rect x="-90" y="10" width="180" height="104" fill="#f2e8d0"/><g font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" text-anchor="middle" fill="#3a2219"><text y="47" font-size="26" textLength="150" lengthAdjust="spacingAndGlyphs">NO RUNNING</text><text y="77" font-size="26" textLength="158" lengthAdjust="spacingAndGlyphs">IN THE WHEEL</text><text y="102" font-size="19" textLength="150" lengthAdjust="spacingAndGlyphs">This means you, Dizzy</text></g></g></g>
+<path d="M-90 40L-620 720H620L90 40Z" fill="url(#glow)"/><g transform="translate(0 172)"><g id="gus" data-mood="idle"><g id="breathe">
+ <path d="M-66 104L-150 118M66 104L150 118" stroke="#f4f0e6" stroke-width="38" stroke-linecap="round"/>
+ <g id="gbody"><path d="M-104 200C-106 106 -66 72 0 72S106 106 104 200Z" fill="#f4f0e6"/><path d="M-74 200C-78 128 -58 96 -34 86L0 142L34 86C58 96 78 128 74 200Z" fill="#1c6f78"/><path d="M-34 86L0 142L34 86" fill="none" stroke="#0f4a52" stroke-width="4"/></g>
+ <g id="ghead"><g fill="#a9622a"><circle cx="-50" cy="-56" r="21"/><circle cx="50" cy="-56" r="21"/></g><g fill="#f0a9a0"><circle cx="-50" cy="-55" r="11"/><circle cx="50" cy="-55" r="11"/></g>
+  <path d="M0 -70C58 -70 84 -34 84 6C84 48 48 72 0 72S-84 48 -84 6C-84 -34 -58 -70 0 -70Z" fill="#d88d42"/>
+  <ellipse class="cheek" cx="-50" cy="32" rx="35" ry="31" fill="#f3c48a"/><ellipse class="cheek" cx="50" cy="32" rx="35" ry="31" fill="#f3c48a"/><ellipse cy="26" rx="33" ry="29" fill="#fff4e2"/>
+  <g transform="translate(-29 -8)"><ellipse rx="17" ry="18" fill="#fffaf0"/><g class="m idle smug sad watch"><g class="look"><circle r="10.500" fill="#1d1310"/><circle cx="3.500" cy="-4" r="3.400" fill="#fff"/></g></g><circle class="m shock" r="5" fill="#1d1310"/><path class="m dizzy spiral" d="M0 0C3 -3 7 1 4 5C0 10 -8 6 -8 -1C-8 -10 4 -13 10 -6C14 0 12 9 5 13" fill="none" stroke="#2b1a12" stroke-width="3" stroke-linecap="round"/><path class="m smug" d="M-19 -19H19V-5Q0 -11 -19 -5Z" fill="#c67c34"/><rect class="lid" x="-18" y="-19" width="36" height="38" rx="16" fill="#c67c34"/></g><g transform="translate(29 -8)"><ellipse rx="17" ry="18" fill="#fffaf0"/><g class="m idle smug sad watch"><g class="look"><circle r="10.500" fill="#1d1310"/><circle cx="3.500" cy="-4" r="3.400" fill="#fff"/></g></g><circle class="m shock" r="5" fill="#1d1310"/><path class="m dizzy spiral" d="M0 0C3 -3 7 1 4 5C0 10 -8 6 -8 -1C-8 -10 4 -13 10 -6C14 0 12 9 5 13" fill="none" stroke="#2b1a12" stroke-width="3" stroke-linecap="round"/><path class="m smug" d="M-19 -19H19V-5Q0 -11 -19 -5Z" fill="#c67c34"/><rect class="lid" x="-18" y="-19" width="36" height="38" rx="16" fill="#c67c34"/></g>
+  <path class="m sad" d="M-48 -34L-18 -42M48 -34L18 -42" stroke="#8b4f20" stroke-width="6" stroke-linecap="round"/>
+  <path d="M-79 -26C-60 -60 60 -60 79 -26C80 -36 78 -44 74 -50C44 -78 -44 -78 -74 -50C-78 -44 -80 -36 -79 -26Z" fill="#fff"/><path d="M-78 -34C-56 -66 56 -66 78 -34L76 -42C54 -72 -54 -72 -76 -42Z" fill="#d3263f"/>
+  <path d="M-9 8Q0 2 9 8Q4 17 0 17T-9 8Z" fill="#e0737c"/><path d="M0 17V24M-15 27Q-7 32 0 24Q7 32 15 27" fill="none" stroke="#6b3b1c" stroke-width="3.500" stroke-linecap="round"/>
+  <path class="m idle smug watch sad" d="M-8 29H8V43Q0 46 -8 43ZM0 29V44" fill="#fff" stroke="#c9b89c" stroke-width="1.500"/><ellipse class="m shock dizzy" cy="42" rx="12" ry="13" fill="#6b2230"/>
+  <g stroke="#b07a48" stroke-width="2" stroke-linecap="round"><path d="M-44 18L-92 10M-44 25L-94 28M44 18L92 10M44 25L94 28"/></g></g>
+ <g transform="translate(0 78)"><path d="M0 8L-26 -4V22ZM0 8L26 -4V22Z" fill="#d3263f"/><circle cy="9" r="7" fill="#9c1a2e"/></g></g></g></g>
+<path d="M0 -10V8" stroke="#111" stroke-width="6"/><path d="M-60 8H60L108 42H-108Z" fill="#8a2530"/><rect x="-108" y="40" width="216" height="7" fill="#ffe2a0"/>
+<path d="M-700 282H700L1300 720H-1300Z" fill="#2a170e"/><path d="M-694 274H694L1280 700H-1280Z" fill="#7a4a2c"/><path d="M-668 290H668L1190 690H-1190Z" fill="url(#felt)"/><g id="paws"><g transform="translate(-132 292) scale(1 1)"><path d="M-40 -32C-24 -46 8 -28 18 -4L-8 13C-26 4 -38 -8 -40 -32Z" fill="#f4f0e6"/><ellipse cx="16" cy="8" rx="19" ry="13" fill="#f3c48a"/><path d="M10 12v6M18 13v7M26 10l3 6" stroke="#d88d42" stroke-width="4" stroke-linecap="round"/></g><g transform="translate(132 292) scale(-1 1)"><path d="M-40 -32C-24 -46 8 -28 18 -4L-8 13C-26 4 -38 -8 -40 -32Z" fill="#f4f0e6"/><ellipse cx="16" cy="8" rx="19" ry="13" fill="#f3c48a"/><path d="M10 12v6M18 13v7M26 10l3 6" stroke="#d88d42" stroke-width="4" stroke-linecap="round"/></g></g>
+<path d="M-1600 696Q0 676 1600 696V720H-1600Z" fill="url(#rail)"/><path d="M-1600 701Q0 681 1600 701" fill="none" stroke="#a56a43" stroke-width="3" opacity=".7"/></svg><div id="tote"><b>LAST SPINS</b><div id="past"></div></div><div id="tilt"><div id="board"></div></div><div id="bank" class="stack"></div><div id="wheelbox"><canvas id="wheel" role="img" aria-label="Roulette wheel"></canvas></div><div id="bubble" aria-live="polite"></div><div id="pop" aria-hidden="true"></div></div></div>
+<div id="low"></div>
+<div id="bar"><p id="msg" role="status"></p><div class="num"><span>Balance</span><strong id="chips"></strong></div>
+<div id="act"><div id="playing"><div class="row" id="chiprow"></div><div class="row" id="btns" style="margin-top:.5rem"><button id="undo">Undo</button><button id="clear">Clear</button><button id="rebet">Rebet</button><button class="go" id="spin">Spin</button></div></div><div class="row" id="over"><button class="go" id="restart">Refill 5,000</button></div></div>
+<div class="num"><span>Bet</span><strong id="bet"></strong></div></div>
+<div id="foot"><button id="sound"></button></div>
 </main>
 <script>
 // ---- One bank for every game on the site, kept in this browser.
@@ -139,40 +168,66 @@ for (let c = 0; c < 12; c++) {
   }
 }
 
+
+const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : n(a), tiny = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 1000 ? +(a / 1000).toFixed(1) + 'k' : a;
 // ---- State. Chips on the table have already left "chips"; the result is saved before the wheel turns, so a refresh can't undo a spin.
-const fresh = () => Bank.link({ bets: [], last: [], result: null, phase: 'bet', past: [], msg: 'Pick a chip, then click the board. Your balance follows you to every game.' }, 'chips');
-let g = fresh(), chip = 100, spinning = false, hit = null;
+const HELLO = 'Pick a chip, then tap the board.', fresh = () => Bank.link({ bets: [], last: [], result: null, phase: 'bet', past: [], msg: HELLO, sound: false }, 'chips');
+let g = fresh(), chip = 100, spinning = false, quick = false, hit = null, hold = 0;
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase && Array.isArray(s.bets)) g = Bank.link(s, 'chips'); } catch {}
+const again = () => { const { sound, past, last } = g; g = fresh(); Object.assign(g, { sound, past, last }); };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
-const staked = () => g.bets.reduce((t, b) => t + b[1], 0);
+const staked = () => g.bets.reduce((t, b) => t + b[1], 0), wait = ms => new Promise(f => setTimeout(f, calm || quick ? ms * .3 : ms));
+let ac;
+const tone = (f, t, d, v = .1, type = 'triangle', to = f) => { if (!g.sound || !ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(a).connect(ac.destination); o.start(s); o.stop(s + d); };
+const swish = () => { if (!g.sound || !ac) return; const len = ac.sampleRate * .09, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 2600; a.gain.value = .35; s.buffer = b; s.connect(f).connect(a).connect(ac.destination); s.start(); };
+const audio = () => { if (g.sound) { try { ac = ac || new AudioContext(); ac.resume(); } catch {} } };
+
+const sfx = { chip: () => { tone(2400, 0, .05, .07); tone(3100, .05, .06, .06); }, tick: t => tone(t > .62 ? 1500 : 760, 0, .02, t > .62 ? .07 : .025, 'square', 600), win: () => [523, 659, 784].forEach((f, i) => tone(f, i * .09, .25)), huge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .09, .35)), lose: () => { tone(300, 0, .22, .1); tone(220, .18, .35, .1); } };
+
+// ---- Dizzy
+const QUIPS = { bet: ['Oh good, a wheel person.', 'I only applied for the wheel.', 'Red? Black? I just like when it goes round.', 'Any number you want. I\'ll spin it regardless.'], watch: ['Round and round and round...', 'Don\'t blink. I never do.', 'I could watch this all day. I do.', 'That should be me in there.'], smug: ['Into the cheeks it goes!', 'Mmf. Fanks for ve chips.', 'I store these for winter.', 'So close. Not really.'], sad: ['Fine. I had more in the other cheek.', 'You win. The wheel wins. I spin.', 'My boss is a raccoon. He counts these.', 'Take it. My cheeks hurt anyway.'], shock: ['STRAIGHT UP?! On MY wheel?!', 'I need to sit down. On a wheel.'], dizzy: ['Green... everything is green...', 'Which one of you spun me?'], lost: ['I can lend you a sunflower seed.', 'Empty pockets. Have you tried cheeks?'], even: ['Nobody moved. Very un-wheel-like.'] };
+let lastQ; const quip = k => { const l = QUIPS[k].filter(q => q !== lastQ); $('bubble').textContent = lastQ = l[Math.floor(Math.random() * l.length)] || QUIPS[k][0]; }, mood = m => { $('gus').dataset.mood = m; };
+const look = (a, on) => { const s = $('gus').style; s.setProperty('--ex', (on ? Math.cos(a) * 6 : 0).toFixed(1) + 'px'); s.setProperty('--ey', (on ? Math.sin(a) * 5 + 2 : 0).toFixed(1) + 'px'); };
+
+// ---- Chips
+const DENOMS = [[1e6, '#c8921a', '1M'], [1e5, '#2f7fb8', '100K'], [25000, '#1f8a5b', '25K'], [5000, '#c23a2e', '5K'], [1000, '#b8791b', '1K'], [500, '#7b4fc4', '500'], [100, '#33383d', '100'], [1, '#8d979c', '']];
+DENOMS[0][1] = '#d1476f';
+const breakdown = a => DENOMS.map(([v, c]) => { const k = Math.floor(a / v); a -= k * v; return [c, k]; }).filter(x => x[1]);
+const pile = (list, x) => list.map((c, i) => `<g transform="translate(${x} ${120 - i * 9})"><path d="M-28 0V8A28 11 0 0 0 28 8V0Z" fill="${c}"/><path d="M-9 10V18A28 11 0 0 0 9 18V10ZM-28 1V8Q-26 13 -21 15V7ZM28 1V8Q26 13 21 15V7Z" fill="#fff" opacity=".85"/><ellipse rx="28" ry="11" fill="${c}" stroke="#fff" stroke-opacity=".5"/><ellipse rx="17" ry="6.500" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/></g>`).join('');
+const many = a => `<svg viewBox="0 0 200 160">${breakdown(a).slice(0, 3).map(([c, k], i) => pile(Array(Math.min(k, 7)).fill(c), 36 + i * 64)).join('')}</svg>`;
+const CHIPS = [...DENOMS].reverse().slice(1).map(([v, c, t]) => ({ v, c, t })).concat({ v: 'all', c: '#17191c', t: 'All' }), tint = a => (DENOMS.find(([v]) => a >= v) || DENOMS[7])[1];
+const narrow = matchMedia('(max-width: 700px)'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function place(id) {
-  if (spinning || g.phase !== 'bet') return;
+  if (spinning || g.phase !== 'bet') return; audio();
   const amount = chip === 'all' ? g.chips : chip;
   if (!amount || amount > g.chips) { g.msg = g.chips ? 'Not enough chips for that one.' : 'Everything is on the table. Spin it.'; return draw(); }
-  hit = null; g.chips -= amount; g.bets.push([id, amount]);
-  const b = BETS.get(id); g.msg = `${n(amount)} on ${b.name}. Pays ${b.pays} to 1.`;
-  draw();
+  hit = null; g.chips -= amount; g.bets.push([id, amount]); sfx.chip();
+  const b = BETS.get(id); g.msg = `${n(amount)} on ${b.name}. Pays ${b.pays} to 1.`; draw();
 }
-function settle() {
-  const x = g.result, bet = staked();
-  const back = g.bets.reduce((t, [id, amount]) => t + (BETS.get(id).nums.includes(x) ? amount * (BETS.get(id).pays + 1) : 0), 0);
-  g.chips += back; g.last = g.bets; g.bets = []; g.result = null; g.past = [x, ...g.past].slice(0, 8);
+function settle() {                                // pays the bank; what you see catches up afterwards
+  const x = g.result, bet = staked(), won = g.bets.filter(([id]) => BETS.get(id).nums.includes(x));
+  const back = won.reduce((t, [id, amount]) => t + amount * (BETS.get(id).pays + 1), 0);
+  g.chips += back; g.last = g.bets; g.bets = []; g.result = null; g.past = [x, ...g.past].slice(0, 12);
   const net = back - bet, c = color(x);
   g.msg = `${x} ${c}. ` + (net > 0 ? `You win ${n(net)}.` : net < 0 ? `You lose ${n(-net)}.` : 'You break even.');
   if (g.chips < Bank.LOW) { g.phase = 'lost'; g.msg += ' You\'re broke. The house thanks you.'; }
-  hit = x; draw();
+  save(); return { x, bet, back, net, top: Math.max(0, ...won.map(([id]) => BETS.get(id).pays)) };
 }
-function spin() {
-  if (spinning || !g.bets.length || g.phase !== 'bet') return;
-  g.result = ORDER[Math.floor(Math.random() * ORDER.length)];
-  hit = null; spinning = true; g.msg = 'No more bets.'; draw();
-  if (narrow.matches) $('wheel').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
-  roll(g.result, () => { spinning = false; settle(); });
+async function spin() {
+  if (spinning) { quick = true; return draw(); } if (!g.bets.length || g.phase !== 'bet') return;
+  audio(); g.result = ORDER[Math.floor(Math.random() * ORDER.length)]; hit = null; spinning = true; quick = false; g.msg = 'No more bets.'; mood('watch'); quip('watch'); draw();
+  if (narrow.matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  $('wheelbox').classList.add('near'); await wait(500); await new Promise(f => roll(g.result, f)); await wait(550);
+  const staying = g.bets.map(b => b[0]), o = settle(); hold = o.back; hit = o.x; const zero = o.x === '0' || o.x === '00', up = o.net > 0;
+  $('msg').textContent = g.msg; look(0, 0); mood(o.top >= 35 ? 'shock' : zero && !up ? 'dizzy' : up ? 'sad' : o.net < 0 ? 'smug' : 'idle'); quip(g.phase === 'lost' ? 'lost' : o.top >= 35 ? 'shock' : zero && !up ? 'dizzy' : up ? 'sad' : o.net < 0 ? 'smug' : 'even'); sfx[o.top >= 17 ? 'huge' : up ? 'win' : o.net < 0 ? 'lose' : 'chip']();
+  $('pop').className = 'on' + (up ? '' : o.net < 0 ? ' bad' : ' meh'); $('pop').textContent = up ? '+' + n(o.net) : o.net < 0 ? '\u2212' + n(-o.net) : 'EVEN';
+  await wait(1100); $('wheelbox').classList.remove('near'); $('board').classList.add('show'); marks(); pastDraw(); if (narrow.matches && !calm) await wait(300); else await wait(550);
+  document.querySelectorAll('.bc').forEach(e => e.classList.add(BETS.get(e.dataset.id).nums.includes(o.x) ? 'pay' : 'lose')); await wait(900);
+  hold = 0; $('pop').className = up ? '' : 'bad'; $('board').classList.remove('show'); spinning = false; quick = false; draw();
 }
 
 // ---- Board
-const narrow = matchMedia('(max-width: 700px)'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const turn = ([x, y, w, h]) => narrow.matches ? { l: (5 - y - h) / 5, t: x / 14, w: h / 5, h: w / 14 } : { l: x / 14, t: y / 5, w: w / 14, h: h / 5 };
 const pct = v => (v * 100).toFixed(3) + '%';
 function layBoard() {
@@ -191,36 +246,33 @@ const light2 = id => { const nums = id && !spinning && g.phase === 'bet' ? BETS.
 $('board').addEventListener('click', e => { const b = e.target.closest('button'); if (b) place(b.dataset.id); });
 $('board').addEventListener('pointerover', e => { if (e.pointerType === 'mouse') light2(e.target.dataset.id); });
 $('board').addEventListener('pointerleave', () => light2(null));
+const marks = () => document.querySelectorAll('#board .cell').forEach(c => c.classList.toggle('hit', c.dataset.id === hit));
 function drawChips() {
-  document.querySelectorAll('.chip').forEach(c => c.remove());
-  const sums = new Map(); for (const [id, a] of g.bets) sums.set(id, (sums.get(id) || 0) + a);
+  document.querySelectorAll('.bc').forEach(c => c.remove()); const sums = new Map(); for (const [id, a] of g.bets) sums.set(id, (sums.get(id) || 0) + a);
   for (const [id, a] of sums) {
-    const p = turn(BETS.get(id).box), el = document.createElement('div');
-    el.className = 'chip' + (a >= 1000 ? ' big' : ''); el.textContent = a >= 1000 ? +(a / 1000).toFixed(1) + 'k' : a;
-    const wide = BETS.get(id).box[2] >= 2;               // keep the words on Red, Even, 1st 12 and so on readable
-    el.style.left = pct(p.l + p.w * (wide && !narrow.matches ? .86 : .5)); el.style.top = pct(p.t + p.h * (wide && narrow.matches ? .82 : .5)); $('board').append(el);
+    const p = turn(BETS.get(id).box), el = document.createElement('div'); el.className = 'bc'; el.dataset.id = id; el.style.setProperty('--c', tint(a)); el.textContent = tiny(a);
+    const big = BETS.get(id).box[2] >= 2;                // keep the words on Red, Even, 1st 12 and so on readable
+    el.style.left = pct(p.l + p.w * (big && !narrow.matches ? .86 : .5)); el.style.top = pct(p.t + p.h * (big && narrow.matches ? .82 : .5)); $('board').append(el);
   }
-  document.querySelectorAll('#board .cell').forEach(c => c.classList.toggle('hit', c.dataset.id === hit));
+  marks();
 }
+const pastDraw = () => $('past').replaceChildren(...g.past.map(x => { const i = document.createElement('i'); i.className = color(x); i.textContent = x; return i; }));
 function draw() {
-  const busy = spinning, over = g.phase !== 'bet';
-  $('chips').textContent = n(g.chips); $('bet').textContent = n(staked()); $('msg').textContent = g.msg;
-  $('past').replaceChildren(...g.past.map(x => { const i = document.createElement('i'); i.className = color(x); i.textContent = x; return i; }));
+  const busy = spinning, over = g.phase !== 'bet' && !busy;
+  $('chips').textContent = wide(g.chips - hold); $('bank').innerHTML = many(g.chips - hold); $('bet').textContent = wide(staked()); $('msg').textContent = g.msg; if (!busy) pastDraw();
   $('playing').hidden = over; $('over').hidden = !over; $('board').classList.toggle('locked', busy || over);
-  if (chip !== 'all' && chip >= 5000 && chip > g.chips + staked()) chip = 1000;
-  document.querySelectorAll('[data-chip]').forEach(b => { b.setAttribute('aria-pressed', String(chip) === b.dataset.chip); b.disabled = busy || (b.dataset.chip === 'all' ? !g.chips : +b.dataset.chip > g.chips); b.hidden = +b.dataset.chip >= 5000 && +b.dataset.chip > g.chips + staked(); });
-  $('undo').disabled = $('clear').disabled = $('spin').disabled = busy || !g.bets.length;
+  const purse = g.chips + staked(); if (chip !== 'all' && chip >= 5000 && chip > purse) chip = 1000;
+  document.querySelectorAll('.chip').forEach((b, i) => { const v = CHIPS[i].v; b.setAttribute('aria-pressed', chip === v); b.disabled = busy || (v === 'all' ? !g.chips : v > g.chips); b.hidden = v >= 5000 && v > purse; });
+  $('undo').disabled = $('clear').disabled = busy || !g.bets.length; $('spin').disabled = busy ? quick : !g.bets.length; $('spin').textContent = busy ? 'Faster' : 'Spin';
   $('rebet').disabled = busy || !!g.bets.length || !g.last.length || g.last.reduce((t, b) => t + b[1], 0) > g.chips;
-  document.body.classList.toggle('won', g.phase === 'won');
-  if (busy) light2(null);
-  drawChips(); save();
+  $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound); if (busy) light2(null); drawChips(); save();
 }
-document.querySelectorAll('[data-chip]').forEach(b => b.addEventListener('click', () => { chip = b.dataset.chip === 'all' ? 'all' : +b.dataset.chip; draw(); }));
-$('undo').addEventListener('click', () => { const b = g.bets.pop(); if (b) g.chips += b[1]; draw(); });
-$('clear').addEventListener('click', () => { g.chips += staked(); g.bets = []; draw(); });
-$('rebet').addEventListener('click', () => { hit = null; g.bets = g.last.map(b => [...b]); g.chips -= staked(); g.msg = 'Same again.'; draw(); });
-$('spin').addEventListener('click', spin);
-$('restart').addEventListener('click', () => { Bank.refill(); g = fresh(); hit = null; chip = 100; draw(); });
+CHIPS.forEach(c => { const e = document.createElement('button'); e.className = 'chip'; e.style.setProperty('--c', c.c); e.textContent = c.t; e.setAttribute('aria-label', c.v === 'all' ? 'All in chip' : 'Chip worth ' + n(c.v)); e.onclick = () => { chip = c.v; draw(); }; $('chiprow').append(e); });
+$('undo').onclick = () => { const b = g.bets.pop(); if (b) g.chips += b[1]; g.msg = HELLO; draw(); };
+$('clear').onclick = () => { g.chips += staked(); g.bets = []; g.msg = HELLO; draw(); };
+$('rebet').onclick = () => { hit = null; audio(); g.bets = g.last.map(b => [...b]); g.chips -= staked(); g.msg = 'Same again.'; sfx.chip(); draw(); };
+$('spin').onclick = spin; $('sound').onclick = () => { g.sound = !g.sound; audio(); sfx.chip(); draw(); };
+$('restart').onclick = () => { Bank.refill(); again(); hit = null; chip = 100; mood('idle'); quip('bet'); draw(); };
 
 // ---- Wheel
 const cv = $('wheel'), cx = cv.getContext('2d'), TAU = Math.PI * 2, SLICE = TAU / 38, SIZE = 640, M = SIZE / 2;
@@ -252,45 +304,48 @@ function paintWheel(trail = []) {
   cx.save(); cx.rotate(wheelAt); cx.drawImage(disc, -M, -M); cx.restore();
   const dot = ([a, r], size, f) => { cx.fillStyle = f; cx.beginPath(); cx.arc(r * Math.cos(a), r * Math.sin(a), size, 0, TAU); cx.fill(); };
   trail.forEach((p, i) => dot(p, 5 + 5 * i / trail.length, `rgba(255,255,255,${.3 * i / trail.length})`));
-  if (ball) { dot([ball[0] + .012, ball[1] - 3], 12, 'rgba(0,0,0,.5)'); dot(ball, 11.5, '#fff'); dot([ball[0] - .01, ball[1] + 3], 4, '#fff6df'); }
+  if (ball) { look(ball[0], spinning ? 1 : 0); dot([ball[0] + .012, ball[1] - 3], 12, 'rgba(0,0,0,.5)'); dot(ball, 11.5, '#fff'); dot([ball[0] - .01, ball[1] + 3], 4, '#fff6df'); }
 }
 function roll(x, done) {
-  const secs = calm ? .4 : 5.6, from = wheelAt % TAU, wheelEnd = from + TAU * 1.6, pocket = ORDER.indexOf(x) * SLICE, t0 = performance.now(), trail = [];
+  const secs = calm ? .4 : 5.6, from = wheelAt % TAU, wheelEnd = from + TAU * 1.6, pocket = ORDER.indexOf(x) * SLICE, trail = []; let prev = performance.now(), gone = 0, peg = 0;
   const ballEnd = wheelEnd + pocket, ease = t => 1 - (1 - t) ** 2.4;
   // Ball runs the rim against the wheel, drops at DROP, then rides its pocket. "off" is its angle from that pocket, 0 at the end.
   const DROP = .62, LAND = .9;
   const step = now => {
-    const t = Math.min(1, (now - t0) / 1000 / secs);
+    gone += Math.max(0, now - prev) * (quick ? 4 : 1); prev = now; const t = Math.min(1, gone / 1000 / secs);
     wheelAt = from + (wheelEnd - from) * ease(t);
     const u = Math.min(1, t / LAND), off = -TAU * 8 * (1 - u) ** 2;      // relative to the wheel
     let r = 280;
     if (t > DROP) { const d = Math.min(1, (t - DROP) / (LAND - DROP)); r = 280 - 91 * Math.min(1, d * 1.9) + 34 * Math.abs(Math.sin(Math.max(0, d - .526) / .474 * Math.PI * 2)) * (1 - d); }
     if (t >= LAND) r = 189;
     ball = [wheelAt + pocket - off, r];
+    const q = Math.floor(off / SLICE); if (q !== peg) { peg = q; sfx.tick(t); }
     trail.push(ball); if (trail.length > 14) trail.shift();
     paintWheel(t < .8 ? trail : []);
     if (t < 1) requestAnimationFrame(step); else { wheelAt %= TAU; ball = [wheelAt + pocket, 189]; paintWheel(); setTimeout(done, calm ? 0 : 250); }
   };
   requestAnimationFrame(step);
 }
-narrow.addEventListener('change', layBoard);
-paintDisc(); layBoard();
+function fit() {                                   // on a phone the board stands up on its own below the wheel
+  const small = narrow.matches, W = document.documentElement.clientWidth, H = small ? 478 : 716; $(small ? 'low' : 'tilt').append($('board')); (small ? $('low') : $('tote')).append($('past')); if (small) $('low').prepend($('past'));
+  const s = small ? W / 600 : Math.max(.5, Math.min(W / 1090, (innerHeight - $('stage').getBoundingClientRect().top - scrollY - 232) / 720, 1.25)); $('stage').style.height = H * s + 'px'; $('room').style.transform = `scale(${s})`; $('bank').style.transform = 'translate(600px, 640px)';
+}
+narrow.addEventListener('change', () => { fit(); layBoard(); }); addEventListener('resize', fit); addEventListener('load', fit); fit(); paintDisc(); layBoard();
 // The bank can change while you're in another game, so check it on the way in.
 function sync() {
   if (spinning) return;
-  if (/and you win\.|You win!$/.test(g.msg)) g.msg = fresh().msg;      // left over from when the games had a finish line
+  if (/and you win\.|You win!$|follows you to every/.test(g.msg)) g.msg = HELLO;      // left over from older versions
   if (g.phase === 'won') g.phase = 'bet';
-  if (g.phase === 'lost' && g.chips >= Bank.LOW) { g = fresh(); }
+  if (g.phase === 'lost' && g.chips >= Bank.LOW) again();
   else if (g.phase !== 'lost' && g.chips < Bank.LOW && !g.bets.length) { g.phase = 'lost'; g.msg = 'You\'re broke. Time for a refill.'; }
   draw();
 }
-Bank.watch(sync);
-if (g.result !== null) settle(); else sync();
+Bank.watch(sync); if (g.result !== null) { hit = g.result; settle(); } quip('bet'); sync();
 if (g.past.length) ball = [wheelAt + ORDER.indexOf(g.past[0]) * SLICE, 189];
 paintWheel();
 if (document.fonts) document.fonts.load('800 27px "Barlow Condensed"').then(() => { paintDisc(); if (!spinning) paintWheel(); }).catch(() => {});
 
-// Frigate light, so nobody misses one mid-spin.
+// Frigate light, so nobody misses one mid-hand.
 let schedule = null;
 const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
 function light() {
@@ -299,6 +354,7 @@ function light() {
   for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
     const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
     b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    $('neon-' + id).classList.toggle('on', !!up && now < r.through);
     if (out.length > 1) out.push(', ');
     out.push(b);
   }
