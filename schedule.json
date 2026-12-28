@@ -1,13 +1,8 @@
 {
-  "updated": 1798463382345,
+  "updated": 1798464620136,
   "na": {
     "through": 1798614000000,
     "frigate": [
-      {
-        "map": "Blue Gate",
-        "start": 1798459200000,
-        "end": 1798462800000
-      },
       {
         "map": "Pendola Pass",
         "start": 1798480800000,
@@ -43,11 +38,6 @@
   "eu": {
     "through": 1798588800000,
     "frigate": [
-      {
-        "map": "Blue Gate",
-        "start": 1798434000000,
-        "end": 1798437600000
-      },
       {
         "map": "Pendola Pass",
         "start": 1798455600000,
