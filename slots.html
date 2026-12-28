@@ -38,9 +38,9 @@
   #coins button:disabled { cursor: default; background: #17272e; color: var(--text); border-color: var(--line); }
   #coins button.win { background: var(--lamp); color: var(--ink); border-color: #fff; }
   #msg { font: 700 1.35rem/1.15 var(--head); min-height: 1.15em; text-align: center; }
-  .bar { display: grid; grid-template-columns: 1.2fr auto 1fr auto; gap: .5rem 1.2rem; align-items: center; }
+  .bar { display: grid; grid-template-columns: 1.2fr auto 1fr auto; gap: .5rem .8rem; align-items: center; }
   .meter span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; line-height: 1.1; }
-  .meter strong { font: 800 clamp(1.6rem, 5vw, 2.4rem)/1 var(--head); font-variant-numeric: tabular-nums; }
+  .meter strong { font: 800 clamp(1.6rem, 5vw, 1.95rem)/1 var(--head); font-variant-numeric: tabular-nums; }
   #win.lit { color: var(--lamp); }
   .bet { display: flex; align-items: center; gap: .5rem; }
   .bet .meter { min-width: 4.2rem; text-align: center; }
@@ -50,6 +50,7 @@
   button.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 10.8rem; min-height: 3.3rem; font-size: 1.7rem; font-weight: 800; }
   button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; color: var(--dim); align-items: center; }
+  .foot button:disabled { opacity: .4; cursor: default; }
   .foot button { font: 600 1rem/1 Barlow, system-ui, sans-serif; background: none; border: 1px solid #59666c; border-radius: .4rem; color: var(--text); min-height: 2.4rem; padding: 0 .8rem; cursor: pointer; }
   details { margin-top: .4rem; }
   summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
@@ -83,7 +84,7 @@
     <div class="meter" id="winbox"><span>Win</span><strong id="win">0</strong></div>
     <button class="b go" id="go">Spin</button>
   </div>
-  <div class="foot"><span id="stats"></span><button id="sound"></button></div>
+  <div class="foot"><span id="stats"></span><span class="pair"><button id="max">Max bet</button> <button id="sound"></button></span></div>
   <details><summary>How it works and what it pays</summary>
     <p>Match 3 or more from the left on any of 25 lines. Every bonus prize is a multiple of your bet.</p>
     <p><b>Ghost bonus:</b> the captain on reel 1 plus any gem starts it, and gems can also set it off alone. You spin each turn yourself. He eats every diamond on the board and any coin behind him. Diamonds make him bigger, and growing earns spins.</p>
@@ -210,7 +211,7 @@ const Bank = (() => {
   };
 })();
 const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-slot';
-const BETS = [50, 100, 250, 500, 1000, 2500, 5000];
+const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 let g = { big: 0, bet: 0, piles: [4, 5, 3], sound: false };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') g = { ...g, ...s }; } catch {} Bank.link(g, 'bal');
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
@@ -296,7 +297,7 @@ for (const h of GEMS) ART[h] = c => gem(c, h, 1.05);
 let SPR = {};
 function makeSprites() { SPR = {}; for (const k in ART) { const s = document.createElement('canvas'); s.width = s.height = Math.round(CW * RES); const c = s.getContext('2d'); c.scale(s.width / 112, s.width / 112); c.translate(56, 56); ART[k](c); SPR[k] = s; } }
 const label = v => JACKPOTS[v] ? v : short(v * bet());
-const short = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 10000 ? +(a / 1000).toFixed(1) + 'k' : n(a);
+const short = a => a >= 1e9 ? +(a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 10000 ? +(a / 1000).toFixed(1) + 'k' : n(a);
 
 // ---- Scene drawing
 let scene = 'reels', now = 0;
@@ -454,12 +455,13 @@ async function play() {
 }
 
 // ---- Meters and buttons
+const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : a >= 1e7 ? (Math.floor(a / 1e4) / 100).toFixed(2) + 'M' : n(a);      // a billion doesn't fit, but you do deserve to see it
 function meters() {
-  $('bal').textContent = n(shown); $('win').textContent = n(won); $('bet').textContent = n(bet());
+  $('bal').textContent = wide(shown); $('win').textContent = wide(won); $('bet').textContent = bet() >= 1e5 ? short(bet()) : n(bet());
   const broke = !busy && g.bal < BETS[0]; $('go').textContent = nextSpin ? `Spin: ${B.spins} left` : busy ? (scene === 'bonus' ? 'Faster' : 'Stop') : broke ? 'Refill' : 'Spin';
   $('go').disabled = !$('pick').hidden;
-  $('less').disabled = busy || !g.bet; $('more').disabled = busy || g.bet === BETS.length - 1 || BETS[g.bet + 1] > g.bal;
-  $('stats').textContent = busy ? $('stats').textContent : `Highest balance ${n(g.best)}. Biggest win ${n(g.big)}.` + (g.refills ? ` Refills ${g.refills}.` : '');
+  $('less').disabled = busy || !g.bet; $('more').disabled = busy || g.bet === BETS.length - 1 || BETS[g.bet + 1] > g.bal; $('max').disabled = $('more').disabled;
+  $('stats').textContent = busy ? $('stats').textContent : `Highest balance ${wide(g.best)}. Biggest win ${wide(g.big)}.` + (g.refills ? ` Refills ${g.refills}.` : '');
   $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', g.sound);
   for (const k in JACKPOTS) $('jp-' + k).lastChild.textContent = short(JACKPOTS[k] * bet());
 }
@@ -468,7 +470,7 @@ for (const k in JACKPOTS) { const d = document.createElement('div'), s = documen
 for (const [h, t] of [['green', 'Extra spins'], ['red', 'Bigger board'], ['blue', 'Cargo drop']]) { const d = document.createElement('div'), c = document.createElement('canvas'); d.id = 'pile-' + h; c.width = 180; c.height = 120; d.append(c, t); $('pots').append(d); }
 $('paytable').innerHTML = '<tr><th>Per line, times bet</th><th>3</th><th>4</th><th>5</th></tr>' + Object.entries(PAYS).map(([k, p]) => `<tr><td>${k[0].toUpperCase() + k.slice(1)}</td>${p.map(x => `<td>${+(x / 25).toFixed(2)}</td>`).join('')}</tr>`).join('');
 $('go').onclick = play; cv.onclick = () => { if (busy) play(); };
-$('less').onclick = () => { g.bet--; save(); dirty = true; meters(); }; $('more').onclick = () => { g.bet++; save(); dirty = true; meters(); };
+$('less').onclick = () => { g.bet--; save(); dirty = true; meters(); }; $('more').onclick = () => { g.bet++; save(); dirty = true; meters(); }; $('max').onclick = () => { while (g.bet < BETS.length - 1 && BETS[g.bet + 1] <= g.bal) g.bet++; save(); dirty = true; meters(); };
 $('sound').onclick = () => { g.sound = !g.sound; save(); if (g.sound) { audio(); sfx.win(false); } else if (ac) { setDrone(false); ac.suspend(); } meters(); };
 addEventListener('keydown', e => { if (e.code === 'Space' && !/BUTTON|A|SUMMARY/.test(document.activeElement.tagName)) { e.preventDefault(); if (!e.repeat) play(); } });
 const fit = () => { while (g.bet && bet() > g.bal) g.bet--; };

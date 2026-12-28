@@ -31,9 +31,9 @@
   #stage { position: relative; border: 5px solid var(--brass); border-radius: .5rem; overflow: hidden; background: #0b151a; }
   #reels { display: block; width: 100%; aspect-ratio: 840 / 504; touch-action: manipulation; cursor: pointer; }
   #msg { font: 700 1.35rem/1.15 var(--head); min-height: 1.15em; text-align: center; }
-  .bar { display: grid; grid-template-columns: 1.2fr auto 1fr auto; gap: .5rem 1.2rem; align-items: center; }
+  .bar { display: grid; grid-template-columns: 1.2fr auto 1fr auto; gap: .5rem .8rem; align-items: center; }
   .meter span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; line-height: 1.1; }
-  .meter strong { font: 800 clamp(1.6rem, 5vw, 2.4rem)/1 var(--head); font-variant-numeric: tabular-nums; }
+  .meter strong { font: 800 clamp(1.6rem, 5vw, 1.95rem)/1 var(--head); font-variant-numeric: tabular-nums; }
   #win.lit { color: var(--lamp); }
   .bet { display: flex; align-items: center; gap: .5rem; }
   .bet .meter { min-width: 4.2rem; text-align: center; }
@@ -43,6 +43,7 @@
   button.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 10.8rem; min-height: 3.3rem; font-size: 1.7rem; font-weight: 800; }
   button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; color: var(--dim); align-items: center; }
+  .foot button:disabled { opacity: .4; cursor: default; }
   .foot button { font: 600 1rem/1 Barlow, system-ui, sans-serif; background: none; border: 1px solid #59666c; border-radius: .4rem; color: var(--text); min-height: 2.4rem; padding: 0 .8rem; cursor: pointer; }
   details { margin-top: .4rem; }
   summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
@@ -68,7 +69,7 @@
     <div class="meter" id="winbox"><span>Win</span><strong id="win">0</strong></div>
     <button class="b go" id="go">Spin</button>
   </div>
-  <div class="foot"><span id="stats"></span><button id="sound"></button></div>
+  <div class="foot"><span id="stats"></span><span class="pair"><button id="max">Max bet</button> <button id="sound"></button></span></div>
   <details><summary>How it works and what it pays</summary>
     <p>Three short beavers build, one bear blows it all down. Matching symbols on neighboring reels from the left pay in any row, so there are 243 ways to win. Most of the money is in the bonuses.</p>
     <p><b>6 or more hammers:</b> each one starts a straw house and you get 6 building spins. Another hammer on the same spot makes it wood, then a mansion. Three hammers in one spin adds a spin. Hit a mansion and the hammer upgrades a different house.</p>
@@ -151,7 +152,7 @@ const Bank = (() => {
 })();
 
 const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-stack';
-const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000];
+const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 let g = { big: 0, bet: 0, sound: false };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') g = { ...g, ...s }; } catch {} Bank.link(g, 'bal');
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
@@ -240,7 +241,7 @@ for (const [l, col] of [['A', '#ff9d8a'], ['K', '#ffd27a'], ['Q', '#9fd8ff'], ['
 for (const l of [1, 2, 3]) ART['h' + l] = c => { c.translate(0, 3); house(c, l); };
 let SPR = {};
 function makeSprites() { SPR = {}; for (const q in ART) { const s = document.createElement('canvas'); s.width = s.height = Math.round(CW * RES); const c = s.getContext('2d'); c.scale(s.width / 112, s.width / 112); c.translate(56, 56); ART[q](c); SPR[q] = s; } }
-const short = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 10000 ? +(a / 1000).toFixed(1) + 'k' : n(a), label = v => JACKPOTS[v] ? v : short(v * bet());
+const short = a => a >= 1e9 ? +(a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 10000 ? +(a / 1000).toFixed(1) + 'k' : n(a), label = v => JACKPOTS[v] ? v : short(v * bet());
 
 // ---- Scene drawing
 let scene = 'reels', now = 0, fx = [], banner = null, last = 0, dirty = true;
@@ -370,18 +371,19 @@ async function play() {
 }
 
 // ---- Meters and buttons
+const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : a >= 1e7 ? (Math.floor(a / 1e4) / 100).toFixed(2) + 'M' : n(a);
 function meters() {
-  $('bal').textContent = n(shown); $('win').textContent = n(won); $('bet').textContent = n(bet()); const broke = !busy && g.bal < BETS[0];
+  $('bal').textContent = wide(shown); $('win').textContent = wide(won); $('bet').textContent = bet() >= 1e5 ? short(bet()) : n(bet()); const broke = !busy && g.bal < BETS[0];
   $('go').textContent = ask ? ask.text || `Spin: ${B.spins} left` : busy ? (scene === 'reels' ? 'Stop' : 'Faster') : broke ? 'Refill' : 'Spin';
-  $('less').disabled = busy || !g.bet; $('more').disabled = busy || g.bet === BETS.length - 1 || BETS[g.bet + 1] > g.bal;
-  if (!busy) $('stats').textContent = `Highest balance ${n(g.best)}. Biggest win here ${n(g.big)}.` + (g.refills ? ` Refills ${g.refills}.` : '');
+  $('less').disabled = busy || !g.bet; $('more').disabled = busy || g.bet === BETS.length - 1 || BETS[g.bet + 1] > g.bal; $('max').disabled = $('more').disabled;
+  if (!busy) $('stats').textContent = `Highest balance ${wide(g.best)}. Biggest win here ${wide(g.big)}.` + (g.refills ? ` Refills ${g.refills}.` : '');
   $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', g.sound); for (const q in JACKPOTS) $('jp-' + q).lastChild.textContent = short(JACKPOTS[q] * bet());
 }
 for (const q in JACKPOTS) { const d = document.createElement('div'), s = document.createElement('span'); d.id = 'jp-' + q; s.textContent = q; s.style.color = { GRAND: '#ff9c98', MAJOR: '#d7b4ff', MINOR: '#a5d2ff', MINI: '#8df5bd' }[q]; d.append(s, ''); $('jackpots').append(d); }
 for (const [l, t] of [[1, 'Straw'], [2, 'Wood'], [3, 'Mansion']]) { const d = document.createElement('div'), c = document.createElement('canvas'); c.width = c.height = 120; const q = c.getContext('2d'); q.translate(60, 62); house(q, l); d.append(c, t); $('pots').append(d); }
 $('paytable').innerHTML = '<tr><th>Per way, times bet</th><th>3 reels</th><th>4 reels</th><th>5 reels</th></tr>' + Object.entries(PAYS).map(([q, p]) => `<tr><td>${{ bev1: 'Red hat beaver', bev2: 'Blue bandana beaver', bev3: 'Green cap beaver', log: 'Log' }[q] || q}</td>${p.map(x => `<td>${(x / 100).toFixed(2)}</td>`).join('')}</tr>`).join('');
 const fit = () => { while (g.bet && bet() > g.bal) g.bet--; };
-$('go').onclick = play; cv.onclick = () => { if (busy) play(); }; $('less').onclick = () => { g.bet--; save(); dirty = true; meters(); }; $('more').onclick = () => { g.bet++; save(); dirty = true; meters(); };
+$('go').onclick = play; cv.onclick = () => { if (busy) play(); }; $('less').onclick = () => { g.bet--; save(); dirty = true; meters(); }; $('more').onclick = () => { g.bet++; save(); dirty = true; meters(); }; $('max').onclick = () => { while (g.bet < BETS.length - 1 && BETS[g.bet + 1] <= g.bal) g.bet++; save(); dirty = true; meters(); };
 $('sound').onclick = () => { g.sound = !g.sound; save(); if (g.sound) { audio(); sfx.win(false); } else if (ac) { setDrone(false); ac.suspend(); } meters(); };
 addEventListener('keydown', e => { if (e.code === 'Space' && !/BUTTON|A|SUMMARY/.test(document.activeElement.tagName)) { e.preventDefault(); if (!e.repeat) play(); } });
 Bank.watch(() => { if (busy) return; shown = g.bal; fit(); dirty = true; meters(); }); if (!BETS[g.bet]) g.bet = 0; fit();
