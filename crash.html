@@ -66,12 +66,12 @@
   <details><summary>How it works and the odds</summary>
     <p>Bet, launch, and cash out before the frigate blows up. You get your bet times the number on screen. The crash point is picked before launch, and your last flights don't change the next one.</p>
     <table id="odds"></table>
-    <p>About 1 launch in 33 blows up on the pad. Every cash-out point pays back 98% over time, so there's no secret best number. If you close the page mid-flight without auto cash out, that bet is gone.</p>
+    <p>About 1 launch in 34 blows up on the pad, and you get half your bet back when it does. Every cash-out point pays back about 99.5% over time, so there's no secret best number. If you close the page mid-flight without auto cash out, that bet is gone.</p>
   </details>
 </main>
 <script>
 // ---- The math. Chance of reaching any multiplier x is 98% divided by x.
-const RETURN = .98, CAP = 10000, RATE = Math.log(2) / 6;          // doubles every 6 seconds
+const RETURN = .98, CAP = 10000, RATE = Math.log(2) / 9;          // doubles every 9 seconds
 const crashPoint = () => Math.min(CAP, Math.max(1, Math.floor(100 * RETURN / (1 - Math.random())) / 100));
 const multAt = t => Math.floor(Math.exp(RATE * t) * 100 + 1e-6) / 100, timeOf = m => Math.log(m) / RATE;
 
@@ -122,9 +122,11 @@ function launch() {
 function cashNow(m) {
   const prize = cash(m); lock = performance.now() + 700; boat = { ...ship, t: 0, prize }; sfx.cash(); say(`Out at ${x2(m)}. You win ${n(prize)}.`); draw();
 }
+// Blowing up on the pad gives you no chance to bail, so half the bet comes back.
+const salvage = r => { const back = r.crash === 1 && !r.cashed ? Math.floor(r.bet / 2) : 0; g.bal += back; return back; };
 function blowUp() {
-  const r = g.round; phase = 'over'; overAt = performance.now(); lock = overAt + 900; log(r.crash); g.round = null; lastCrash = r.crash; engine(false); sfx.boom(); wreck();
-  say(r.cashed ? `You took ${n(r.prize)} at ${x2(r.cashed)}. It blew up at ${x2(r.crash)}.` : r.crash === 1 ? 'Blew up on the pad. Brutal.' : `Gone at ${x2(r.crash)}. You lose ${n(r.bet)}.`);
+  const r = g.round, back = salvage(r); phase = 'over'; overAt = performance.now(); lock = overAt + 900; log(r.crash); g.round = null; lastCrash = r.crash; engine(false); sfx.boom(); wreck();
+  say(r.cashed ? `You took ${n(r.prize)} at ${x2(r.cashed)}. It blew up at ${x2(r.crash)}.` : r.crash === 1 ? `Blew up on the pad. Brutal. You get half back: ${n(back)}.` : `Gone at ${x2(r.crash)}. You lose ${n(r.bet)}.`);
   if (g.bal < BETS[0]) say($('msg').textContent + ' And you\'re broke.'); save(); draw();
 }
 function tick() {
@@ -140,7 +142,7 @@ function press() {
   launch();
 }
 // Left mid-flight last time? Settle it now.
-if (g.round) { const r = g.round; if (!r.cashed && r.auto && r.auto <= r.crash) { cash(r.auto); say(`While you were gone, auto cash out paid ${n(r.prize)}.`); } else if (!r.cashed) say(`You jumped ship mid-flight, so ${n(r.bet)} went down with it.`); log(r.crash); g.round = null; save(); }
+if (g.round) { const r = g.round; if (!r.cashed && r.auto && r.auto <= r.crash) { cash(r.auto); say(`While you were gone, auto cash out paid ${n(r.prize)}.`); } else if (!r.cashed) { const back = salvage(r); say(back ? `It blew up on the pad. You got half back: ${n(back)}.` : `You jumped ship mid-flight, so ${n(r.bet)} went down with it.`); } log(r.crash); g.round = null; save(); }
 
 // ---- Sound, all synthesized
 let ac = null, master = null, drone = null;
