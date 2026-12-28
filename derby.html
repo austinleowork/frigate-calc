@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>the tiny derby (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; background: #1c1513; color: var(--text); font: 400 1rem/1.4 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: var(--dim); border-bottom: 1px solid var(--line); }
+  a { color: var(--text); } #frigate b { color: var(--lamp); }
+  main { width: 100%; margin: 0 auto; padding: .6rem .9rem 1.2rem; display: grid; gap: .55rem; }
+  #track { display: block; width: 100%; border-radius: 14px; }
+  #msg { text-align: center; font: 700 1.4rem/1.15 var(--head); min-height: 1.65rem; }
+  #board { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+  .pair { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; min-height: 3.7rem; padding: .2rem .7rem .2rem .3rem; border-radius: .5rem; border: 2px solid #4b3c36; background: #2b211d; color: var(--text); cursor: pointer; text-align: right; }
+  .pair .who { display: flex; } .pair img { width: 3.1rem; height: 3.1rem; display: block; } .pair img + img { margin-left: -.75rem; }
+  .pair b { font: 800 1.55rem/1 var(--head); font-variant-numeric: tabular-nums; } .pair small { display: block; font: 700 1.05rem/1 var(--head); color: var(--ink); background: var(--lamp); border-radius: 1rem; padding: .16rem .5rem; margin-top: .15rem; justify-self: end; } .pair .o { display: grid; justify-items: end; }
+  .pair:hover:not(:disabled) { border-color: var(--lamp); } .pair.on { border-color: var(--lamp); background: #43301a; } .pair.hit { background: #1f6a47; border-color: #6bf0ae; } .pair:disabled { cursor: default; color: var(--text); } .pair.dull { opacity: .45; }
+  #bar { display: grid; grid-template-columns: 1fr auto 1fr; gap: .4rem 1.2rem; align-items: center; }
+  .num span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; } .num strong { font: 800 2rem/1 var(--head); font-variant-numeric: tabular-nums; } .num:last-child { text-align: right; }
+  .row { display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; align-items: center; } .row + .row { margin-top: .5rem; }
+  button { font: 700 1.2rem/1 var(--head); } button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .b { min-height: 2.9rem; padding: 0 1rem; border-radius: .4rem; border: 1px solid #6b5a52; background: #2b211d; color: var(--text); cursor: pointer; } .b:hover:not(:disabled) { border-color: var(--lamp); } .b:disabled { opacity: .4; cursor: default; }
+  .b.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 8rem; }
+  .chip { flex: none; width: 3.1rem; height: 3.1rem; padding: 0; border-radius: 50%; border: 5px dashed #fff; background: var(--c); background-clip: padding-box; box-shadow: 0 0 0 2px var(--c); color: #fff; font-size: 1.08rem; margin: 3px; cursor: pointer; opacity: .8; transition: transform .12s; }
+  .chip[aria-pressed=true] { opacity: 1; transform: translateY(-4px); box-shadow: 0 0 0 2px var(--c), 0 0 0 5px #ffd77a; } .chip:hover { opacity: 1; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; color: var(--dim); }
+  details { color: var(--dim); } summary { cursor: pointer; font-weight: 600; color: var(--text); } details p { max-width: 65ch; margin-top: .4rem; }
+  @media (max-width: 700px) { #board { grid-template-columns: 1fr 1fr; } .pair { min-height: 3.1rem; } .pair img { width: 2.6rem; height: 2.6rem; } #bar { grid-template-columns: 1fr 1fr; } #act { grid-column: 1 / -1; grid-row: 1; } .chip { width: 2.55rem; height: 2.55rem; margin: 0; font-size: .92rem; border-width: 4px; } #chiprow { gap: .28rem; flex-wrap: nowrap; } main { padding: .5rem .6rem 1.2rem; } }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <canvas id="track" role="img" aria-label="A tabletop oval track with five little racers"></canvas>
+  <p id="msg" role="status"></p>
+  <div id="board"></div>
+  <div id="bar">
+    <div class="num"><span>Balance</span><strong id="bal"></strong></div>
+    <div id="act"><div class="row" id="chiprow"></div><div class="row"><button class="b" id="clear">Clear</button><button class="b" id="double">Double</button><button class="b go" id="go"></button></div></div>
+    <div class="num"><span id="betlab">Bet</span><strong id="bet"></strong></div>
+  </div>
+  <div class="foot"><span id="hist"></span><button class="b" id="sound"></button></div>
+  <details><summary>How it works</summary><p>Pick the two racers you think finish first and second, in either order. Tap a chip, then tap a pair. You can back as many pairs as you like. The number is what you get back for every chip, so 4.5x on a 1,000 bet returns 4,500.</p><p>Form changes every race and the odds change with it. Short odds mean they are running well today. Every pair pays back about 97.5% over time, so there is no secret best bet, just vibes.</p></details>
+</main>
+<script>
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+const PAIRS = []; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) PAIRS.push([i, j]);
+const RETURN = .985, bell = () => { let t = 0; for (let i = 0; i < 6; i++) t += Math.random(); return (t - 3) * 1.4; };
+const both = (p, [i, j]) => p[i] * p[j] / (1 - p[i]) + p[j] * p[i] / (1 - p[j]);
+function newRace() {                               // fresh form for every race, and odds worked out from it (in hundredths)
+  for (;;) {
+    const w = Array.from({ length: 5 }, () => Math.exp(bell() * .75)), s = w.reduce((a, b) => a + b), p = w.map(x => x / s);
+    const odds = PAIRS.map(q => { const x = RETURN / both(p, q), step = x < 5 ? .05 : x < 10 ? .1 : x < 50 ? .5 : 1; return Math.round(Math.floor(x / step + 1e-9) * step * 100); });
+    if (Math.max(...odds) <= 40000 && Math.min(...odds) >= 150) return { p, odds };
+  }
+}
+function finishOrder(p) { const left = [0, 1, 2, 3, 4], out = []; while (left.length) { let r = Math.random() * left.reduce((t, i) => t + p[i], 0), k = 0; while (k < left.length - 1 && (r -= p[left[k]]) > 0) k++; out.push(left.splice(k, 1)[0]); } return out; }
+
+const KEY = 'frigate-derby', $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const big = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : a >= 1e8 ? (Math.floor(a / 1e4) / 100).toFixed(2) + 'M' : n(a), tiny = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? +(a / 1e3).toFixed(1) + 'K' : n(a);
+const mult = c => (c / 100).toFixed(c % 100 ? c % 10 ? 2 : 1 : 0) + 'x';
+let g = Bank.link({ race: null, no: 1, bets: Array(10).fill(0), sel: 2, hist: [], sound: false, last: '' }, 'bal');
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.race && s.bets.length === 10) g = Bank.link(s, 'bal'); } catch {}
+if (!g.race) g.race = newRace();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
+let ac;
+const tone = (f, t, d, v = .1, type = 'triangle', to = f) => { if (!g.sound || !ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(a).connect(ac.destination); o.start(s); o.stop(s + d); };
+const swish = () => { if (!g.sound || !ac) return; const len = ac.sampleRate * .09, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 2600; a.gain.value = .35; s.buffer = b; s.connect(f).connect(a).connect(ac.destination); s.start(); };
+const audio = () => { if (g.sound) { try { ac = ac || new AudioContext(); ac.resume(); } catch {} } };
+
+
+const sfx = { chip: () => { tone(2400, 0, .05, .07); tone(3100, .05, .06, .06); }, clop: () => tone(180 + Math.random() * 60, 0, .05, .09, 'square', 90), bell: () => { for (let i = 0; i < 7; i++) tone(1900, i * .09, .12, .06, 'sine', 1850); }, win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .3)), lose: () => { tone(300, 0, .22, .1); tone(220, .18, .35, .1); } };
+
+// ---- The field
+const NAMES = ['Gus', 'Chip', 'Huffy', 'Honk', 'Nugget'], KINDS = ['possum', 'beaver', 'bear', 'goose', 'chicken'], SILKS = ['#e0453a', '#3f87d9', '#8a56d0', '#f0a516', '#2ea567'];
+const cloth = i => `<rect x="38" y="42" width="21" height="22" rx="3" fill="${SILKS[i]}" stroke="#fff" stroke-width="1.500"/><text x="48.500" y="60" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="800" font-size="19" fill="#fff">${i + 1}</text>`;
+const legs = (c, w, y = 62) => `<path d="M34 ${y}L22 82M42 ${y + 3}L36 85M58 ${y + 3}L64 85M66 ${y}L80 80" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const eye = (x, y, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#17151b"/><circle cx="${x + 1.2}" cy="${y - 1.3}" r="1.300" fill="#fff"/>`;
+const ART = [
+  `<path d="M24 56C2 58 2 30 14 32" fill="none" stroke="#e3a2a6" stroke-width="6" stroke-linecap="round"/>${legs('#e3a2a6', 6)}<ellipse cx="48" cy="54" rx="27" ry="16" fill="#a5a3ac"/>${cloth(0)}<circle cx="66" cy="27" r="8.500" fill="#2b282f"/><circle cx="65" cy="26" r="4.500" fill="#e3a2a6"/><path d="M62 38C62 24 80 22 86 34L98 45C98 50 90 52 80 52C68 52 62 48 62 38Z" fill="#fbf7f0"/><ellipse cx="80" cy="38" rx="5.500" ry="6" fill="#4c4a52"/>${eye(81, 38, 3.2)}<circle cx="96" cy="46" r="3.600" fill="#e58e97"/><path d="M62 32C66 20 80 20 86 30L95 33C92 36 80 32 62 34Z" fill="#35b577"/>`,
+  `<path d="M26 58C10 70 -2 66 2 56C6 46 18 46 28 52Z" fill="#4a2c1c"/><path d="M6 60L14 50M12 63L21 52" stroke="#7a4c32" stroke-width="2"/>${legs('#5a3420', 8)}<ellipse cx="48" cy="54" rx="27" ry="18" fill="#8a5432"/>${cloth(1)}<circle cx="79" cy="38" r="17" fill="#8a5432"/><ellipse cx="87" cy="45" rx="11" ry="8.500" fill="#d9a77c"/>${eye(82, 34)}<ellipse cx="95" cy="41" rx="4" ry="3" fill="#33201a"/><path d="M88 52H96V60H88Z" fill="#fff" stroke="#c9b89c"/><path d="M62 34C62 14 92 12 95 30Z" fill="#e0453a"/><path d="M60 35C70 28 88 27 97 31" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="76" cy="15" r="4.500" fill="#fff"/>`,
+  `${legs('#3a2620', 11, 60)}<circle cx="20" cy="46" r="5" fill="#4a322a"/><ellipse cx="46" cy="50" rx="31" ry="22" fill="#4a322a"/>${cloth(2)}<circle cx="68" cy="16" r="7" fill="#4a322a"/><circle cx="85" cy="15" r="7" fill="#4a322a"/><circle cx="68" cy="16" r="3.500" fill="#a9785f"/><circle cx="77" cy="32" r="19" fill="#4a322a"/><ellipse cx="89" cy="38" rx="11" ry="8.500" fill="#96705d"/><ellipse cx="97" cy="34" rx="4.500" ry="3.500" fill="#17120f"/>${eye(80, 28)}<path d="M72 21L85 25" stroke="#1d1310" stroke-width="4" stroke-linecap="round"/><path d="M86 43Q92 46 96 42" stroke="#17120f" stroke-width="2.500" fill="none"/>`,
+  `<path d="M40 66L30 84H22M56 66L62 84H70" stroke="#22201f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 44C24 40 40 34 58 38C74 42 74 66 52 70C32 72 18 60 10 44Z" fill="#8f7a62"/><path d="M10 44L24 60C16 58 10 52 10 44Z" fill="#fff"/>${cloth(3)}<path d="M62 54C78 50 66 28 72 16C78 4 94 8 92 20C90 28 84 28 84 34C84 48 80 58 66 62Z" fill="#17181a"/><path d="M78 26C84 32 90 27 91 21L82 18Z" fill="#fff"/><path d="M91 13L104 19L91 23Z" fill="#3a3d42"/><circle cx="85" cy="14" r="2" fill="#fff"/>`,
+  `<path d="M44 66L36 84H28M56 66L64 84H72" stroke="#ef9a21" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 54C6 50 6 28 16 24C18 32 24 30 24 24C32 28 32 38 38 42Z" fill="#fff" stroke="#d6cdb8" stroke-width="1.500"/><ellipse cx="50" cy="52" rx="25" ry="20" fill="#fffaf0"/><circle cx="72" cy="32" r="16" fill="#fffaf0"/>${cloth(4)}<path d="M60 20C58 8 68 8 69 13C71 4 81 5 80 13C86 9 90 14 84 21Z" fill="#e0372d"/><path d="M86 29L101 35L86 40Z" fill="#ef9a21"/><path d="M82 42C82 52 90 50 88 41Z" fill="#e0372d"/>${eye(78, 28)}`
+];
+const svg = a => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 110 92" width="330" height="276">${a}</svg>`), URI = ART.map(svg), load = u => { const i = new Image(); i.src = u; i.onload = () => { dirty = true; }; return i; };
+const IMG = URI.map(load), BACK = ART.map((a, i) => load(svg(a.replace(cloth(i), `<g transform="translate(97 0) scale(-1 1)">${cloth(i)}</g>`))));      // flipped racers still need readable numbers
+
+// ---- The table
+const cv = $('track'), cx = cv.getContext('2d'); let W = 1000, H = 400, geo, bg, dirty = true;
+const text = (t, x, y, size, fill, edge = 'rgba(12,16,12,.9)', w = size * .16) => { cx.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; if (w) { cx.strokeStyle = edge; cx.lineWidth = w; cx.strokeText(t, x, y); } cx.fillStyle = fill; cx.fillText(t, x, y); };
+function oval(c, L, R, k, X = W / 2, Y = geo.cy) { c.beginPath(); c.ellipse(X + L, Y, R, R * k, 0, -Math.PI / 2, Math.PI / 2); c.ellipse(X - L, Y, R, R * k, 0, Math.PI / 2, Math.PI * 1.5); c.closePath(); }
+function size() {
+  const small = innerWidth < 700, w = cv.parentElement.clientWidth - (small ? 19 : 29); W = small ? 620 : 1000; H = small ? 470 : 372;
+  const wide = small ? w : Math.min(w, Math.max(620, (innerHeight - cv.getBoundingClientRect().top - scrollY - 345) * W / H)); document.querySelector('main').style.maxWidth = small ? '' : Math.max(980, Math.min(1180, wide)) + 29 + 'px';
+  cv.style.width = small ? '100%' : wide + 'px'; cv.style.margin = '0 auto'; const s = Math.min(3, devicePixelRatio || 1) * wide / W; cv.width = W * s; cv.height = H * s;
+  const R0 = small ? 74 : 62, gap = small ? 35 : 29, k = small ? .8 : .78, out = R0 + gap * 5 + 6;
+  geo = { s, R0, gap, k, L: W / 2 - out - 34, cy: H / 2 + (small ? 6 : 3), out, size: small ? 78 : 68 };
+  bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height; const c = bg.getContext('2d'); c.scale(s, s);
+  c.fillStyle = '#4a2a1a'; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 2; for (let y = 6; y < H; y += 17) { c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * .3, y + 7, W * .6, y - 7, W, y + 3); c.stroke(); }
+  const { L } = geo; c.save(); c.translate(0, 9); oval(c, L, out + 16, k); c.fillStyle = 'rgba(0,0,0,.45)'; c.fill(); c.restore();
+  oval(c, L, out + 16, k); c.fillStyle = '#c9953f'; c.fill(); oval(c, L, out + 11, k); c.fillStyle = '#8b5f22'; c.fill(); oval(c, L, out + 8, k); c.fillStyle = '#d8aa58'; c.fill();
+  oval(c, L, out, k); c.fillStyle = '#a5643d'; c.fill(); for (let i = 1; i < 5; i++) { oval(c, L, R0 + gap * i - 2, k); c.strokeStyle = 'rgba(60,28,12,.55)'; c.lineWidth = 3; c.stroke(); c.strokeStyle = 'rgba(255,214,170,.22)'; c.lineWidth = 1; c.stroke(); }
+  oval(c, L, R0 - 6, k); c.fillStyle = '#f4efe0'; c.fill(); oval(c, L, R0 - 11, k); c.fillStyle = '#2f7d46'; c.fill(); c.save(); c.clip(); c.fillStyle = 'rgba(255,255,255,.06)'; for (let x = 0; x < W; x += 56) c.fillRect(x, 0, 28, H); c.restore();
+  const fx = W / 2 + geo.size * .4, y0 = geo.cy + (R0 - 6) * k, y1 = geo.cy + out * k, q = 6; for (let r = 0; y0 + r * q < y1; r++) for (let j = 0; j < 2; j++) { c.fillStyle = (r + j) % 2 ? '#fff' : '#16181a'; c.fillRect(fx + j * q, y0 + r * q, q, Math.min(q, y1 - y0 - r * q)); }
+  c.strokeStyle = '#e8ecec'; c.lineWidth = 4; c.beginPath(); c.moveTo(fx + 6, y1 + 6); c.lineTo(fx + 6, y1 + 6); c.stroke(); dirty = true;
+}
+function place(s, lane) {                          // one lap: along the front, round the right turn, down the back, round the left, home
+  const { L, R0, gap, k, cy } = geo, R = R0 + gap * (lane + .5), Rm = R0 + gap * 2.5, all = 4 * L + 2 * Math.PI * Rm, d = ((s % 1) + 1) % 1 * all, X = W / 2, turn = Math.PI * Rm;
+  let x, y, dir; if (d < L) { x = X + d; y = R * k; dir = 1; }
+  else if (d < L + turn) { const a = Math.PI / 2 - (d - L) / Rm; x = X + L + R * Math.cos(a); y = R * k * Math.sin(a); dir = a > 0 ? 1 : -1; }
+  else if (d < 3 * L + turn) { x = X + L - (d - L - turn); y = -R * k; dir = -1; }
+  else if (d < 3 * L + 2 * turn) { const a = -Math.PI / 2 - (d - 3 * L - turn) / Rm; x = X - L + R * Math.cos(a); y = R * k * Math.sin(a); dir = a > -Math.PI ? -1 : 1; }
+  else { x = X - L + (d - 3 * L - 2 * turn); y = R * k; dir = 1; }
+  return { x, y: cy + y, dir };
+}
+let run = null, bits = [], hold = 0, busy = false, lock = 0, hurry = false;
+const at = i => { if (!run) return 0; const r = run.legs[i], u = run.t / r.T; return u >= 1 ? 1 + .055 * (1 - Math.exp(-(u - 1) * 9)) : u + r.a.reduce((t, a, k) => t + a * Math.sin(Math.PI * (k + 1) * u), 0); };
+let last = 0; function frame(ts) {
+  requestAnimationFrame(frame); const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
+  if (run && !run.done) step(dt); if (!run && !bits.length && !dirty) return; dirty = false;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bg, 0, 0); cx.setTransform(geo.s, 0, 0, geo.s, 0, 0);
+  const sm = W < 700, X = W / 2 - (sm ? 0 : 120), Y = geo.cy; text(sign[0], X, Y - (sign[1] ? 15 : 0), sm ? 36 : 38, '#ffd77a'); if (sign[1]) text(sign[1], X, Y + 19, sm ? 24 : 25, '#fff');
+  [0, 1, 2, 3, 4].map(i => ({ i, s: at(i), ...place(at(i), i) })).sort((a, b) => a.y - b.y).forEach(({ i, x, y, dir }) => {
+    const z = geo.size * (.8 + .2 * (y - geo.cy + geo.out * geo.k) / (2 * geo.out * geo.k)), live = run && !run.done && run.t > 0, ph = live ? run.t * 15 + i * 1.7 : 0, hop = live ? Math.abs(Math.sin(ph)) * 5 : 0, tilt = live && !calm ? Math.sin(ph) * .1 : 0, off = run && run.done && i !== run.order[0] && i !== run.order[1];
+    cx.fillStyle = 'rgba(0,0,0,.32)'; cx.beginPath(); cx.ellipse(x, y + 2, z * .36, z * .08, 0, 0, 7); cx.fill();
+    cx.save(); cx.globalAlpha = off ? .5 : 1; cx.translate(x, y + 3 - hop); cx.scale(dir, 1); cx.rotate(tilt); const im = (dir < 0 ? BACK : IMG)[i]; if (im.complete && im.naturalWidth) cx.drawImage(im, -z / 2, -z * .82, z, z * .836); cx.restore();
+  });
+  bits = bits.filter(b => (b.t -= dt) > 0); for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 420 * dt; cx.fillStyle = b.c; cx.fillRect(b.x, b.y, 7, 5); } if (bits.length || !run) dirty = bits.length > 0;
+}
+let sign = ['', ''];
+function step(dt) {
+  if (run.wait > 0) { run.wait -= dt * (hurry ? 4 : 1); if (run.wait <= 0) { sfx.bell(); say('And they\'re off!'); } return; }
+  const pos = [0, 1, 2, 3, 4].map(at), order = [0, 1, 2, 3, 4].sort((a, b) => pos[b] - pos[a]), lead = pos[order[0]], close = lead > .93 && pos[order[1]] < 1 && !hurry && !calm;
+  run.t += dt * (hurry ? 4 : close ? .5 : 1); run.clop -= dt; if (run.clop <= 0) { sfx.clop(); run.clop = .085; } run.call -= dt;
+  if (run.call <= 0 && lead < .9) { run.call = 1.7; const [a, b] = order.map(i => NAMES[i]), l = NAMES[order[4]], gap = pos[order[0]] - pos[order[1]]; say(gap > .035 ? pick([`${a} is running away with it!`, `${a} out in front, and it isn't close.`]) : pick([`${a} leads, ${b} right behind.`, `${a} and ${b}, neck and neck!`, `${b} is breathing on ${a}.`, `${l} appears to be sightseeing.`, `${a} by a nose. A weird little nose.`])); }
+  if (lead > .9 && run.call < 90) { run.call = 99; say(pos[order[0]] - pos[order[1]] < .02 ? 'It\'s tight at the line!' : `Here comes ${NAMES[order[0]]}!`); }
+  if (run.t > run.end) { run.done = true; run.finish(); }
+}
+const pick = a => a[Math.floor(Math.random() * a.length)], say = t => $('msg').textContent = t;
+function plan(order) {                             // decide how the race looks once the finish is known
+  let T = 8.6; const legs = Array(5); order.forEach((i, k) => { if (k) T += .09 + Math.random() * (k === 1 ? .2 : .34); legs[i] = { T, a: [.055, .038, .024, .012].map(m => (Math.random() * 2 - 1) * m) }; });
+  return { order, legs, t: 0, wait: .9, clop: 0, call: 1.6, end: T + .35, done: false };
+}
+
+// ---- Money
+const have = () => g.bal, sum = () => g.bets.reduce((a, b) => a + b, 0);
+const DENOMS = [[1e6, '#c8921a', '1M'], [1e5, '#2f7fb8', '100K'], [25000, '#1f8a5b', '25K'], [5000, '#c23a2e', '5K'], [1000, '#b8791b', '1K'], [500, '#7b4fc4', '500'], [100, '#33383d', '100'], [1, '#8d979c', '']];
+DENOMS[0][1] = '#d1476f'; const CHIPS = [...DENOMS].reverse().slice(1).map(([v, c, t]) => ({ v, c, t })).concat({ v: Infinity, c: '#17191c', t: 'All' });
+function start() {
+  if (busy) { hurry = true; return ui(); } if (performance.now() < lock) return;
+  if (g.bal < Bank.LOW && !sum()) { Bank.refill(); say('Fresh 5,000. The stable pretends not to know you.'); return ui(); }
+  const bet = sum(); if (!bet || bet > g.bal) return;
+  audio(); const order = finishOrder(g.race.p), k = PAIRS.findIndex(q => q.includes(order[0]) && q.includes(order[1])), odds = g.race.odds[k], back = Math.round(g.bets[k] * odds / 100), shownBets = [...g.bets], no = g.no;
+  hold = back; g.bal += back - bet;                // banked before the gates open, so a refresh can't rerun it
+  g.last = `${NAMES[order[0]]} and ${NAMES[order[1]]} at ${mult(odds)}. ` + (back > bet ? `You win ${n(back - bet)}.` : back === bet ? 'You break even.' : back ? `You get ${n(back)} back, down ${n(bet - back)}.` : `You lose ${n(bet)}.`);
+  g.hist = [`${order[0] + 1}-${order[1] + 1}`, ...g.hist].slice(0, 8); g.no++; const old = g.race; g.race = newRace(); if (sum() > g.bal) g.bets = g.bets.map(() => 0); save();
+  if (innerWidth < 700) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });      // on a phone, the race is up there
+  busy = true; hurry = false; sign = ['RACE ' + no, '']; view = { odds: old.odds, bets: shownBets, hit: -1 }; run = plan(order); say('They\'re at the gate...'); ui();
+  run.finish = () => {
+    hold = 0; view.hit = k; sign = [`${NAMES[order[0]].toUpperCase()} & ${NAMES[order[1]].toUpperCase()}`, mult(odds)]; say(g.last); sfx[back > bet ? 'win' : 'lose']();
+    if (back > bet) for (let i = 0; i < 70; i++) bits.push({ x: W / 2 + (Math.random() - .5) * 200, y: geo.cy, vx: (Math.random() - .5) * 520, vy: -140 - Math.random() * 260, t: 1 + Math.random(), c: pick(SILKS) });
+    ui(); setTimeout(() => { busy = false; hurry = false; lock = performance.now() + 250; ui(); }, 900);
+  };
+}
+let view = null;                                   // the finished race stays on the board until you bet on the next one
+function nextRace() { if (view) { view = null; run = null; bits = []; sign = ['RACE ' + g.no, 'Place your bets']; dirty = true; } }
+function ui() {
+  const v = view || { odds: g.race.odds, bets: g.bets, hit: -1 }, free = g.bal - (busy ? 0 : sum()), broke = !busy && g.bal < Bank.LOW && !sum();
+  document.querySelectorAll('.pair').forEach((b, i) => { b.querySelector('b').textContent = mult(v.odds[i]); const s = b.querySelector('small'); s.textContent = v.bets[i] ? tiny(v.bets[i]) : ''; s.hidden = !v.bets[i]; b.disabled = busy; b.className = 'pair' + (v.hit === i ? ' hit' : v.bets[i] ? ' on' : '') + (v.hit >= 0 && v.hit !== i ? ' dull' : ''); b.setAttribute('aria-label', `${NAMES[PAIRS[i][0]]} and ${NAMES[PAIRS[i][1]]}, ${mult(v.odds[i])}` + (v.bets[i] ? `, ${n(v.bets[i])} bet` : '')); });
+  $('bal').textContent = big(g.bal - hold); $('bet').textContent = big(view && busy ? view.bets.reduce((a, b) => a + b, 0) : sum());
+  $('go').textContent = busy ? 'Faster' : broke ? 'Refill 5,000' : view ? sum() ? 'Next race' : 'New odds' : 'Race'; $('go').disabled = busy ? hurry || run.done : !broke && !view && !sum(); $('clear').disabled = busy || !sum(); $('double').disabled = busy || !!view || !sum() || free < sum();
+  document.querySelectorAll('.chip').forEach((c, i) => { c.setAttribute('aria-pressed', g.sel === i); c.hidden = CHIPS[i].v >= 25000 && CHIPS[i].v < Infinity && CHIPS[i].v > g.bal - hold && g.sel !== i; });
+  const past = busy && !(view && view.hit >= 0) ? g.hist.slice(1) : g.hist;      // no spoilers
+  $('hist').textContent = past.length ? 'Last finishes: ' + past.join(', ') : 'Any two, any order.'; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound); save();
+}
+PAIRS.forEach(([a, b], i) => { const e = document.createElement('button'); e.innerHTML = `<span class="who"><img src="${URI[a]}" alt=""><img src="${URI[b]}" alt=""></span><span class="o"><b></b><small hidden></small></span>`; e.className = 'pair'; $('board').append(e);
+  e.onclick = () => { if (busy) return; audio(); if (view) { nextRace(); g.bets = g.bets.map(() => 0); } const add = Math.min(CHIPS[g.sel].v, g.bal - sum()); if (add <= 0) { say(g.bal ? 'That\'s everything you\'ve got.' : 'Your pockets are empty.'); return ui(); } g.bets[i] += add; sfx.chip(); say(`${NAMES[a]} and ${NAMES[b]} to finish first and second.`); ui(); }; });
+CHIPS.forEach((c, i) => { const e = document.createElement('button'); e.className = 'chip'; e.style.setProperty('--c', c.c); e.textContent = c.t; e.setAttribute('aria-label', c.v === Infinity ? 'All in chip' : 'Chip worth ' + n(c.v)); e.onclick = () => { g.sel = i; ui(); }; $('chiprow').append(e); });
+$('go').onclick = () => { if (!busy && view && g.bal >= Bank.LOW) { nextRace(); say(sum() ? 'Same pairs, new odds. Change them or let it ride.' : 'New odds are up. Pick a pair.'); return ui(); } if (!busy && view) nextRace(); start(); };
+$('clear').onclick = () => { g.bets = g.bets.map(() => 0); ui(); }; $('double').onclick = () => { if (sum() * 2 <= g.bal) { g.bets = g.bets.map(b => b * 2); audio(); sfx.chip(); ui(); } }; $('sound').onclick = () => { g.sound = !g.sound; audio(); sfx.chip(); ui(); };
+const sync = () => { if (busy) return; if (sum() > g.bal) g.bets = g.bets.map(() => 0); ui(); }; Bank.watch(sync);
+addEventListener('resize', () => { size(); }); size(); sign = ['RACE ' + g.no, 'Place your bets']; say(g.last && g.hist.length ? 'Last race: ' + g.last : 'Pick the first two home, in any order.'); sync(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(() => { size(); });
+
+// Frigate light, so nobody misses one mid-hand.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
