@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>loot drop (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; background: #121826; color: var(--text); font: 400 1rem/1.4 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: var(--dim); border-bottom: 1px solid var(--line); }
+  a { color: var(--text); } #frigate b { color: var(--lamp); }
+  main { width: 100%; max-width: 74rem; margin: 0 auto; padding: .7rem 1rem 1.2rem; display: grid; grid-template-columns: 19rem 1fr; gap: .4rem 1.4rem; align-items: start; }
+  h1 { font: 800 2.4rem/1 var(--head); color: #ffd77a; } #sky { display: block; margin: 0 auto; border-radius: 12px; }
+  #stage { grid-column: 2; grid-row: 1 / span 9; } #panel { display: grid; gap: .8rem; padding-top: .5rem; }
+  #msg { font: 700 1.35rem/1.15 var(--head); min-height: 3.1rem; }
+  .num span, .lab { display: block; color: var(--dim); font-weight: 600; font-size: .92rem; } .num strong { font: 800 2.3rem/1 var(--head); font-variant-numeric: tabular-nums; }
+  button { font: 700 1.2rem/1 var(--head); min-height: 2.9rem; padding: 0 .9rem; border-radius: .4rem; border: 1px solid #566579; background: #1d2638; color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--lamp); } button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } button:disabled { opacity: .42; cursor: default; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; margin-top: .25rem; } .seg button { padding: 0; } .seg [aria-pressed=true] { background: #ffd77a; color: var(--ink); border-color: #ffd77a; opacity: 1; }
+  .bet { display: grid; grid-template-columns: 2.9rem 1fr 2.9rem 3.6rem; gap: .35rem; align-items: center; margin-top: .25rem; } .bet button { padding: 0; } .bet strong { font: 800 1.75rem/1 var(--head); text-align: center; font-variant-numeric: tabular-nums; }
+  .drops { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .4rem; } .go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-height: 3.4rem; padding: 0; } .go:hover:not(:disabled) { background: #ffc44d; }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--dim); font-size: .95rem; } .foot button { font-size: 1.05rem; flex: none; }
+  details { color: var(--dim); } summary { cursor: pointer; font-weight: 600; color: var(--text); } details p { margin-top: .4rem; }
+  @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); padding: .5rem .7rem 1.2rem; gap: .5rem; } #stage { grid-column: 1; grid-row: 1; } #panel { gap: .55rem; padding: 0; } h1 { display: none; } #msg { text-align: center; min-height: 1.6rem; order: -1; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; } .two .seg button { font-size: 1.02rem; min-height: 2.5rem; } .drops { order: -1; } .num strong { font-size: 1.8rem; } }
+  @media (min-width: 801px) { .two { display: grid; gap: .8rem; } }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <div id="stage"><canvas id="sky" role="img" aria-label="The frigate hovering over a board of pegs, with prize slots at the bottom"></canvas></div>
+  <div id="panel">
+    <h1>Loot Drop</h1>
+    <p id="msg" role="status"></p>
+    <div class="num"><span>Balance</span><strong id="bal"></strong></div>
+    <div><span class="lab">Bet per crate</span><div class="bet"><button id="less" aria-label="Lower bet">−</button><strong id="bet"></strong><button id="more" aria-label="Raise bet">+</button><button id="max">Max</button></div></div>
+    <div class="two"><div><span class="lab">Risk</span><div class="seg" id="risk"></div></div><div><span class="lab">Rows</span><div class="seg" id="rows"></div></div></div>
+    <div class="drops"><button class="go" data-n="1">Drop</button><button class="go" data-n="5">5</button><button class="go" data-n="10">10</button></div>
+    <div class="foot"><span id="best"></span><button id="sound"></button></div>
+    <details><summary>How it works</summary><p>Each crate bounces left or right off every peg, a true 50/50 each time, and pays your bet times wherever it lands. You can keep dropping while others are still falling.</p><p>More risk and more rows mean smaller middles and bigger edges. High risk with 16 rows pays 1,000x at the ends, about once in 33,000 drops. Every setting pays back between 98.3% and 98.7%.</p></details>
+  </div>
+</main>
+<script>
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+
+const KEY = 'frigate-plinko', $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2;
+const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : n(a), short = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 1e5 ? +(a / 1e3).toFixed(1) + 'k' : n(a);
+// What each slot pays, from the middle out. Worked out exactly from the odds: every board returns 98.3% to 98.7%.
+const PAY = { low: { 8: [.5, .7, 1.4, 3, 6], 12: [.5, .7, 1.1, 1.8, 3.2, 6, 12], 16: [.5, .7, 1, 1.4, 2.2, 3.6, 6.2, 10, 18] }, medium: { 8: [.4, .6, 1.3, 3.5, 14], 12: [.4, .5, 1, 2, 4.9, 12, 36], 16: [.4, .5, .8, 1.4, 2.8, 6.4, 16, 42, 120] }, high: { 8: [.2, .4, 1, 4.8, 30], 12: [.2, .3, .6, 1.8, 6.5, 32, 180], 16: [.2, .3, .5, 1, 2.9, 9.8, 38, 180, 1000] } };
+const slot = (k, R = g.rows, r = g.risk) => PAY[r][R][Math.abs(k - R / 2)];
+const BETS = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+let g = Bank.link({ bet: 0, risk: 'medium', rows: 12, sound: false, top: 0, drops: 0 }, 'bal');
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && PAY[s.risk] && PAY[s.risk][s.rows] && BETS[s.bet]) g = Bank.link(s, 'bal'); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
+let ac;
+const tone = (f, t, d, v = .1, type = 'triangle', to = f) => { if (!g.sound || !ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(a).connect(ac.destination); o.start(s); o.stop(s + d); };
+const audio = () => { if (g.sound) { try { ac = ac || new AudioContext(); ac.resume(); } catch {} } };
+
+
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36], sfx = { chip: () => { tone(2400, 0, .05, .07); tone(3100, .05, .06, .06); }, tick: r => tone(330 * 2 ** (SCALE[r % 16] / 12), 0, .07, .035, 'sine'), land: m => m >= 10 ? [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .07, .3)) : m >= 1 ? (tone(660, 0, .1, .08), tone(880, .07, .16, .08)) : tone(150, 0, .16, .12, 'sine', 90) };
+
+// ---- Drawing
+const cv = $('sky'), cx = cv.getContext('2d'); let W = 760, H = 700, S = 1, geo, crates = [], pops = [], glow = {}, bump = {}, now = 0, last = 0, hatch = 0, dirty = true;
+const text = (t, x, y, size, fill, edge = '#0b1020', w = size * .18) => { cx.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; if (w) { cx.strokeStyle = edge; cx.lineWidth = w; cx.strokeText(t, x, y); } cx.fillStyle = fill; cx.fillText(t, x, y); };
+function frigate(burn, t) {                      // our own warship, nose to the right, about 190 long
+  const c = cx, P = (pts, f) => { c.fillStyle = f; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
+  if (burn) for (const [x, y, k] of [[-86, -11, 1], [-92, 7, 1.15], [-70, 23, .7]]) {
+    const len = (58 + 17 * Math.sin(t * 43 + y) + 9 * Math.sin(t * 71 + y)) * k * burn, w0 = 8 * k;
+    for (const [w, l, col] of [[1, 1, 'rgba(60,150,255,.55)'], [.7, .72, '#6fd0ff'], [.38, .42, '#f2fcff']]) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - w0 * w); c.quadraticCurveTo(x - len * l * .55, y - w0 * w, x - len * l, y); c.quadraticCurveTo(x - len * l * .55, y + w0 * w, x, y + w0 * w); c.fill(); }
+  }
+  P([[-58, -18], [-78, -47], [-62, -47], [-26, -19]], '#48647a'); P([[-78, -47], [-62, -47], [-59, -42], [-74, -42]], '#ffb21a');           // tail fin
+  P([[-70, 16], [-56, 14], [12, 16], [4, 28], [-64, 30]], '#39505f'); P([[-64, 24], [6, 23], [4, 28], [-64, 30]], '#2b3e4b');                // belly pod
+  for (const [x, y, k] of [[-72, -11, 1], [-78, 7, 1.15], [-58, 23, .7]]) { P([[x + 12, y - 11 * k], [x - 8, y - 9 * k], [x - 14, y - 9.5 * k], [x - 14, y + 9.5 * k], [x - 8, y + 9 * k], [x + 12, y + 11 * k]], '#2b3e4b'); c.fillStyle = burn ? '#bdeaff' : '#54707f'; c.fillRect(x - 15.5, y - 8 * k, 3, 16 * k); }
+  P([[-72, -20], [-20, -22], [34, -15], [98, 1], [104, 5], [34, 14], [-60, 18], [-78, 8]], '#a9bfcc');                                        // hull
+  P([[-78, 8], [-60, 18], [34, 14], [104, 5], [30, 5], [-74, 5]], '#6f8a9a'); P([[-72, -20], [-20, -22], [34, -15], [70, -6], [-74, -14]], '#d3e1e8');
+  P([[-30, 5], [22, 5], [16, 9.5], [-32, 11]], '#ffb21a'); P([[72, -5.4], [98, 1], [104, 5], [78, 5]], '#48647a');                             // stripe, nose
+  P([[-30, -21], [-24, -37], [2, -37], [16, -28], [22, -17]], '#8aa3b2'); P([[-24, -37], [2, -37], [16, -28], [-26, -31]], '#c4d5de'); P([[2, -33], [8, -33], [17, -26], [4, -26]], '#6fe3ff'); // bridge
+  c.fillStyle = '#6fe3ff'; for (let i = 0; i < 5; i++) c.fillRect(-20 + i * 5, -27, 3, 3); for (let i = 0; i < 6; i++) c.fillRect(-52 + i * 15, -4, 6, 2.6);
+  c.strokeStyle = 'rgba(43,62,75,.5)'; c.lineWidth = 1.2; c.beginPath(); for (const x of [-48, -34, 28, 52]) { c.moveTo(x, -16); c.lineTo(x - 4, 14); } c.stroke();
+  c.strokeStyle = '#48647a'; c.lineCap = 'round'; c.lineWidth = 2; c.beginPath(); c.moveTo(-14, -37); c.lineTo(-18, -54); c.moveTo(-7, -37); c.lineTo(-7, -46); c.stroke(); c.fillStyle = Math.sin(t * 6) > 0 ? '#ff8478' : '#7a3a36'; c.beginPath(); c.arc(-18, -55, 2.6, 0, TAU); c.fill();
+  for (const [x, y] of [[36, -15], [-44, -21]]) { c.fillStyle = '#48647a'; c.beginPath(); c.arc(x, y, 6, Math.PI, 0); c.fill(); c.strokeStyle = '#2b3e4b'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(x + 3, y - 3); c.lineTo(x + 19, y - 6); c.stroke(); }
+}
+
+const STARS = Array.from({ length: 60 }, (_, i) => [(i * 137.5) % 760, (i * 91.7) % 560, .6 + (i % 4) * .4]);
+function size() {
+  const phone = innerWidth <= 800, box = $('stage').clientWidth; W = 760; H = phone ? 740 : 700; const w = phone ? box : Math.min(box, Math.max(420, (innerHeight - $('stage').getBoundingClientRect().top - scrollY - 14) * W / H));
+  cv.style.width = w + 'px'; cv.style.height = w * H / W + 'px'; S = Math.min(3, devicePixelRatio || 1) * w / W; cv.width = W * S; cv.height = H * S; layout();
+}
+function layout() { const R = g.rows, dx = Math.min(74, (W - 30) / (R + 1)), top = 168, bottom = H - 62; geo = { R, dx, top, dy: (bottom - top) / R, bottom, peg: R === 8 ? 7 : R === 12 ? 6 : 5, ball: R === 8 ? 17 : R === 12 ? 14 : 11.5 }; dirty = true; }
+const pegX = (r, i) => W / 2 + (i - (r + 2) / 2) * geo.dx, spotX = (r, right) => W / 2 + (right - r / 2) * geo.dx;      // row r has r + 3 pegs
+const heat = m => m >= 100 ? '#ff4f5e' : m >= 10 ? '#ff7a3d' : m >= 3 ? '#ffa02e' : m >= 1 ? '#e8bd3a' : '#5d6f8c';
+function crate(k, r) {
+  if (k === 0) { cx.fillStyle = '#c58a45'; cx.fillRect(-r, -r, r * 2, r * 2); cx.strokeStyle = '#7a4e20'; cx.lineWidth = r * .22; cx.strokeRect(-r * .88, -r * .88, r * 1.76, r * 1.76); cx.beginPath(); cx.moveTo(-r * .8, r * .8); cx.lineTo(r * .8, -r * .8); cx.stroke(); }
+  else if (k === 1) { cx.fillStyle = '#b9c4cc'; cx.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, q = i % 4 < 2 ? r * 1.18 : r * .86; cx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } cx.fill(); cx.fillStyle = '#4b5862'; cx.beginPath(); cx.arc(0, 0, r * .4, 0, TAU); cx.fill(); }
+  else if (k === 2) { cx.fillStyle = '#d8453c'; cx.beginPath(); cx.roundRect(-r * .72, -r * 1.05, r * 1.44, r * 2.1, r * .25); cx.fill(); cx.fillStyle = '#fff'; cx.fillRect(-r * .72, -r * .34, r * 1.44, r * .68); cx.fillStyle = '#8f1f1b'; cx.fillRect(-r * .3, -r * 1.24, r * .6, r * .24); }
+  else if (k === 3) { cx.fillStyle = '#f6f8f8'; cx.beginPath(); cx.roundRect(-r * 1.05, -r * .85, r * 2.1, r * 1.7, r * .3); cx.fill(); cx.fillStyle = '#2fae6a'; cx.fillRect(-r * .2, -r * .6, r * .4, r * 1.2); cx.fillRect(-r * .6, -r * .2, r * 1.2, r * .4); }
+  else { cx.fillStyle = '#ffcf3d'; cx.beginPath(); cx.ellipse(-r * .1, r * .28, r * .95, r * .68, 0, 0, TAU); cx.fill(); cx.beginPath(); cx.arc(r * .42, -r * .42, r * .55, 0, TAU); cx.fill(); cx.fillStyle = '#f0752a'; cx.beginPath(); cx.moveTo(r * .88, -r * .55); cx.lineTo(r * 1.35, -r * .32); cx.lineTo(r * .88, -r * .15); cx.fill(); cx.fillStyle = '#1a1a1a'; cx.beginPath(); cx.arc(r * .55, -r * .55, r * .11, 0, TAU); cx.fill(); }
+}
+const STEP = () => g.rows === 16 ? .165 : g.rows === 12 ? .185 : .215;
+function where(c) {                                // which bounce it's on, and where that puts it
+  const T = c.step, u = c.t / T; if (u < 0) return { x: c.x0, y: 104, a: 0, r: -1 };
+  if (u < 1.6) { const q = u / 1.6; return { x: c.x0 + (W / 2 - c.x0) * q, y: 104 + (geo.top - geo.ball - 104) * q * q, a: q, r: -1 }; }
+  const v = u - 1.6, r = Math.min(geo.R, Math.floor(v)), f = v - r; if (r >= geo.R) return { end: true };
+  const a = c.at[r], b = c.at[r + 1], x0 = spotX(r, a), x1 = spotX(r + 1, b), y0 = geo.top + r * geo.dy - geo.ball, y1 = geo.top + (r + 1) * geo.dy - (r + 1 === geo.R ? -6 : geo.ball), hop = Math.min(geo.dy * .32, 13);
+  return { x: x0 + (x1 - x0) * (1 - (1 - f) ** 1.5) + (r + 1 < geo.R ? c.wob[r + 1] * f : 0) + (r ? c.wob[r] * (1 - f) : 0), y: y0 + (y1 - y0) * f * f - hop * 4 * f * (1 - f) * .8, a: (r + f + 1) * c.spin, r };
+}
+function frame(ts) {
+  requestAnimationFrame(frame); const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; now += dt;
+  if (crates.length || pops.length || hatch > 0 || dirty || !calm) draw(dt);
+}
+function draw(dt) {
+  dirty = false; cx.setTransform(S, 0, 0, S, 0, 0); const bg = cx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#182238'); bg.addColorStop(.6, '#26344c'); bg.addColorStop(1, '#3b3f4d'); cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = 'rgba(255,255,255,.5)'; for (const [x, y, r] of STARS) { cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fill(); }
+  cx.fillStyle = 'rgba(16,22,36,.75)'; cx.beginPath(); cx.moveTo(0, H); for (let i = 0; i <= 12; i++) cx.lineTo(i * W / 12, H - 70 - ((i * 53) % 60)); cx.lineTo(W, H); cx.fill();
+  // where everything is
+  const ps = crates.map(c => { c.t += dt * (calm ? 3 : 1); const p = where(c); if (!p.end && p.r > c.r) { c.r = p.r; glow[p.r + ':' + (c.at[p.r] + 1)] = 1; sfx.tick(p.r); } return p; });
+  // the ship
+  hatch = Math.max(0, hatch - dt); const bob = calm ? 0 : Math.sin(now * 1.4) * 3, g0 = cx.createLinearGradient(0, 96, 0, 170); g0.addColorStop(0, `rgba(255,222,140,${hatch > 0 ? .4 : .14})`); g0.addColorStop(1, 'rgba(255,222,140,0)'); cx.fillStyle = g0; cx.beginPath(); cx.moveTo(W / 2 - 22, 92); cx.lineTo(W / 2 + 22, 92); cx.lineTo(W / 2 + 50, 172); cx.lineTo(W / 2 - 50, 172); cx.fill();
+  crates.forEach((c, i) => { if (ps[i].r < 0) paint(c, ps[i]); });
+  cx.save(); cx.translate(W / 2 - 4, 68 + bob); cx.scale(1.18, 1.18); frigate(hatch > 0 ? .5 : .2, now); cx.restore();
+  // pegs
+  for (let r = 0; r < geo.R; r++) for (let i = 0; i < r + 3; i++) { const k = r + ':' + i, q = glow[k] || 0, x = pegX(r, i), y = geo.top + r * geo.dy; if (q > 0) { cx.fillStyle = `rgba(255,215,122,${q * .45})`; cx.beginPath(); cx.arc(x, y, geo.peg * 2.5, 0, TAU); cx.fill(); glow[k] = q - dt * 4; } cx.fillStyle = q > .1 ? '#ffe9b0' : '#cfd8e2'; cx.beginPath(); cx.arc(x, y, geo.peg, 0, TAU); cx.fill(); }
+  // the slots
+  const bw = geo.dx - 4; for (let k = 0; k <= geo.R; k++) { const m = slot(k), b = bump[k] || 0, x = spotX(geo.R, k), y = geo.bottom + 10 + b * 9; if (b > 0) bump[k] = Math.max(0, b - dt * 4.5); cx.fillStyle = heat(m); cx.beginPath(); cx.roundRect(x - bw / 2, y, bw, 40, 7); cx.fill(); cx.fillStyle = 'rgba(0,0,0,.22)'; cx.beginPath(); cx.roundRect(x - bw / 2, y + 34, bw, 6, [0, 0, 7, 7]); cx.fill(); const t = m >= 1000 ? '1K' : String(m); text(t, x, y + 19, Math.min(27, bw * (t.length > 2 ? .56 : .66)), m < 1 ? '#fff' : '#221503', '', 0); }
+  crates.forEach((c, i) => { if (ps[i].r >= 0) paint(c, ps[i]); });
+  for (const p of pops) { p.t += dt; cx.globalAlpha = Math.min(1, (p.life - p.t) * 3); text(p.s, Math.max(70, Math.min(W - 70, p.x)), p.y - p.t * 46, p.z, p.c); cx.globalAlpha = 1; } pops = pops.filter(p => p.t < p.life);
+  const done = crates.filter((c, i) => ps[i].end); if (done.length) { crates = crates.filter((c, i) => !ps[i].end); done.forEach(land); ui(); }
+}
+function paint(c, p) { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); crate(c.kind, geo.ball * .92); cx.restore(); }
+
+// ---- Money
+const bet = () => BETS[g.bet], say = t => $('msg').textContent = t; let hold = 0, batch = null;
+function drop(k) {
+  if (g.bal < Bank.LOW && !crates.length) { Bank.refill(); fit(); say('Fresh 5,000. It fell off the back of a frigate.'); return ui(); }
+  const b = Math.min(bet(), g.bal); if (crates.length > 80 || b < 1 || g.bal < Bank.LOW) return; audio(); let made = 0;
+  for (let j = 0; j < k && g.bal >= b; j++, made++) {
+    const at = [0]; for (let r = 0; r < g.rows; r++) at.push(at[r] + (Math.random() < .5 ? 1 : 0)); const m = slot(at[g.rows]), prize = Math.round(b * m);
+    g.bal += prize - b; hold += prize; g.drops++;  // the drop is decided and banked right here; the rest is theater
+    crates.push({ at, m, prize, b, t: -j * .16, r: -1, x0: W / 2 + (Math.random() - .5) * 20, step: STEP(), kind: Math.floor(Math.random() * 5), spin: (Math.random() - .5) * 1.1, wob: at.map(() => (Math.random() - .5) * geo.dx * .12) });
+  }
+  if (!batch) batch = { in: 0, out: 0, n: 0 }; batch.in += made * b; batch.n += made; hatch = .5 + made * .16; sfx.chip(); if (batch.n === made) say(made > 1 ? `${made} crates away!` : 'Crate away!'); save(); ui();
+}
+function land(c) {
+  hold -= c.prize; batch.out += c.prize; const k = c.at[g.rows]; bump[k] = 1; sfx.land(c.m); const x = spotX(g.rows, k), up = c.m >= 1;
+  pops.push({ s: '+' + short(c.prize), x, y: geo.bottom - 12, t: 0, life: c.m >= 10 ? 2.2 : 1.1, z: c.m >= 10 ? 50 : 27, c: up ? '#ffe08a' : '#b9c5d6' }); if (c.m > g.top) g.top = c.m;
+  if (crates.length === 0) { const d = batch.out - batch.in; say((batch.n > 1 ? `${batch.n} crates: ` : `Landed on ${c.m}x. `) + (d > 0 ? `you win ${n(d)}.` : d < 0 ? `you lose ${n(-d)}.` : 'you break even.').replace(/^y/, batch.n > 1 ? 'y' : 'Y')); batch = null; }
+  else if (c.m >= 10) say(`${c.m}x! That crate paid ${n(c.prize)}.`);
+}
+const fit = () => { while (g.bet && bet() > g.bal) g.bet--; };
+function ui() {
+  const busy = crates.length > 0, broke = g.bal < Bank.LOW; if (!busy) { hold = 0; fit(); }
+  $('bal').textContent = wide(g.bal - hold); $('bet').textContent = short(Math.min(bet(), Math.max(g.bal, bet() * busy))); $('less').disabled = !g.bet; $('more').disabled = $('max').disabled = g.bet === BETS.length - 1 || BETS[g.bet + 1] > g.bal - hold;
+  document.querySelectorAll('.go').forEach(b => { const k = +b.dataset.n, one = k === 1; b.hidden = broke && !busy && !one; b.textContent = one ? broke && !busy ? 'Refill 5,000' : 'Drop' : 'x' + k; b.disabled = broke ? busy : bet() * k > g.bal - hold && !(one && g.bal - hold >= Bank.LOW); b.style.gridColumn = one && broke && !busy ? '1 / -1' : ''; b.setAttribute('aria-label', one ? b.textContent : `Drop ${k} crates`); });
+  document.querySelectorAll('.seg button').forEach(b => { b.disabled = busy; b.setAttribute('aria-pressed', String(g[b.dataset.k]) === b.dataset.v); });
+  $('best').textContent = g.top ? `Best landing: ${g.top >= 1000 ? '1,000' : g.top}x` : 'Aim for the edges.'; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound); dirty = true;
+}
+for (const [id, k, list] of [['risk', 'risk', ['low', 'medium', 'high']], ['rows', 'rows', [8, 12, 16]]]) for (const v of list) { const b = document.createElement('button'); b.dataset.k = k; b.dataset.v = v; b.textContent = v === 'medium' ? 'Medium' : v === 'low' ? 'Low' : v === 'high' ? 'High' : v; b.onclick = () => { if (crates.length) return; g[k] = v; glow = {}; bump = {}; pops = []; layout(); save(); ui(); }; $(id).append(b); }
+document.querySelectorAll('.go').forEach(b => b.onclick = () => drop(+b.dataset.n));
+const step = f => () => { f(); save(); ui(); }; $('less').onclick = step(() => g.bet--); $('more').onclick = step(() => g.bet++); $('max').onclick = step(() => { while (g.bet < BETS.length - 1 && BETS[g.bet + 1] <= g.bal - hold) g.bet++; }); $('sound').onclick = step(() => { g.sound = !g.sound; audio(); sfx.chip(); });
+Bank.watch(() => { if (!crates.length) ui(); }); addEventListener('resize', size); size(); fit(); say(g.bal < Bank.LOW ? 'Out of chips. Hit refill for a fresh 5,000.' : 'Pick a bet and drop some loot.'); ui(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(size);
+
+// Frigate light, so nobody misses one mid-hand.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
