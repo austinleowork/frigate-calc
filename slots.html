@@ -47,7 +47,7 @@
   button.b { font: 700 1.3rem/1 var(--head); min-width: 2.9rem; min-height: 2.9rem; padding: 0 .8rem; border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: #e6ebe9; cursor: pointer; }
   button.b:hover:not(:disabled) { border-color: var(--lamp); }
   button.b:disabled { opacity: .4; cursor: default; }
-  button.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 8rem; min-height: 3.3rem; font-size: 1.7rem; font-weight: 800; }
+  button.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 10.8rem; min-height: 3.3rem; font-size: 1.7rem; font-weight: 800; }
   button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; color: var(--dim); align-items: center; }
   .foot button { font: 600 1rem/1 Barlow, system-ui, sans-serif; background: none; border: 1px solid #59666c; border-radius: .4rem; color: var(--text); min-height: 2.4rem; padding: 0 .8rem; cursor: pointer; }
@@ -86,7 +86,7 @@
   <div class="foot"><span id="stats"></span><button id="sound"></button></div>
   <details><summary>How it works and what it pays</summary>
     <p>Match 3 or more from the left on any of 25 lines. Every bonus prize is a multiple of your bet.</p>
-    <p><b>Ghost bonus:</b> the captain on reel 1 plus any gem starts it, and gems can also set it off alone. He eats every diamond on the board and any coin behind him. Diamonds make him bigger, and growing earns spins.</p>
+    <p><b>Ghost bonus:</b> the captain on reel 1 plus any gem starts it, and gems can also set it off alone. You spin each turn yourself. He eats every diamond on the board and any coin behind him. Diamonds make him bigger, and growing earns spins.</p>
     <p><b>Green, Extra spins:</b> some prizes carry +1 spin. <b>Red, Bigger board:</b> 8 wide instead of 5, with prize boosts. <b>Blue, Cargo drop:</b> extra coins or diamonds fall in. Land more than one color and they stack.</p>
     <p><b>Free games:</b> 3, 4 or 5 moons pay 2, 10 or 50 times your bet, plus 6 free spins on better reels.</p>
     <p><b>Jackpot pick:</b> any wild can start it. Match three. Like the real machines, the prize is set before you pick, and the piles of gems up top are just for show.</p>
@@ -392,28 +392,31 @@ async function playBonus(s) {
   B = { cols: b.cols, rows: b.rows, q: Math.min(W / b.cols, H / b.rows), colors: b.colors, items: [], spins: b.start.spins, total: 0, next: left(0), ghost: { x: b.start.x, y: b.start.y, w: b.start.size, bite: 0 } };
   scene = 'bonus'; meters(); let eaten = 0;
   const status = () => say(`Spins left: ${B.spins}. Won: ${n(B.total * bet())}.${B.next ? ` Grows in ${B.next}.` : ' Fully grown!'}`);
-  const gulp = async it => { const [px, py] = center(it); B.ghost.bite = 1; it.gone = true; sfx.eat(eaten++); burst(px, py, it.kind === 'coin' ? '#f0c25c' : '#cfe6f0', 10); const v = worth(it.v) + (it.boost || 0); B.total += v; shown += v * bet(); won += v * bet(); $('win').classList.add('lit'); meters(); fx.push({ kind: 'text', t: 0, len: .9, text: '+' + short(v * bet()), x: px, y: py, size: 46, color: '#ffb21a' }); if (it.tag) { B.spins++; fx.push({ kind: 'text', t: 0, len: 1, text: '+1 SPIN', x: px, y: py + 44, size: 34, color: '#8df5bd' }); } status(); await wait(150); B.ghost.bite = 0; };
+  const gulp = async it => { const [px, py] = center(it); B.ghost.bite = 1; it.gone = true; sfx.eat(eaten++); burst(px, py, it.kind === 'coin' ? '#f0c25c' : '#cfe6f0', 10); const v = worth(it.v) + (it.boost || 0); B.total += v; shown += v * bet(); won += v * bet(); $('win').classList.add('lit'); meters(); fx.push({ kind: 'text', t: 0, len: .9, text: '+' + short(v * bet()), x: px, y: py, size: 46, color: '#ffb21a' }); if (it.tag) { B.spins++; fx.push({ kind: 'text', t: 0, len: 1, text: '+1 SPIN', x: px, y: py + 44, size: 34, color: '#8df5bd' }); } status(); await wait(it.tag ? 650 : 330); B.ghost.bite = 0; };
   for (const [i, st] of b.steps.entries()) {
-    if (i) { B.spins = st.shown; sfx.spin(); } status();
+    if (i) { status(); await press(); B.spins = st.shown; sfx.spin(); } status();
     B.items = st.items.map(x => ({ ...x, t: 0, ref: x })); const plain = B.items.filter(x => !x.dropped), extra = B.items.filter(x => x.dropped);
-    await tween(i ? 330 : 500, k => plain.forEach(x => x.t = k)); if (plain.length) sfx.stop();
-    if (extra.length) { fx.push({ kind: 'text', t: 0, len: 1.1, text: 'CARGO DROP', x: W / 2, y: 90, size: 60, color: '#a5d2ff' }); await tween(420, k => extra.forEach(x => x.t = k)); sfx.stop(); }
-    const boosted = B.items.find(x => x.boost); if (boosted) { boosted.boostOn = true; sfx.gem(3); burst(...center(boosted), '#ff9c98'); await wait(480); }
-    if (!i) await wait(500);
+    await tween(i ? 520 : 650, k => plain.forEach(x => x.t = k)); if (plain.length) sfx.stop();
+    if (extra.length) { fx.push({ kind: 'text', t: 0, len: 1.1, text: 'CARGO DROP', x: W / 2, y: 90, size: 60, color: '#a5d2ff' }); await tween(600, k => extra.forEach(x => x.t = k)); sfx.stop(); }
+    const boosted = B.items.find(x => x.boost); if (boosted) { boosted.boostOn = true; sfx.gem(3); burst(...center(boosted), '#ff9c98'); await wait(800); }
+    await wait(i ? 220 : 600);
     for (const e of st.eats) {
       const it = B.items.find(x => x.ref === e.item), gx = B.ghost.x, gy = B.ghost.y;
-      if (gx !== e.x || gy !== e.y) await tween(280, k => { B.ghost.x = gx + (e.x - gx) * ease(k); B.ghost.y = gy + (e.y - gy) * ease(k); });
+      if (gx !== e.x || gy !== e.y) await tween(430, k => { B.ghost.x = gx + (e.x - gx) * ease(k); B.ghost.y = gy + (e.y - gy) * ease(k); });
       await gulp(it); B.next = left(e.eaten); status();
-      if (e.grew) { const o = { ...B.ghost }; sfx.grow(); await tween(520, k => { const z = ease(k); B.ghost.x = o.x + (e.x2 - o.x) * z; B.ghost.y = o.y + (e.y2 - o.y) * z; B.ghost.w = o.w + (e.size2 - o.w) * z; }); B.spins += e.grew; fx.push({ kind: 'text', t: 0, len: 1.3, text: `BIGGER! +${e.grew} SPIN${e.grew > 1 ? 'S' : ''}`, x: W / 2, y: H / 2, size: 72, color: '#8ff0d2' }); status(); await wait(450); }
+      if (e.grew) { const o = { ...B.ghost }; sfx.grow(); await tween(750, k => { const z = ease(k); B.ghost.x = o.x + (e.x2 - o.x) * z; B.ghost.y = o.y + (e.y2 - o.y) * z; B.ghost.w = o.w + (e.size2 - o.w) * z; }); B.spins += e.grew; fx.push({ kind: 'text', t: 0, len: 1.3, text: `BIGGER! +${e.grew} SPIN${e.grew > 1 ? 'S' : ''}`, x: W / 2, y: H / 2, size: 72, color: '#8ff0d2' }); status(); await wait(900); }
     }
     for (const c of st.coins) await gulp(B.items.find(x => x.ref === c));
-    B.spins = st.spins; B.total = st.total; status(); await wait(i ? 260 : 350);
+    B.spins = st.spins; B.total = st.total; status(); await wait(i ? 380 : 500);
     if (B.items.some(x => !x.gone)) await tween(130, k => B.items.forEach(x => x.fade = 1 - k)); B.items = [];
   }
   sfx.win(true); await showBanner(n(b.win * bet()), 'The captain is stuffed', 2000);
   setDrone(false); b.colors.forEach(c => $('pile-' + c).classList.remove('on')); scene = 'reels'; R.glow = null; hurry = false; meters(); say(`Ghost bonus paid ${n(b.win * bet())}.`);
 }
+let nextSpin = null;                              // set while the ghost bonus waits for you to spin
+const press = () => new Promise(res => { nextSpin = res; meters(); });
 async function play() {
+  if (nextSpin) { const go = nextSpin; nextSpin = null; hurry = false; go(); return meters(); }
   if (busy) { slam = true; if (scene === 'bonus') hurry = true; return; }
   if (g.bal < BETS[0]) { refill(); shown = g.bal; won = 0; say('Fresh 5,000. The captain forgives you.'); return meters(); }
   while (bet() > g.bal) g.bet--;
@@ -431,7 +434,7 @@ async function play() {
 // ---- Meters and buttons
 function meters() {
   $('bal').textContent = n(shown); $('win').textContent = n(won); $('bet').textContent = n(bet());
-  const broke = !busy && g.bal < BETS[0]; $('go').textContent = busy ? (scene === 'bonus' ? 'Faster' : 'Stop') : broke ? 'Refill' : 'Spin';
+  const broke = !busy && g.bal < BETS[0]; $('go').textContent = nextSpin ? `Spin: ${B.spins} left` : busy ? (scene === 'bonus' ? 'Faster' : 'Stop') : broke ? 'Refill' : 'Spin';
   $('go').disabled = !$('pick').hidden;
   $('less').disabled = busy || !g.bet; $('more').disabled = busy || g.bet === BETS.length - 1 || BETS[g.bet + 1] > g.bal;
   $('stats').textContent = busy ? $('stats').textContent : `Highest balance ${n(g.best)}. Biggest win ${n(g.big)}.` + (g.refills ? ` Refills ${g.refills}.` : '');
