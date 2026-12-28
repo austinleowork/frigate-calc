@@ -54,7 +54,7 @@
 <header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
 <main>
   <div class="past" id="past" aria-label="Last crash points"></div>
-  <canvas id="sky" role="img" aria-label="A pirate frigate with rockets climbing into the sky"></canvas>
+  <canvas id="sky" role="img" aria-label="A space frigate climbing into the sky"></canvas>
   <p id="msg" role="status"></p>
   <div class="bar">
     <div class="meter balance"><span>Balance</span><strong id="bal"></strong></div>
@@ -95,14 +95,14 @@ function launch() {
   if (g.bal < BETS[0]) { g.bal = START; g.refills++; g.bet = 100; save(); say('Fresh 5,000. Try not to be greedy.'); return draw(); }
   g.bet = Math.min(g.bet, g.bal); g.bal -= g.bet;
   g.round = { bet: g.bet, crash: crashPoint(), t0: Date.now(), auto: g.auto, cashed: 0 };
-  phase = 'fly'; lock = 0; bits = []; boat = null; save(); say(g.auto ? `Auto cash out at ${x2(g.auto)}.` : 'Cash out before it blows.'); engine(true); draw();
+  phase = 'fly'; lock = 0; bits = []; boat = null; rocks = []; puffs = []; pops = []; hit = 0; speed = 0; save(); say(g.auto ? `Auto cash out at ${x2(g.auto)}.` : 'Cash out before it blows.'); engine(true); draw();
 }
 function cashNow(m) {
   const prize = cash(m); lock = performance.now() + 700; boat = { ...ship, t: 0, prize }; sfx.cash(); say(`Out at ${x2(m)}. You win ${n(prize)}.`); draw();
 }
 function blowUp() {
   const r = g.round; phase = 'over'; overAt = performance.now(); lock = overAt + 900; log(r.crash); g.round = null; lastCrash = r.crash; engine(false); sfx.boom(); wreck();
-  say(r.cashed ? `You took ${n(r.prize)} at ${x2(r.cashed)}. It blew up at ${x2(r.crash)}.` : r.crash === 1 ? 'Blew up on the pad. Brutal.' : `Gone at ${x2(r.crash)}. You lose ${n(r.bet)}. The captain is fine, he's a ghost.`);
+  say(r.cashed ? `You took ${n(r.prize)} at ${x2(r.cashed)}. It blew up at ${x2(r.crash)}.` : r.crash === 1 ? 'Blew up on the pad. Brutal.' : `Gone at ${x2(r.crash)}. You lose ${n(r.bet)}.`);
   if (g.bal < BETS[0]) say($('msg').textContent + ' And you\'re broke.'); save(); draw();
 }
 function tick() {
@@ -161,74 +161,91 @@ const TAU = Math.PI * 2, cv = $('sky'), cx = cv.getContext('2d'); let W = 840, H
 const circle = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (f) { c.fillStyle = f; c.fill(); } };
 const text = (t, x, y, size, fill, w = Math.min(9, size * .14)) => { cx.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; if (w) { cx.strokeStyle = 'rgba(8,16,20,.85)'; cx.lineWidth = w; cx.strokeText(t, x, y); } cx.fillStyle = fill; cx.fillText(t, x, y); };
 function resize() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width < 560 ? 560 : 840; H = W * r.height / r.width; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); }
-function ghost(c, t = 0, mouth = 0) {           // the captain: our own ghost, tricorn and all
-  const w = i => Math.sin(t * 3 + i * 1.7) * 2.6;
-  c.beginPath(); c.moveTo(-34, 6); c.bezierCurveTo(-36, -34, 36, -34, 34, 6); c.lineTo(36, 34 + w(0));
-  for (let i = 0; i < 4; i++) { const x = 36 - i * 18; c.quadraticCurveTo(x - 4.5, 50 + w(i), x - 9, 38 + w(i)); c.quadraticCurveTo(x - 13.5, 28 + w(i + 1), x - 18, 36 + w(i + 1)); }
-  c.closePath(); const f = c.createLinearGradient(0, -30, 0, 48); f.addColorStop(0, '#d8fff1'); f.addColorStop(.55, '#8ff0d2'); f.addColorStop(1, 'rgba(70,190,165,.55)'); c.fillStyle = f; c.fill();
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.moveTo(-17, 12); c.quadraticCurveTo(-8, 5, 0, 11); c.quadraticCurveTo(8, 5, 17, 12); c.quadraticCurveTo(12, 34 + w(2), 0, 38 + w(1)); c.quadraticCurveTo(-12, 34 + w(3), -17, 12); c.fill();   // beard
-  c.fillStyle = '#16343a'; c.beginPath(); c.ellipse(0, 18, 7 + mouth * 5, 3 + mouth * 8, 0, 0, TAU); c.fill();
-  for (const s of [-1, 1]) { c.fillStyle = '#16343a'; c.beginPath(); c.ellipse(13 * s, -4, 7.5, 9, 0, 0, TAU); c.fill(); circle(c, 13 * s + 1, -3, 3.4, '#ffb21a'); }
-  c.fillStyle = '#565b78'; c.beginPath(); c.moveTo(-46, -13); c.quadraticCurveTo(-30, -22, -24, -40); c.quadraticCurveTo(0, -54, 24, -40); c.quadraticCurveTo(30, -22, 46, -13); c.quadraticCurveTo(0, -32, -46, -13); c.fill();
-  c.strokeStyle = '#d9a441'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-44, -14); c.quadraticCurveTo(0, -33, 44, -14); c.stroke(); circle(c, 0, -34, 5.5, '#d9a441');
-}
-
-function frigate(burn, t) {                      // our own ship: hull, three masts, two very unsafe rockets
-  const c = cx;
-  if (burn) for (const [y, k] of [[17, 1], [29, .8]]) { const len = (46 + 16 * Math.sin(t * 41 + y) + 9 * Math.sin(t * 67)) * k * burn; for (const [w, l, col] of [[8, 1, '#ff6a2b'], [5.5, .72, '#ffb21a'], [3, .42, '#fff6cf']]) { c.fillStyle = col; c.beginPath(); c.moveTo(-62, y - w); c.quadraticCurveTo(-62 - len * l * .6, y - w, -62 - len * l, y); c.quadraticCurveTo(-62 - len * l * .6, y + w, -62, y + w); c.fill(); } }
-  c.lineCap = 'round'; c.strokeStyle = '#5b3a1e'; c.lineWidth = 4; c.beginPath(); c.moveTo(52, -10); c.lineTo(88, -26); c.stroke();                      // bowsprit
-  c.lineWidth = 3.5; for (const [x, h] of [[-26, 58], [6, 72], [36, 56]]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, -h); c.stroke(); }
-  c.fillStyle = '#eef3ea'; c.beginPath(); c.moveTo(86, -25); c.quadraticCurveTo(62, -30, 40, -52); c.quadraticCurveTo(52, -28, 54, -11); c.fill();
-  for (const [x, y, w, h] of [[-26, -54, 24, 17], [-26, -34, 30, 21], [6, -68, 28, 20], [6, -45, 36, 27], [36, -52, 22, 16], [36, -33, 28, 20]]) { c.fillStyle = '#eef3ea'; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.quadraticCurveTo(x + w / 2 + 11, y + h / 2, x + w / 2, y + h); c.quadraticCurveTo(x, y + h - 5, x - w / 2, y + h); c.quadraticCurveTo(x - w / 2 + 10, y + h / 2, x - w / 2, y); c.fill(); c.strokeStyle = 'rgba(60,90,90,.35)'; c.lineWidth = 1.2; c.stroke(); }
-  c.fillStyle = '#d8303a'; const fl = Math.sin(t * 13) * 3; c.beginPath(); c.moveTo(6, -80); c.quadraticCurveTo(-6, -82 + fl, -20, -76 - fl); c.lineTo(-19, -68 - fl); c.quadraticCurveTo(-6, -72 + fl, 6, -70); c.fill(); c.strokeStyle = '#5b3a1e'; c.lineWidth = 3; c.beginPath(); c.moveTo(6, -70); c.lineTo(6, -81); c.stroke();
-  c.save(); c.translate(-47, -31); c.scale(.36, .36); ghost(c, t); c.restore();
-  c.fillStyle = '#7a4a25'; c.beginPath(); c.moveTo(-64, -19); c.lineTo(-34, -17); c.lineTo(-32, -6); c.lineTo(40, -6); c.quadraticCurveTo(52, -8, 62, -17); c.quadraticCurveTo(56, 12, 34, 20); c.lineTo(-46, 20); c.quadraticCurveTo(-60, 8, -64, -19); c.fill();
-  c.strokeStyle = '#d9a441'; c.lineWidth = 3; c.beginPath(); c.moveTo(-62, -9); c.lineTo(-34, -7); c.lineTo(-31, 2); c.lineTo(42, 2); c.quadraticCurveTo(52, 0, 59, -7); c.stroke();
-  for (let i = 0; i < 5; i++) { c.fillStyle = '#2a190d'; c.fillRect(-26 + i * 14, 6, 7, 7); }
-  for (const y of [17, 29]) { c.fillStyle = '#c8d3d6'; c.beginPath(); c.moveTo(-50, y - 6); c.lineTo(2, y - 6); c.quadraticCurveTo(18, y - 4, 22, y); c.quadraticCurveTo(18, y + 4, 2, y + 6); c.lineTo(-50, y + 6); c.fill(); c.fillStyle = '#d8303a'; c.beginPath(); c.moveTo(2, y - 6); c.quadraticCurveTo(18, y - 4, 22, y); c.quadraticCurveTo(18, y + 4, 2, y + 6); c.fill(); c.fillStyle = '#4b585e'; c.beginPath(); c.moveTo(-50, y - 5); c.lineTo(-62, y - 8); c.lineTo(-62, y + 8); c.lineTo(-50, y + 5); c.fill(); c.fillStyle = '#5b3a1e'; c.fillRect(-36, y - 7, 5, 14); c.fillRect(-10, y - 7, 5, 14); }
+function frigate(burn, t) {                      // our own warship, nose to the right, about 190 long
+  const c = cx, P = (pts, f) => { c.fillStyle = f; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
+  if (burn) for (const [x, y, k] of [[-86, -11, 1], [-92, 7, 1.15], [-70, 23, .7]]) {
+    const len = (58 + 17 * Math.sin(t * 43 + y) + 9 * Math.sin(t * 71 + y)) * k * burn, w0 = 8 * k;
+    for (const [w, l, col] of [[1, 1, 'rgba(60,150,255,.55)'], [.7, .72, '#6fd0ff'], [.38, .42, '#f2fcff']]) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - w0 * w); c.quadraticCurveTo(x - len * l * .55, y - w0 * w, x - len * l, y); c.quadraticCurveTo(x - len * l * .55, y + w0 * w, x, y + w0 * w); c.fill(); }
+  }
+  P([[-58, -18], [-78, -47], [-62, -47], [-26, -19]], '#48647a'); P([[-78, -47], [-62, -47], [-59, -42], [-74, -42]], '#ffb21a');           // tail fin
+  P([[-70, 16], [-56, 14], [12, 16], [4, 28], [-64, 30]], '#39505f'); P([[-64, 24], [6, 23], [4, 28], [-64, 30]], '#2b3e4b');                // belly pod
+  for (const [x, y, k] of [[-72, -11, 1], [-78, 7, 1.15], [-58, 23, .7]]) { P([[x + 12, y - 11 * k], [x - 8, y - 9 * k], [x - 14, y - 9.5 * k], [x - 14, y + 9.5 * k], [x - 8, y + 9 * k], [x + 12, y + 11 * k]], '#2b3e4b'); c.fillStyle = burn ? '#bdeaff' : '#54707f'; c.fillRect(x - 15.5, y - 8 * k, 3, 16 * k); }
+  P([[-72, -20], [-20, -22], [34, -15], [98, 1], [104, 5], [34, 14], [-60, 18], [-78, 8]], '#a9bfcc');                                        // hull
+  P([[-78, 8], [-60, 18], [34, 14], [104, 5], [30, 5], [-74, 5]], '#6f8a9a'); P([[-72, -20], [-20, -22], [34, -15], [70, -6], [-74, -14]], '#d3e1e8');
+  P([[-30, 5], [22, 5], [16, 9.5], [-32, 11]], '#ffb21a'); P([[72, -5.4], [98, 1], [104, 5], [78, 5]], '#48647a');                             // stripe, nose
+  P([[-30, -21], [-24, -37], [2, -37], [16, -28], [22, -17]], '#8aa3b2'); P([[-24, -37], [2, -37], [16, -28], [-26, -31]], '#c4d5de'); P([[2, -33], [8, -33], [17, -26], [4, -26]], '#6fe3ff'); // bridge
+  c.fillStyle = '#6fe3ff'; for (let i = 0; i < 5; i++) c.fillRect(-20 + i * 5, -27, 3, 3); for (let i = 0; i < 6; i++) c.fillRect(-52 + i * 15, -4, 6, 2.6);
+  c.strokeStyle = 'rgba(43,62,75,.5)'; c.lineWidth = 1.2; c.beginPath(); for (const x of [-48, -34, 28, 52]) { c.moveTo(x, -16); c.lineTo(x - 4, 14); } c.stroke();
+  c.strokeStyle = '#48647a'; c.lineCap = 'round'; c.lineWidth = 2; c.beginPath(); c.moveTo(-14, -37); c.lineTo(-18, -54); c.moveTo(-7, -37); c.lineTo(-7, -46); c.stroke(); c.fillStyle = Math.sin(t * 6) > 0 ? '#ff8478' : '#7a3a36'; c.beginPath(); c.arc(-18, -55, 2.6, 0, TAU); c.fill();
+  for (const [x, y] of [[36, -15], [-44, -21]]) { c.fillStyle = '#48647a'; c.beginPath(); c.arc(x, y, 6, Math.PI, 0); c.fill(); c.strokeStyle = '#2b3e4b'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(x + 3, y - 3); c.lineTo(x + 19, y - 6); c.stroke(); }
 }
 const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, k)))), rgb = c => `rgb(${c})`;
-const STARS = Array.from({ length: 110 }, (_, i) => [(i * 137.5) % 840, (i * 263.7) % 900, i % 7 ? 1.1 : 2.1, .4 + (i % 5) * .15]);
+const STARS = Array.from({ length: 130 }, (_, i) => [(i * 137.5) % 900, (i * 263.7) % 900, i % 7 ? 1.1 : 2.1, .3 + (i % 5) * .2]);
+let scroll = 0, speed = 0, rocks = [], rockIn = 1, puffs = [], puffIn = 0, pops = [], hit = 0;
+const MARKS = [2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
 const CLOUDS = Array.from({ length: 13 }, (_, i) => [(i * 211) % 900, .25 + i * .13, 44 + (i * 37) % 46]);
-function backdrop() {              // alt is ln(multiplier): sea, clouds, stars, moon near 10x, planets past 50x and 300x
+function backdrop() {              // alt is ln(multiplier): ground, clouds, stars, moon near 10x, planets past 50x and 300x
   const a = alt, k = a / 2.2, s = cx.createLinearGradient(0, 0, 0, H); s.addColorStop(0, rgb(mix([26, 60, 82], [7, 8, 22], k))); s.addColorStop(1, rgb(mix([222, 148, 92], [20, 22, 52], k))); cx.fillStyle = s; cx.fillRect(0, 0, W, H);
-  for (const [x, y, r, d] of STARS) { cx.globalAlpha = Math.min(1, .15 + a / 1.6) * Math.min(1, d + .2); circle(cx, x, (y + a * 260 * d) % 900, r, '#fff'); } cx.globalAlpha = 1;
+  for (const [x, y, r, d] of STARS) {            // near stars stretch into streaks as you speed up
+    const px = (((x - scroll * d * .8) % 900) + 900) % 900 - 30, py = (y + scroll * d * .55) % 900 - 30, l = speed * d * .045; if (py > H + 40) continue;
+    cx.globalAlpha = Math.min(1, .1 + a * a / 5) * Math.min(1, d + .2); if (l < 3) circle(cx, px, py, r, '#fff'); else { cx.strokeStyle = '#fff'; cx.lineWidth = r * 1.4; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px + l * .82, py - l * .57); cx.stroke(); } } cx.globalAlpha = 1;
   const at = (a0, sp) => H * .32 + (a - a0) * H * sp;
   let y = at(2.3, .55); if (y > -120 && y < H + 120) { circle(cx, W * .2, y, 62, '#efe5bf'); for (const [dx, dy, r] of [[-20, -16, 12], [18, 8, 16], [-10, 24, 8], [26, -26, 6]]) circle(cx, W * .2 + dx, y + dy, r, '#d8caa0'); }
   y = at(4, .5); if (y > -140 && y < H + 140) { circle(cx, W * .46, y, 58, '#d97b4a'); cx.save(); cx.beginPath(); cx.arc(W * .46, y, 58, 0, TAU); cx.clip(); cx.fillStyle = '#f0a86c'; cx.fillRect(0, y - 24, W, 13); cx.fillRect(0, y + 10, W, 18); cx.restore(); cx.strokeStyle = '#f3dca6'; cx.lineWidth = 9; cx.beginPath(); cx.ellipse(W * .46, y, 104, 22, -.25, -.35, Math.PI + .35); cx.stroke(); }
   y = at(5.8, .45); if (y > -140 && y < H + 140) { circle(cx, W * .22, y, 74, '#4a7fd0'); circle(cx, W * .22 - 20, y - 12, 26, '#69c08c'); circle(cx, W * .22 + 28, y + 22, 18, '#69c08c'); }
   for (const [x, c0, r] of CLOUDS) { const cy = H * .15 + (a - c0) * H * 1.15; if (cy < -90 || cy > H + 90) continue; cx.fillStyle = `rgba(255,236,214,${.5 - c0 * .16})`; cx.beginPath(); cx.ellipse(x, cy, r, r * .34, 0, 0, TAU); cx.ellipse(x - r * .35, cy - r * .2, r * .45, r * .33, 0, 0, TAU); cx.ellipse(x + r * .25, cy - r * .26, r * .5, r * .4, 0, 0, TAU); cx.fill(); }
-  const sea = H * .87 + a * H * 1.1; if (sea < H + 20) { cx.fillStyle = '#17424c'; cx.beginPath(); cx.moveTo(0, H); for (let x = 0; x <= W + 12; x += 12) cx.lineTo(x, sea + Math.sin(x / 40 + now / 700) * 4); cx.lineTo(W, H); cx.fill(); cx.strokeStyle = 'rgba(255,214,160,.35)'; cx.lineWidth = 2; for (let j = 1; j < 4; j++) { cx.beginPath(); for (let x = 0; x <= W + 14; x += 14) cx.lineTo(x, sea + j * 16 + Math.sin(x / 30 + j + now / 800) * 3); cx.stroke(); } }
+  const gy = H * .87 + a * H * 1.1;            // rocky ground and a launch pad
+  if (gy < H + 90) {
+    const ridge = (y0, h, f, col) => { cx.fillStyle = col; cx.beginPath(); cx.moveTo(0, H + 4); for (let x = 0; x <= W + 12; x += 12) cx.lineTo(x, y0 - h * (.5 + .32 * Math.sin(x * f) + .18 * Math.sin(x * f * 3.1 + 2))); cx.lineTo(W + 12, H + 4); cx.fill(); };
+    ridge(gy + a * H * .1, 62, .011, '#6e4438'); ridge(gy + 8, 26, .019, '#4a2e2b'); cx.fillStyle = '#2f2325'; cx.fillRect(0, gy + 6, W, H); cx.fillStyle = '#5d6d76'; cx.fillRect(X0 - 80, gy, 260, 9); cx.fillStyle = '#ffb21a'; for (let q = 0; q < 9; q++) cx.fillRect(X0 - 72 + q * 29, gy + 2, 13, 4);
+  }
 }
-const X0 = 95, spanX = () => W - X0 - 160, spanY = () => H * .8 - H * .33;
+const NX = () => W < 600 ? W / 2 : W * .36, NY = () => W < 600 ? 66 : H * .3, X0 = 95;
+// Where the ship sits. It climbs to its cruising spot, then keeps weaving, wider as it goes.
+const cruise = t => { const k = Math.max(0, Math.min(1, (t - 4) / 5)), w = t - 4; return [(W - X0 - 175) * (1 - k * (.05 + .07 * Math.sin(w * .62))), H * .47 * (1 - k * (.12 + .26 * Math.sin(w * .97 + 1)))]; };
 function curve(t) {
-  const tm = Math.max(6, t), mm = Math.max(2, Math.exp(RATE * t)), at = u => [X0 + spanX() * u / tm, H * .8 - spanY() * (Math.exp(RATE * u) - 1) / (mm - 1)], pts = [];
-  for (let i = 0; i <= 60; i++) pts.push(at(t * i / 60)); const e = pts[60], b = at(Math.max(0, t - .12 * tm / 6)); return { pts, x: e[0], y: e[1], a: t < .05 ? 0 : Math.max(-.55, Math.atan2(e[1] - b[1], e[0] - b[0]) * .8) };
+  const tm = Math.max(6, t), mm = Math.max(2, Math.exp(RATE * t)), [sx, sy] = cruise(t), at = u => [X0 + sx * u / tm, H * .82 - sy * (Math.exp(RATE * u) - 1) / (mm - 1)], pts = [];
+  for (let i = 0; i <= 60; i++) pts.push(at(t * i / 60)); const e = pts[60], b = at(Math.max(0, t - .12 * tm / 6)), q = calm ? 0 : Math.max(0, Math.min(1, (t - 4) / 5));
+  return { pts, x: e[0], y: e[1], up: m => H * .82 - sy * (m - 1) / (mm - 1), a: t < .05 ? 0 : Math.max(-.6, Math.atan2(e[1] - b[1], e[0] - b[0]) * .75 + q * .13 * Math.cos((t - 4) * .97 + 1)) };
+}
+function traffic(dt, on) {                     // rocks and wreckage whip past once you're out of the clouds
+  if (on && alt > 1 && (rockIn -= dt) < 0) { rockIn = Math.max(.16, 1.1 - alt * .16) * (.6 + Math.random() * .8); const top = Math.random() < .55; rocks.push({ x: top ? Math.random() * W * 1.1 : W + 40, y: top ? -40 : Math.random() * H * .6, r: 5 + Math.random() * 17, a: Math.random() * 6, v: .75 + Math.random() * .7, c: ['#7f8794', '#9a8b80', '#626c7c'][Math.floor(Math.random() * 3)], n: Array.from({ length: 8 }, () => .72 + Math.random() * .4) }); }
+  rocks = rocks.filter(o => o.x > -60 && o.y < H + 60);
+  for (const o of rocks) { o.x -= speed * o.v * .82 * dt; o.y += speed * o.v * .57 * dt; o.a += dt * 1.4; cx.save(); cx.translate(o.x, o.y); cx.rotate(o.a); cx.fillStyle = o.c; cx.beginPath(); o.n.forEach((k, i) => cx.lineTo(Math.cos(i * TAU / 8) * o.r * k, Math.sin(i * TAU / 8) * o.r * k)); cx.fill(); circle(cx, o.r * .25, -o.r * .2, o.r * .22, 'rgba(0,0,0,.2)'); cx.restore(); }
+}
+function exhaust(dt, p) {
+  if (p && !calm && (puffIn -= dt) < 0) { puffIn = .035; const c = Math.cos(p.a), k = Math.sin(p.a); puffs.push({ x: p.x - c * 120, y: p.y - 10 - k * 120, t: 0, r: 5 + Math.random() * 5, d: (Math.random() - .5) * 40 }); }
+  puffs = puffs.filter(o => (o.t += dt) < .9); for (const o of puffs) { o.x -= speed * .55 * dt; o.y += (speed * .3 + o.d) * dt; circle(cx, o.x, o.y, o.r + o.t * 20, `rgba(190,225,245,${.26 * (1 - o.t / .9)})`); }
 }
 function wreck() {
   bits = [{ ring: 1, x: ship.x, y: ship.y, t: 0, len: .55 }]; const k = calm ? 14 : 70;
-  for (let i = 0; i < k; i++) { const a = Math.random() * TAU, v = 60 + Math.random() * 330; bits.push({ x: ship.x + Math.cos(a) * 20, y: ship.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, w: 5 + Math.random() * 17, h: 3 + Math.random() * 6, r: a, vr: (Math.random() - .5) * 12, t: 0, len: 1 + Math.random() * 1.2, c: ['#7a4a25', '#d9a441', '#eef3ea', '#ff6a2b', '#ffb21a', '#5b3a1e'][i % 6] }); }
+  for (let i = 0; i < k; i++) { const a = Math.random() * TAU, v = 60 + Math.random() * 330; bits.push({ x: ship.x + Math.cos(a) * 20, y: ship.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, w: 5 + Math.random() * 17, h: 3 + Math.random() * 6, r: a, vr: (Math.random() - .5) * 12, t: 0, len: 1 + Math.random() * 1.2, c: ['#a9bfcc', '#48647a', '#d3e1e8', '#ff6a2b', '#ffb21a', '#2b3e4b'][i % 6] }); }
 }
 function paint(dt) {
   const fly = phase === 'fly' && g.round, t = fly ? Math.max(0, (Date.now() - g.round.t0) / 1000) : 0, m = fly ? multAt(t) : 0;
   if (fly) alt = RATE * t; else if (phase === 'idle') alt = 0;
-  backdrop();
+  speed += ((fly ? 130 + 190 * alt : phase === 'over' ? 26 : 0) - speed) * Math.min(1, dt * (fly ? 2.5 : 5)); scroll += speed * dt;
+  backdrop(); traffic(dt, fly);
   if (fly) {
-    const p = curve(t), shake = calm ? 0 : Math.min(3.5, .4 + alt); ship = { x: p.x, y: p.y, a: p.a };
-    const lit = g.round.cashed ? '163,175,176' : '255,178,26'; cx.beginPath(); p.pts.forEach(([x, y]) => cx.lineTo(x, y)); cx.lineTo(p.x, H * .8); cx.lineTo(X0, H * .8); cx.fillStyle = `rgba(${lit},.16)`; cx.fill();
+    const p = curve(t), shake = calm ? 0 : Math.min(3.5, .4 + alt);
+    for (const k of [1, ...MARKS]) { cx.lineWidth = 1.5; const y = p.up(k); if (k > Math.exp(RATE * t) * 1.5 || y > H * .815 - 24 && k > 1 || y < 18) continue; const f = k === 1 ? 1 : Math.min(1, (H * .815 - y - 24) / 20); cx.globalAlpha = f; cx.strokeStyle = 'rgba(255,255,255,.16)'; cx.beginPath(); cx.moveTo(X0 - 26, y); cx.lineTo(W, y); cx.stroke(); text(k.toLocaleString('en-US') + 'x', X0 - 56, y, 22, 'rgba(255,255,255,.75)', 4); cx.globalAlpha = 1; }
+    exhaust(dt, p);
+    if (hit < MARKS.length && t && m >= MARKS[hit]) { pops.push({ x: p.x, y: p.y, t: 0, k: MARKS[hit++] }); } ship = { x: p.x, y: p.y, a: p.a };
+    const lit = g.round.cashed ? '163,175,176' : '255,178,26'; cx.beginPath(); p.pts.forEach(([x, y]) => cx.lineTo(x, y)); cx.lineTo(p.x, H * .82); cx.lineTo(X0, H * .82); cx.fillStyle = `rgba(${lit},.16)`; cx.fill();
     cx.beginPath(); p.pts.forEach(([x, y]) => cx.lineTo(x, y)); cx.strokeStyle = `rgb(${lit})`; cx.lineWidth = 6; cx.lineCap = cx.lineJoin = 'round'; cx.stroke();
-    cx.save(); cx.translate(p.x + Math.sin(now / 19) * shake, p.y - 12 + Math.cos(now / 23) * shake); cx.rotate(p.a); cx.scale(1.05, 1.05); frigate(Math.min(1.8, .9 + alt * .2), now / 1000); cx.restore();
-    text(x2(m), W * .36, H * .3, W < 600 ? 104 : 132, g.round.cashed ? '#a3afb0' : '#fff'); if (g.round.cashed) text(`You're out at ${x2(g.round.cashed)}`, W * .36, H * .3 + 84, 36, '#8ff0d2');
+    cx.save(); cx.translate(p.x + Math.sin(now / 19) * shake, p.y - 12 + Math.cos(now / 23) * shake); cx.rotate(p.a); const kick = pops.length && !calm ? Math.max(0, 1 - pops[pops.length - 1].t * 1.6) : 0; cx.scale(.98 + kick * .1, .98 + kick * .1); frigate(Math.min(1.9, .8 + alt * .16) + kick * .8, now / 1000); cx.restore();
+    pops = pops.filter(o => (o.t += dt) < 1); for (const o of pops) { cx.strokeStyle = `rgba(143,240,210,${.8 * (1 - o.t)})`; cx.lineWidth = 5; circle(cx, p.x, p.y, 60 + o.t * 170); cx.stroke(); }
+    text(x2(m), NX(), NY(), (W < 600 ? 104 : 132) * (m >= 1000 ? .72 : m >= 100 ? .7 : m >= 10 ? .82 : 1), g.round.cashed ? '#a3afb0' : '#fff'); if (g.round.cashed) text(`You're out at ${x2(g.round.cashed)}`, NX(), NY() + (W < 600 ? 66 : 84), W < 600 ? 32 : 36, '#8ff0d2');
     if (rumble) { rumble.f.frequency.value = Math.min(2600, 220 + alt * 330); rumble.o.frequency.value = Math.min(420, 70 * 2 ** (alt * .55)); }
     const k = Math.floor(alt / (Math.log(2) / 2)); if (k > stepAt) sfx.step(k); stepAt = k;
   } else if (phase === 'over') {
-    const q = (performance.now() - overAt) / 1000; cx.save(); cx.globalAlpha = Math.max(0, Math.min(1, q * 2)); cx.translate(ship.x + Math.sin(q * 1.6) * 22, ship.y - Math.min(ship.y - 60, q * 26)); cx.scale(.62, .62); ghost(cx, now / 1000, .5 + .5 * Math.sin(q * 5)); cx.restore();
-    text(x2(lastCrash), W * .36, H * .3, W < 600 ? 104 : 132, '#ff8478'); text('Blown to bits', W * .36, H * .3 + 84, 36, '#fff');
-  } else { stepAt = 0; ship = { x: X0 + 40, y: H * .8, a: 0 }; cx.save(); cx.translate(X0 + 40, H * .8 - 12 + Math.sin(now / 600) * 4); cx.rotate(Math.sin(now / 900) * .03); cx.scale(1.3, 1.3); frigate(0, now / 1000); cx.restore(); text('Ready when you are', W * .5, H * .3, W < 600 ? 54 : 64, '#fff'); }
+    exhaust(dt);
+    text(x2(lastCrash), NX(), NY(), W < 600 ? 104 : 132, '#ff8478'); text('Blown to bits', NX(), NY() + (W < 600 ? 66 : 84), W < 600 ? 32 : 36, '#fff');
+  } else { stepAt = 0; ship = { x: X0 + 40, y: H * .82, a: 0 }; cx.save(); cx.translate(X0 + 50, H * .82 - 16 + Math.sin(now / 700) * 2); cx.scale(1.1, 1.1); frigate(0, now / 1000); cx.restore(); text('Ready when you are', W * .5, H * .3, W < 600 ? 54 : 64, '#fff'); }
   if (boat && (boat.t += dt) < 3.4) {        // you, leaving with the money
     const q = boat.t; cx.save(); cx.globalAlpha = Math.min(1, 3.4 - q); cx.translate(boat.x - q * 34 + Math.sin(q * 3) * 8, boat.y + q * 46); cx.rotate(Math.sin(q * 3) * .12);
     cx.fillStyle = '#d8303a'; cx.beginPath(); cx.arc(0, -34, 32, Math.PI, 0); cx.quadraticCurveTo(16, -42, 10, -34); cx.quadraticCurveTo(0, -42, -10, -34); cx.quadraticCurveTo(-16, -42, -32, -34); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-10, -34); cx.quadraticCurveTo(-8, -60, 0, -66); cx.quadraticCurveTo(8, -60, 10, -34); cx.quadraticCurveTo(0, -42, -10, -34); cx.fill();
-    cx.strokeStyle = '#fff'; cx.lineWidth = 1.5; cx.beginPath(); for (const x of [-30, -10, 10, 30]) { cx.moveTo(x, -35); cx.lineTo(x * .4, 0); } cx.stroke(); cx.fillStyle = '#7a4a25'; cx.fillRect(-16, 4, 32, 17); cx.fillStyle = '#8f5a2e'; cx.beginPath(); cx.ellipse(0, 4, 16, 9, 0, Math.PI, 0); cx.fill(); cx.fillStyle = '#ffb21a'; cx.fillRect(-16, 2, 32, 4); cx.fillRect(-4, 1, 8, 9); cx.restore();
+    cx.strokeStyle = '#fff'; cx.lineWidth = 1.5; cx.beginPath(); for (const x of [-30, -10, 10, 30]) { cx.moveTo(x, -35); cx.lineTo(x * .4, 0); } cx.stroke(); cx.fillStyle = '#48647a'; cx.beginPath(); cx.roundRect(-18, 0, 36, 23, 5); cx.fill(); cx.fillStyle = '#d3e1e8'; cx.fillRect(-18, 5, 36, 5); cx.fillStyle = '#ffb21a'; cx.fillRect(-6, 3, 12, 14); cx.restore();
     text('+' + n(boat.prize), Math.min(W - 90, boat.x - q * 34), boat.y + q * 46 + 46, 38, '#ffb21a');
   }
   bits = bits.filter(b => (b.t += dt) < b.len);
