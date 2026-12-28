@@ -71,7 +71,7 @@
   <p id="msg" class="big" role="status"></p>
   <div id="betting">
     <div class="row" id="bet-row">
-      <button data-add="100">+100</button><button data-add="500">+500</button><button data-add="1000">+1,000</button>
+      <button data-add="100">+100</button><button data-add="500">+500</button><button data-add="1000">+1,000</button><button data-add="5000">+5,000</button><button data-add="25000">+25,000</button>
       <button id="allin">All in</button><button id="clear">Clear</button>
     </div>
     <div class="row"><button class="go" id="deal">Deal</button></div>
@@ -79,16 +79,38 @@
   <div class="row" id="playing">
     <button class="go" id="hit">Hit</button><button class="go" id="stand">Stand</button><button id="double">Double down</button>
   </div>
-  <div class="row" id="over"><button class="go" id="restart">Start over with 5,000</button></div>
+  <div class="row" id="over"><button class="go" id="restart">Refill 5,000</button></div>
 </main>
 <script>
-const START = 5000, GOAL = 10000, KEY = 'frigate-blackjack';
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+const KEY = 'frigate-blackjack';
 const $ = id => document.getElementById(id);
-const fresh = () => ({ chips: START, bet: 0, phase: 'bet', player: [], dealer: [], deck: [], msg: 'Double your 5,000 and you win. Hit zero and you\'re out.' });
+const fresh = () => Bank.link({ bet: 0, phase: 'bet', player: [], dealer: [], deck: [], msg: 'Place your bet. Your balance follows you to every game.' }, 'chips');
 
 // While a hand is live, the bet has already left "chips". Saving everything means a refresh can't undo a hand.
 let g = fresh();
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase) g = s; } catch {}
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase) g = Bank.link(s, 'chips'); } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
 
 const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SUITS = ['\u2660','\u2665','\u2666','\u2663'];
@@ -108,8 +130,7 @@ const n = x => x.toLocaleString('en-US');
 
 function finish(payout, msg) {
   g.chips += payout; g.phase = 'done'; g.msg = msg;
-  if (g.chips >= GOAL) { g.phase = 'won'; g.msg = msg + ' You doubled it. You win!'; }
-  else if (g.chips <= 0) { g.phase = 'lost'; g.msg = msg + ' You\'re out of chips. The house thanks you.'; }
+  if (g.chips < Bank.LOW) { g.phase = 'lost'; g.msg = msg + ' You\'re broke. The house thanks you.'; }
 }
 function deal() {
   g.bet = Math.min(g.bet, g.chips);
@@ -159,7 +180,7 @@ function draw() {
   $('player-label').textContent = 'You' + (g.player.length ? ': ' + total(g.player) : '');
   $('dealer-label').textContent = 'Dealer' + (g.dealer.length ? ': ' + (live ? total(g.dealer.slice(0, 1)) : total(g.dealer)) : '');
   $('betting').hidden = !betting; $('playing').hidden = !live; $('over').hidden = !over;
-  document.querySelectorAll('[data-add]').forEach(b => b.disabled = g.bet + +b.dataset.add > g.chips);
+  document.querySelectorAll('[data-add]').forEach(b => { b.disabled = g.bet + +b.dataset.add > g.chips; b.hidden = +b.dataset.add >= 5000 && +b.dataset.add > g.chips; });
   $('allin').disabled = g.bet === g.chips; $('clear').disabled = $('deal').disabled = !g.bet;
   $('double').disabled = g.player.length !== 2 || g.chips < g.bet;
   document.body.classList.toggle('won', g.phase === 'won');
@@ -168,8 +189,17 @@ function draw() {
 const on = (id, fn) => $(id).addEventListener('click', () => { fn(); draw(); });
 document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { g.bet += +b.dataset.add; draw(); }));
 on('allin', () => g.bet = g.chips); on('clear', () => g.bet = 0);
-on('deal', deal); on('hit', hit); on('stand', stand); on('double', double); on('restart', () => g = fresh());
-draw();
+on('deal', deal); on('hit', hit); on('stand', stand); on('double', double); on('restart', () => { Bank.refill(); g = fresh(); });
+// The bank can change while you're in another game, so check it on the way in.
+function sync() {
+  if (g.phase === 'play' && (draw(), true)) return;
+  if (g.phase === 'won') g.phase = 'done';
+  if (g.phase === 'lost' && g.chips >= Bank.LOW) { g = fresh(); }
+  else if (g.phase !== 'lost' && g.chips < Bank.LOW && true) { g.phase = 'lost'; g.msg = 'You\'re broke. Time for a refill.'; }
+  draw();
+}
+Bank.watch(sync);
+sync();
 
 // Frigate light, so nobody misses one mid-hand.
 let schedule = null;

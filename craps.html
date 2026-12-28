@@ -95,14 +95,36 @@
   </div>
   <div id="board"><div class="felt" id="line"></div><div class="felt" id="props"></div></div>
   <div class="bar" id="playing">
-    <button data-chip="100">100</button><button data-chip="500">500</button><button data-chip="1000">1,000</button><button data-chip="all">All in</button>
+    <button data-chip="100">100</button><button data-chip="500">500</button><button data-chip="1000">1,000</button><button data-chip="5000">5,000</button><button data-chip="25000">25,000</button><button data-chip="all">All in</button>
     <span class="gap"></span>
     <button id="undo">Undo</button><button id="down">Take down</button><button class="go" id="roll">Roll</button>
   </div>
-  <div class="bar" id="over"><button class="go" id="restart">Start over with 5,000</button></div>
+  <div class="bar" id="over"><button class="go" id="restart">Refill 5,000</button></div>
 </main>
 <script>
-const START = 5000, GOAL = 25000, KEY = 'frigate-craps';
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+const KEY = 'frigate-craps';
 const $ = id => document.getElementById(id), n = x => x.toLocaleString('en-US');
 const POINTS = [4, 5, 6, 8, 9, 10];
 
@@ -162,9 +184,9 @@ const CELLS = [
 const CELL = Object.fromEntries(CELLS.map(c => [c.id, c]));
 
 // ---- State. Chips on the table have already left "chips"; the roll is saved before the dice move, so a refresh can't undo it.
-const fresh = () => ({ chips: START, bets: {}, turn: [], point: 0, roll: null, phase: 'bet', past: [], dice: [6, 5], msg: 'Turn 5,000 into 25,000 and you win. New to craps? Put chips on Pass line and roll.' });
+const fresh = () => Bank.link({ bets: {}, turn: [], point: 0, roll: null, phase: 'bet', past: [], dice: [6, 5], msg: 'New to craps? Put chips on Pass line and roll.' }, 'chips');
 let g = fresh(), chip = 100, rolling = false, hits = [];
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase && s.bets) g = s; } catch {}
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase && s.bets) g = Bank.link(s, 'chips'); } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
 const onTable = () => Object.values(g.bets).reduce((t, a) => t + a, 0);
 
@@ -201,8 +223,7 @@ function settleRoll() {
   for (const [k, name] of [['come', 'Come'], ['dc', 'Don\'t come']]) if (before && was[k] && r.bets[k + t]) m += ` Your ${name} bet moves to ${t}.`;
   if (!r.won && !r.lost && !(!before && r.point)) m += ' Nothing decided, roll again.';
   g.msg = m;
-  if (g.chips >= GOAL) { g.phase = 'won'; g.msg += ' That\'s five times your money. You win!'; }
-  else if (g.chips <= 0 && !onTable()) { g.phase = 'lost'; g.msg += ' You\'re out of chips. The house thanks you.'; }
+  if (g.chips < Bank.LOW && !onTable()) { g.phase = 'lost'; g.msg += ' You\'re broke. The house thanks you.'; }
   draw();
 }
 function roll() {
@@ -239,7 +260,8 @@ function draw() {
       if (num === g.point) b.append(el('span', 'puck', 'ON'));
     } else b.append(...mk(c.id, ''));
   }
-  document.querySelectorAll('[data-chip]').forEach(b => { b.setAttribute('aria-pressed', String(chip) === b.dataset.chip); b.disabled = rolling || (b.dataset.chip === 'all' ? !g.chips : +b.dataset.chip > g.chips); });
+  if (chip !== 'all' && chip >= 5000 && chip > g.chips + onTable()) chip = 1000;
+  document.querySelectorAll('[data-chip]').forEach(b => { b.setAttribute('aria-pressed', String(chip) === b.dataset.chip); b.disabled = rolling || (b.dataset.chip === 'all' ? !g.chips : +b.dataset.chip > g.chips); b.hidden = +b.dataset.chip >= 5000 && +b.dataset.chip > g.chips + onTable(); });
   $('undo').disabled = rolling || !g.turn.length;
   $('down').disabled = rolling || !Object.keys(g.bets).some(id => !STUCK(id));
   $('roll').disabled = rolling || !onTable();
@@ -254,7 +276,7 @@ $('down').addEventListener('click', () => {
   g.turn = []; hits = []; g.msg = onTable() ? 'Taken down. Pass and Come bets on a number have to stay.' : 'Everything is back in your stack.'; draw();
 });
 $('roll').addEventListener('click', roll); $('dome').addEventListener('click', roll);
-$('restart').addEventListener('click', () => { g = fresh(); hits = []; chip = 100; draw(); paint(rest(g.dice)); });
+$('restart').addEventListener('click', () => { Bank.refill(); g = fresh(); hits = []; chip = 100; draw(); paint(rest(g.dice)); });
 
 // ---- The dome: two real 3D dice, drawn by hand
 const cv = $('dome'), cx = cv.getContext('2d'), TAU = Math.PI * 2, HALF = .74, TILT = .98;
@@ -324,7 +346,16 @@ function pop(vals, done) {
   };
   requestAnimationFrame(step);
 }
-if (g.roll) settleRoll(); else draw();
+// The bank can change while you're in another game, so check it on the way in.
+function sync() {
+  if (rolling) return;
+  if (g.phase === 'won') g.phase = 'bet';
+  if (g.phase === 'lost' && g.chips >= Bank.LOW) { g = fresh(); }
+  else if (g.phase !== 'lost' && g.chips < Bank.LOW && !onTable()) { g.phase = 'lost'; g.msg = 'You\'re broke. Time for a refill.'; }
+  draw();
+}
+Bank.watch(sync);
+if (g.roll) settleRoll(); else sync();
 paint(rest(g.dice));
 
 // Frigate light, so nobody misses one mid-roll.

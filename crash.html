@@ -75,11 +75,33 @@ const RETURN = .98, CAP = 10000, RATE = Math.log(2) / 6;          // doubles eve
 const crashPoint = () => Math.min(CAP, Math.max(1, Math.floor(100 * RETURN / (1 - Math.random())) / 100));
 const multAt = t => Math.floor(Math.exp(RATE * t) * 100 + 1e-6) / 100, timeOf = m => Math.log(m) / RATE;
 
-const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-crash', START = 5000;
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-crash';
 const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 const x2 = m => (m >= 1000 ? Math.floor(m).toLocaleString('en-US') : m.toFixed(2)) + 'x';
-let g = { bal: START, bet: 100, best: START, top: 0, refills: 0, past: [], auto: 0, sound: false, round: null };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Number.isFinite(s.bal)) g = { ...g, ...s }; } catch {}
+let g = { bet: 100, top: 0, past: [], auto: 0, sound: false, round: null };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') g = { ...g, ...s }; } catch {} Bank.link(g, 'bal');
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
 const say = m => { $('msg').textContent = m; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -92,7 +114,7 @@ function cash(m) {
   return prize;
 }
 function launch() {
-  if (g.bal < BETS[0]) { g.bal = START; g.refills++; g.bet = 100; save(); say('Fresh 5,000. Try not to be greedy.'); return draw(); }
+  if (g.bal < BETS[0]) { Bank.refill(); g.bet = 100; save(); say('Fresh 5,000. Try not to be greedy.'); return draw(); }
   g.bet = Math.min(g.bet, g.bal); g.bal -= g.bet;
   g.round = { bet: g.bet, crash: crashPoint(), t0: Date.now(), auto: g.auto, cashed: 0 };
   phase = 'fly'; lock = 0; bits = []; boat = null; rocks = []; puffs = []; pops = []; hit = 0; speed = 0; save(); say(g.auto ? `Auto cash out at ${x2(g.auto)}.` : 'Cash out before it blows.'); engine(true); draw();
@@ -276,6 +298,8 @@ addEventListener('keydown', e => { if (e.code === 'Space' && !/BUTTON|A|SUMMARY|
 $('odds').innerHTML = '<tr><th>Gets to</th><th>Chance</th><th>Takes</th></tr>' + [1.5, 2, 5, 10, 50, 100, 1000].map(m => `<tr><td>${m.toLocaleString('en-US')}x</td><td>${m < 50 ? Math.round(98 / m) + '%' : '1 in ' + Math.round(m / .98).toLocaleString('en-US')}</td><td>${Math.round(timeOf(m))} seconds</td></tr>`).join('');
 new ResizeObserver(resize).observe(cv); resize();
 if (!$('msg').textContent) say('Fake chips. Real explosions.'); draw(); requestAnimationFrame(frame);
+
+Bank.watch(draw);
 
 // Frigate light, so nobody misses one mid-flight.
 let schedule = null;

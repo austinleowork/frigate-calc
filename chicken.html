@@ -79,11 +79,33 @@ const RETURN = .98, LEVELS = { Easy: { p: .04, lanes: 24 }, Medium: { p: .12, la
 const pays = (lv, k) => Math.floor(RETURN / (1 - LEVELS[lv].p) ** k * 100 + 1e-6) / 100;
 const deadLane = lv => { let k = 1; while (k <= LEVELS[lv].lanes && Math.random() >= LEVELS[lv].p) k++; return k; };
 
-const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-chicken', START = 5000;
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-chicken';
 const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 const x2 = m => (m >= 100 ? Math.floor(m).toLocaleString('en-US') : m.toFixed(2)) + 'x';
-let g = { bal: START, bet: 100, best: START, top: 0, refills: 0, level: 'Medium', sound: false, run: null };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Number.isFinite(s.bal)) g = { ...g, ...s }; } catch {} if (!LEVELS[g.level]) g.level = 'Medium';
+let g = { bet: 100, top: 0, level: 'Medium', sound: false, run: null };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') g = { ...g, ...s }; } catch {} Bank.link(g, 'bal'); if (!LEVELS[g.level]) g.level = 'Medium';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} }, say = m => { $('msg').textContent = m; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lock = 0;
@@ -92,7 +114,7 @@ let lock = 0;
 function step() {
   if (performance.now() < lock || bird.hop) return;
   if (!g.run) {
-    if (g.bal < BETS[0]) { g.bal = START; g.refills++; g.bet = 100; save(); say('Fresh 5,000 and a fresh chicken.'); return draw(); }
+    if (g.bal < BETS[0]) { Bank.refill(); g.bet = 100; save(); say('Fresh 5,000 and a fresh chicken.'); return draw(); }
     g.bet = Math.min(g.bet, g.bal); g.bal -= g.bet; g.run = { bet: g.bet, level: g.level, lane: 0, dead: deadLane(g.level) }; reset();
   }
   const r = g.run, next = r.lane + 1;
@@ -226,6 +248,8 @@ $('odds').innerHTML = '<tr><th>Level</th><th>Lanes</th><th>Risk each</th><th>Lan
 new ResizeObserver(resize).observe(cv); resize(); reset();
 if (g.run && g.run.home) cash(); else say(g.run ? `Your chicken waited in lane ${g.run.lane} for you.` : 'Why did the chicken cross the road? Gambling.');
 cam = Math.max(0, bird.x - W * .3); draw(); requestAnimationFrame(frame);
+
+Bank.watch(draw);
 
 // Frigate light, so nobody misses one mid-road.
 let schedule = null;

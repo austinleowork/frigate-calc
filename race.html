@@ -106,17 +106,39 @@ function drive(w, dt) {                                             // returns t
 }
 const steer = (w, dir) => { w.lane = Math.max(0, Math.min(LANES - 1, w.lane + dir)); };
 
-const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-race', START = 5000;
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-race';
 const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 const x2 = m => (m >= 100 ? Math.floor(m).toLocaleString('en-US') : m.toFixed(2)) + 'x', mph = v => Math.round(v / 6 + 10);
-let g = { bal: START, bet: 100, best: START, top: {}, refills: 0, level: 'Medium', sound: false, racing: 0 };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Number.isFinite(s.bal)) g = { ...g, ...s }; } catch {} if (!LEVELS[g.level]) g.level = 'Medium';
+let g = { bet: 100, top: {}, level: 'Medium', sound: false, racing: 0 };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') g = { ...g, ...s }; } catch {} Bank.link(g, 'bal'); if (!LEVELS[g.level]) g.level = 'Medium';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} }, say = m => { $('msg').textContent = m; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
 let phase = 'idle', lock = 0, w = newWorld(g.level), paused = false, wreck = null, away = 0;    // phase: idle, race, crash, safe
 
 function start() {
-  if (g.bal < BETS[0]) { g.bal = START; g.refills++; g.bet = 100; save(); say('Fresh 5,000. Insurance paid out.'); return draw(); }
+  if (g.bal < BETS[0]) { Bank.refill(); g.bet = 100; save(); say('Fresh 5,000. Insurance paid out.'); return draw(); }
   g.bet = Math.min(g.bet, g.bal); g.bal -= g.bet; g.racing = g.bet; save();
   w = newWorld(g.level); phase = 'race'; paused = false; wreck = null; away = 0; bits = []; pops = []; lock = 0; say(touch ? 'Tap left or right of your car to change lanes.' : 'Arrows to change lanes. Space to cash out.'); engineOn(true); $('go').blur(); draw();
 }
@@ -257,6 +279,8 @@ const pause = () => { if (phase === 'race' && !paused) { paused = true; engineOn
 addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', pause);
 $('odds').innerHTML = '<tr><th>Level</th><th>Start</th><th>Even at</th><th>30 seconds</th><th>60 seconds</th></tr>' + Object.keys(LEVELS).map(l => `<tr><td>${l}</td><td>${mph(LEVELS[l].v)} mph</td><td>${LEVELS[l].T} seconds</td><td>${x2(multAt(l, 30))}</td><td>${x2(multAt(l, 60))}</td></tr>`).join('');
 new ResizeObserver(resize).observe(cv); resize(); if (!$('msg').textContent) say('No luck here. Just you and your reflexes.'); draw(); requestAnimationFrame(frame);
+
+Bank.watch(draw);
 
 // Frigate light, so nobody misses one mid-race.
 let schedule = null;

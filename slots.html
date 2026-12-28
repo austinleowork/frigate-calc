@@ -187,13 +187,35 @@ function wholeSpin() {
 }
 
 // ---- State. The result is banked in "bal" the moment you spin; the screen just catches up.
-const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-slot', START = 5000;
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-slot';
 const BETS = [50, 100, 250, 500, 1000, 2500, 5000];
-let g = { bal: START, best: START, big: 0, bet: 0, refills: 0, piles: [4, 5, 3], sound: false };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Number.isFinite(s.bal)) g = { ...g, ...s }; } catch {}
+let g = { big: 0, bet: 0, piles: [4, 5, 3], sound: false };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') g = { ...g, ...s }; } catch {} Bank.link(g, 'bal');
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
 if (g.bal < BETS[0]) refill();
-function refill() { g.bal = START; g.refills++; save(); }
+function refill() { Bank.refill(); save(); }
 let shown = g.bal, won = 0, busy = false, hurry = false, slam = false;
 const bet = () => BETS[g.bet];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -449,7 +471,9 @@ $('go').onclick = play; cv.onclick = () => { if (busy) play(); };
 $('less').onclick = () => { g.bet--; save(); dirty = true; meters(); }; $('more').onclick = () => { g.bet++; save(); dirty = true; meters(); };
 $('sound').onclick = () => { g.sound = !g.sound; save(); if (g.sound) { audio(); sfx.win(false); } else if (ac) { setDrone(false); ac.suspend(); } meters(); };
 addEventListener('keydown', e => { if (e.code === 'Space' && !/BUTTON|A|SUMMARY/.test(document.activeElement.tagName)) { e.preventDefault(); if (!e.repeat) play(); } });
-while (bet() > g.bal) g.bet--;
+const fit = () => { while (g.bet && bet() > g.bal) g.bet--; };
+Bank.watch(() => { if (busy) return; shown = g.bal; fit(); dirty = true; meters(); });
+fit();
 R.strips = [['ship', 'ghost', 'K'], ['wheel', 'red', 'A'], ['wild', 'moon', 'anchor'], ['Q', 'green', 'lantern'], ['J', 'blue', 'ship']]; R.values = {};
 makeSprites(); piles(); say('Fake chips, real ghost. Run it up.'); meters(); requestAnimationFrame(frame);
 if (document.fonts) document.fonts.load('800 40px "Barlow Condensed"').then(() => { makeSprites(); dirty = true; }).catch(() => {});
