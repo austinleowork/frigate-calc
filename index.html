@@ -52,6 +52,7 @@
   section.on h2, section.on .state, section.on .after { color: var(--ink); }
   footer { color: var(--dim); font-size: .9rem; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
   footer a { color: var(--text); }
+  footer a.egg { color: inherit; text-decoration: none; }
   #warn { color: var(--lamp); font-weight: 600; }
   #warn:empty { display: none; }
   @media (max-width: 640px) {
@@ -71,6 +72,7 @@
   <span id="warn" role="status"></span>
   <span id="updated"></span>
   <span>Schedule from <a href="https://metaforge.app/arc-raiders">MetaForge</a></span>
+  <span>Disclaimer: this site is <a class="egg" href="drag.html">more</a> than just a frigate calc.</span>
 </footer>
 <script>
 const HOUR = 3600e3;
