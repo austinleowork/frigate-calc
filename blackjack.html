@@ -193,6 +193,7 @@ on('deal', deal); on('hit', hit); on('stand', stand); on('double', double); on('
 // The bank can change while you're in another game, so check it on the way in.
 function sync() {
   if (g.phase === 'play' && (draw(), true)) return;
+  if (/and you win\.|You win!$/.test(g.msg)) g.msg = fresh().msg;      // left over from when the games had a finish line
   if (g.phase === 'won') g.phase = 'done';
   if (g.phase === 'lost' && g.chips >= Bank.LOW) { g = fresh(); }
   else if (g.phase !== 'lost' && g.chips < Bank.LOW && true) { g.phase = 'lost'; g.msg = 'You\'re broke. Time for a refill.'; }
