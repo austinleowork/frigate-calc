@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>lockpick (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --line: #3a3f4a; --text: #eceaf0; --dim: #aaa6b8; --lamp: #ffb21a; --ink: #1d1503; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; background: #15131d; color: var(--text); font: 400 1rem/1.35 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid #39444a; } a { color: var(--text); } #frigate b { color: var(--lamp); }
+  main { width: 100%; max-width: 76rem; margin: 0 auto; padding: .6rem .9rem 1.2rem; display: grid; gap: .6rem; }
+  #strip { display: block; margin: 0 auto; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+  #msg { text-align: center; font: 700 1.35rem/1.15 var(--head); min-height: 1.6rem; }
+  #panel { display: grid; grid-template-columns: 1.05fr 1.5fr 1fr; gap: 1.6rem; align-items: start; } h2 { font: 700 1.05rem/1 var(--head); color: var(--dim); margin-bottom: .45rem; letter-spacing: .02em; }
+  button { font: 700 1.15rem/1 var(--head); min-height: 2.7rem; padding: 0 .9rem; border-radius: .4rem; border: 1px solid #5d586e; background: #211e2c; color: var(--text); cursor: pointer; } button:hover:not(:disabled) { border-color: var(--lamp); } button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } button:disabled { opacity: .42; cursor: default; }
+  .go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-height: 3.4rem; font-size: 1.5rem; width: 100%; } .go:hover:not(:disabled) { background: #ffc44d; }
+  .ride { display: grid; grid-template-columns: 2.4rem 1fr 2.4rem; gap: .4rem; align-items: center; } .ride button { padding: 0; min-height: 4.6rem; } #carpic { width: 100%; height: 5.4rem; object-fit: contain; display: block; } #carname { font: 800 1.5rem/1 var(--head); text-align: center; margin-top: .3rem; } #carline { text-align: center; color: var(--dim); font-size: .95rem; min-height: 1.35em; }
+  #paints { display: flex; gap: .3rem; justify-content: center; margin-top: .45rem; } #paints button { width: 1.75rem; min-height: 1.75rem; padding: 0; border-radius: 50%; border: 2px solid #15131d; background: var(--c); } #paints [aria-pressed=true] { box-shadow: 0 0 0 2.5px #fff; } #buy { width: 100%; margin-top: .5rem; }
+  #rivals { display: grid; gap: .3rem; } .rv { display: grid; grid-template-columns: 4.6rem 1fr auto; align-items: center; gap: .7rem; text-align: left; min-height: 2.75rem; padding: .1rem .8rem .1rem .3rem; } .rv img { width: 4.6rem; height: 2.3rem; object-fit: contain; } .rv span { font: 400 .92rem/1.2 Barlow, system-ui, sans-serif; color: var(--dim); } .rv b { display: block; font: 700 1.2rem/1 var(--head); color: var(--text); } .rv i { font: 800 1.45rem/1 var(--head); color: #ffd77a; } .rv[aria-pressed=true] { background: #3a2f16; border-color: var(--lamp); } .rv.ghost i { font-size: 1.1rem; color: #9fd8ff; }
+  .num span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; } .num strong { font: 800 2rem/1 var(--head); font-variant-numeric: tabular-nums; } .bet { display: grid; grid-template-columns: 2.7rem 1fr 2.7rem 3.4rem; gap: .35rem; align-items: center; margin: .6rem 0; } .bet button { padding: 0; } .bet strong { font: 800 1.7rem/1 var(--head); text-align: center; }
+  #pays { color: var(--dim); min-height: 1.35em; margin-bottom: .5rem; } #refill { width: 100%; margin-top: .4rem; }
+  #drive { display: grid; grid-template-columns: 2fr 1fr; gap: .7rem; max-width: 46rem; width: 100%; margin: 0 auto; } #drive button { min-height: 5.2rem; font-size: 1.9rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } #drive small { display: block; font: 600 .95rem/1.2 Barlow, system-ui, sans-serif; opacity: .8; margin-top: .25rem; } #nos { background: #1d5fae; border-color: #4f9be8; color: #fff; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; color: var(--dim); } details { color: var(--dim); } summary { cursor: pointer; font-weight: 600; color: var(--text); } details p { max-width: 68ch; margin-top: .4rem; }
+  @media (hover: none) { #drive small { display: none; } }
+  @media (max-width: 860px) { main { padding: .4rem .6rem 1.2rem; } #panel { grid-template-columns: 1fr; gap: 1rem; } #betbox { order: -1; } #drive { position: sticky; bottom: .5rem; } #drive button { min-height: 7.5rem; } #msg { min-height: 2.6rem; display: grid; place-items: center; font-size: 1.2rem; } }
+  #panel { grid-template-columns: 1.25fr 1fr; max-width: 58rem; margin: 0 auto; width: 100%; } #strip { cursor: crosshair; } #job { color: var(--dim); } #job b { color: var(--text); } #job ul { padding: 0; } #job li { margin: 0 0 .35rem 1.1rem; } #main { white-space: nowrap; }
+  #drive { grid-template-columns: 1fr 2.6fr 1fr; max-width: 44rem; } #drive button { min-height: 4.8rem; } #choose { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; max-width: 44rem; width: 100%; margin: 0 auto; } #choose button { min-height: 4.8rem; font-size: 1.6rem; width: 100%; } #choose small { display: block; font: 600 .95rem/1.2 Barlow, system-ui, sans-serif; opacity: .85; margin-top: .25rem; }
+  @media (max-width: 860px) { #panel { grid-template-columns: 1fr; } #drive, #choose { position: static; } #drive #main { font-size: 1.6rem; padding: 0; } #drive button, #choose button { min-height: 6rem; } #choose button { font-size: 1.35rem; padding: 0 .4rem; } #job { order: 2; } }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <canvas id="strip" role="img" aria-label="A dark room with a raccoon asleep in an armchair and a big lock to pick"></canvas>
+  <p id="msg" role="status"></p>
+  <div id="drive" hidden><button id="lt" aria-label="Move the pick left">‹<small>A</small></button><button class="go" id="main"></button><button id="rt" aria-label="Move the pick right">›<small>D</small></button></div>
+  <div id="choose" hidden><button class="go" id="take"></button><button id="more2"></button></div>
+  <div id="panel">
+    <div id="job"><h2>The job</h2><ul><li><b>Aim the pick,</b> then <b>hold to turn</b> the lock.</li><li><b>The further it turns, the closer you are.</b> Let go fast if it jams.</li><li>Three picks. The third snap wakes The Boss, and he keeps your bet.</li><li>Every lock you open finds you a spare pick, up to three.</li></ul></div>
+    <div id="betbox"><div class="num"><span>Balance</span><strong id="bal"></strong></div><div class="bet"><button id="less" aria-label="Lower bet">−</button><strong id="bet"></strong><button id="more" aria-label="Raise bet">+</button><button id="max">Max</button></div><p id="pays"></p><button class="go" id="go">Break in</button><button id="refill">Refill 5,000</button></div>
+  </div>
+  <div class="foot"><span id="rec"></span><button id="sound"></button></div>
+  <details><summary>How to pick a lock</summary>
+    <p><b>Controls:</b> with a mouse, point to aim and hold the button to turn. On a phone, drag across the lock to aim and hold the big button. On a keyboard, A and D aim, and Space or W turns.</p>
+    <p><b>Reading it:</b> every lock hides one spot somewhere along the top. If the pick is on it, the lock turns all the way and opens. If it's close, the lock turns part of the way and jams. If it barely moves, you're nowhere near. Every try leaves a colored mark: red is cold, green is almost there.</p>
+    <p><b>Picks:</b> each wrong try costs about a third of a pick, and holding on a jam wears it out fast. A snapped pick makes noise.</p>
+    <p><b>Money:</b> each lock pays more, but the spot gets smaller and harder to feel. After any lock you can take what it pays and leave. Bets top out at 250,000. You can close the page and come back to the same lock.</p></details>
+</main>
+<script>
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+// ---- The locks. Angles are degrees across the top of the lock, 0 to 180. Each lock hides one spot; the closer the pick is to it, the further the lock turns.
+// wide: how big the winning spot is. feel: how far away you start to notice it. pays: what walking out after this lock returns.
+const LOCKS = [
+  { name: 'Snack cupboard', loot: 'half a granola bar', wide: 20, feel: 20, pays: .6, c: '#8a5a34' }, { name: 'Sock drawer', loot: 'eleven left socks', wide: 17, feel: 18, pays: 1, c: '#6b4a7a' }, { name: 'Filing cabinet', loot: 'Gus\'s pay slips', wide: 14, feel: 15, pays: 1.25, c: '#55707a' }, { name: 'Jewelry box', loot: 'mostly bottle caps', wide: 11, feel: 12, pays: 1.6, c: '#9a3f5c' },
+  { name: 'Rocket shed', loot: 'the spare rocket', wide: 9, feel: 10, pays: 2, c: '#3d6f9e' }, { name: 'The good safe', loot: 'actual money', wide: 7, feel: 8, pays: 3.4, c: '#4a7a4f' }, { name: 'The secret safe', loot: 'the other actual money', wide: 5.5, feel: 7, pays: 7.5, c: '#4b4f5e' }, { name: 'The Bin', loot: 'EVERYTHING', wide: 4.5, feel: 6, pays: 22, c: '#c9921c' }];
+const PICKS = 3, JAM = .34, WEAR = .9, TURN = 2.6;      // a wrong try costs a third of a pick, then it wears out in under a second. A full turn takes about .4s
+const reach = (lock, spot, at) => { const off = Math.max(0, Math.abs(at - spot) - lock.wide / 2); return off === 0 ? 1 : off >= lock.feel ? .04 : .04 + .9 * (1 - off / lock.feel); };
+const KEY = 'frigate-lockpick', $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2, pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : n(a), BETS = [100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000];
+let g = Bank.link({ bet: 2, round: null, runs: 0, deep: 0, sound: false }, 'bal');
+const pull = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && 'round' in s) Object.assign(g, s); } catch {} }, save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} }, say = t => $('msg').textContent = t;
+pull();
+const stake = () => { let i = clamp(g.bet, 0, BETS.length - 1); while (i && BETS[i] > g.bal) i--; return Math.min(BETS[i], g.bal); }, worth = k => k ? Math.floor(g.round.bet * LOCKS[k - 1].pays) : 0;
+let ac;
+const tone = (f, t, d, v = .1, type = 'triangle', to = f) => { if (!g.sound || !ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(a).connect(ac.destination); o.start(s); o.stop(s + d); };
+const audio = () => { if (g.sound) { try { ac = ac || new AudioContext(); ac.resume(); } catch {} } };
+
+
+const sfx = { chip: () => { tone(2400, 0, .05, .07); tone(3100, .05, .06, .06); }, tick: () => tone(1700, 0, .02, .04, 'square', 900), jam: () => { tone(190, 0, .08, .16, 'square', 120); }, snap: () => { tone(2600, 0, .05, .2, 'square', 500); tone(140, .03, .18, .2, 'sawtooth', 60); }, open: () => { tone(220, 0, .07, .2, 'square', 120); tone(140, .09, .16, .22, 'sine', 70); [660, 880, 1175].forEach((f, i) => tone(f, .2 + i * .08, .2)); }, cash: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .08, .3)), wake: () => { tone(300, 0, .5, .22, 'sawtooth', 620); tone(620, .45, .5, .22, 'sawtooth', 250); }, snore: () => { tone(70, 0, 1, .06, 'sawtooth', 95); tone(420, 1.2, .7, .02, 'sine', 300); } };
+
+// ---- The Boss, asleep. Mostly.
+const TALK = {
+  deep: ['Zzz... no refunds... zzz', 'Zzz... Gus... clean the truck...', 'Zzz... my bin... mine...', 'Zzz... five more minutes...', 'Zzz... spin the wheel...'],
+  stir: ['Zzz... huh? ...zzz', 'Mmf. Raccoon burglars. Zzz...', 'Zzz... who moved my socks...'],
+  light: ['...did I hear something?', 'If that\'s Dizzy, you\'re fired.', 'One. More. Noise.'],
+  awake: ['HEY! THOSE ARE MY SOCKS!', 'GUS! WE\'VE BEEN ROBBED!', 'I KNEW that was you!'], gone: ['Zzz... why is it drafty...', 'Zzz... lovely quiet night...'] };
+let bubble = null, boss = 'deep'; const talk = (k, s = 3.4) => { bubble = { t: pick(TALK[k]), a: 0, s }; };
+const moodOf = () => !g.round ? 'deep' : g.round.picks >= 3 ? 'deep' : g.round.picks === 2 ? 'stir' : 'light';
+
+// ---- A job. Everything that matters is saved the moment it happens, so a refresh changes nothing.
+let turning = false, turn = 0, limit = 0, jammed = false, paid = false, busy = 0, ajar = 0, shake = 0, bits = [], pops = [], clock = 0, keys = 0, sinceKey = 0, over = null;
+const lock = () => LOCKS[g.round.lvl], pop = (t, c = '#fff', z = 50) => pops.push({ t, c, z, a: 0 }), hide = () => 6 + Math.random() * 168;
+function start() {
+  if (busy || turning) return; audio(); pull(); if (g.round) return ui(); const b = stake(); if (b < 1) return;
+  over = null; ajar = 0; turn = 0; pops = []; g.bal -= b; g.runs++; g.round = { id: Math.random().toString(36).slice(2), bet: b, lvl: 0, spot: hide(), at: 90, hp: 1, picks: PICKS, marks: [], opened: false }; save(); boss = 'deep'; talk('deep'); sfx.chip(); say('Aim the pick, then hold to turn. The further it turns, the closer you are.'); if (innerWidth <= 860) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); ui();
+}
+function aim(at) { if (!g.round || g.round.opened || turning || busy) return; const was = g.round.at; g.round.at = clamp(at, 0, 180); if (Math.floor(was / 6) !== Math.floor(g.round.at / 6)) sfx.tick(); }
+function press() { if (!g.round || g.round.opened || busy || turning) return; audio(); turning = true; jammed = paid = false; limit = reach(lock(), g.round.spot, g.round.at); btn(); }
+function cost(x) { const r = g.round; r.hp -= x; if (r.hp <= 0) snap(); }
+function charge() { if (paid) return; paid = true; const r = g.round; r.marks = [...r.marks, [Math.round(r.at * 10) / 10, Math.round(limit * 100) / 100]].slice(-24); cost(JAM); save(); }
+function release() { if (!turning) return; if (turn > .015) charge(); turning = false; if (g.round) save(); btn(); }
+function snap() {
+  const r = g.round; turning = false; r.picks--; r.hp = 1; sfx.snap(); shake = .5; for (let i = 0; i < 16; i++) bits.push({ x: L().x, y: L().y, vx: (Math.random() - .5) * 420, vy: -120 - Math.random() * 260, t: .9, c: pick(['#cfd5da', '#8d979c', '#fff']) });
+  if (r.picks <= 0) { const b = r.bet, k = r.lvl; g.deep = Math.max(g.deep, k); g.round = null; save(); over = { k, r }; boss = 'awake'; talk('awake', 4); pops = []; pop('BUSTED!', '#ff5b5b', 84); setTimeout(() => sfx.wake(), 250); say(`That was your last pick, and The Boss is up. You lose ${n(b)}. The spot was ${Math.abs(r.at - r.spot) < lock2(k).wide / 2 + 4 ? 'right there' : r.at < r.spot ? 'further right' : 'further left'}.`); busy = 1.8; }
+  else { save(); boss = moodOf(); talk(boss); pop('SNAP!', '#ff9d92', 68); say(r.picks === 1 ? 'Last pick. One more snap wakes him up.' : 'A pick snapped, and he heard that. Two left.'); busy = .55; }
+  btn(); ui();
+}
+const lock2 = k => LOCKS[k];
+function opened() {
+  const r = g.round; turning = false; turn = 1; r.lvl++; r.opened = true; const extra = r.picks < PICKS; if (extra) r.picks++; r.hp = 1; g.deep = Math.max(g.deep, r.lvl); sfx.open(); shake = .2; boss = moodOf(); const last = LOCKS[r.lvl - 1]; pop('CLICK!', '#7dffb0', 78);
+  for (let i = 0; i < 40; i++) bits.push({ x: L().x, y: L().y, vx: (Math.random() - .5) * 520, vy: -160 - Math.random() * 320, t: 1.3, c: pick(['#ffd23e', '#ffb21a', '#fff1b0']) });
+  if (r.lvl >= LOCKS.length) { save(); return cash(); } save(); say(`Inside: ${last.loot}. ${extra ? 'You found a spare pick too. ' : ''}Take ${n(worth(r.lvl))}, or try the ${LOCKS[r.lvl].name.replace(/^The /, '')}?`); busy = .5; ui();
+}
+function further() { if (busy) return; pull(); const r = g.round; if (!r || !r.opened) return ui(); audio(); r.opened = false; r.spot = hide(); r.marks = []; r.at = 90; save(); turn = 0; ajar = 0; sfx.chip(); if (Math.random() < .6) talk(boss = moodOf()); say(r.lvl === 7 ? 'The Bin. Nobody has ever opened it. Quietly.' : `${LOCKS[r.lvl].name}. ${r.lvl > 3 ? 'Tiny spot. Easy does it.' : 'Smaller spot this time.'}`); ui(); }
+function cash() {
+  const id = g.round && g.round.id; pull(); const r = g.round; if (!r || r.id !== id || !r.opened) return ui(); audio(); const win = worth(r.lvl), net = win - r.bet, all = r.lvl >= LOCKS.length; g.round = null; g.bal += win; save(); over = { k: r.lvl, r, win }; boss = 'deep'; talk('gone'); sfx.cash(); pops = []; pop(all ? 'JACKPOT!' : net > 0 ? '+' + n(net) : net ? '\u2212' + n(-net) : 'EVEN', net >= 0 ? '#ffd77a' : '#ff9d92', all ? 70 : 74);
+  say(all ? `You emptied The Boss's bin. You win ${n(net)}, and he's still asleep.` : net > 0 ? `Out the window with ${n(win)}. You win ${n(net)}.` : net ? `You got away with ${n(win)}. That's ${n(-net)} less than you came with.` : 'You broke even. A lot of effort for socks.'); busy = .6; ui();
+}
+function tick(dt) {
+  clock += dt; busy = Math.max(0, busy - dt); shake = Math.max(0, shake - dt); for (const p of pops) p.a += dt; pops = pops.filter(p => p.a < 1.5); if (bubble && (bubble.a += dt) > bubble.s) bubble = null; for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 760 * dt; } bits = bits.filter(b => b.t > 0);
+  if (keys && g.round && !turning) { sinceKey += dt; aim(g.round.at + keys * dt * (sinceKey < .25 ? 14 : Math.min(95, 14 + (sinceKey - .25) * 170))); } else sinceKey = 0;
+  if (turning) { if (turn < limit) { turn = Math.min(limit, turn + TURN * dt); if (turn >= .999) return opened(); } if (turn >= limit && limit < 1) { if (!jammed) { jammed = true; sfx.jam(); charge(); } if (turning) cost(WEAR * dt); } }
+  else if (!(g.round && g.round.opened) && !(over && over.win !== undefined)) turn = Math.max(0, turn - dt * 5);
+  const o = g.round && g.round.opened || over && over.win !== undefined ? 1 : 0; ajar += (o - ajar) * Math.min(1, dt * 5);
+  if (g.sound && ac && boss !== 'awake' && Math.floor(clock / 5) !== Math.floor((clock - dt) / 5)) sfx.snore();
+}
+
+// ---- Drawing
+const cv = $('strip'), cx = cv.getContext('2d'); let W = 1000, H = 430, S = 1, small = false;
+const text = (t, x, y, size, fill, edge = '#0b0912', w = size * .17, al = 'center') => { cx.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; cx.textAlign = al; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; if (w) { cx.strokeStyle = edge; cx.lineWidth = w; cx.strokeText(t, x, y); } cx.fillStyle = fill; cx.fillText(t, x, y); }, box = (x, y, w, h, q, f) => { cx.beginPath(); cx.roundRect(x, y, w, h, q); cx.fillStyle = f; cx.fill(); }, dot = (x, y, r, f) => { cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fillStyle = f; cx.fill(); }, oval = (x, y, a, b, f, q = 0) => { cx.beginPath(); cx.ellipse(x, y, a, b, q, 0, TAU); cx.fillStyle = f; cx.fill(); }, path = (d, f, s, w = 4) => { const p = new Path2D(d); if (f) { cx.fillStyle = f; cx.fill(p); } if (s) { cx.strokeStyle = s; cx.lineWidth = w; cx.lineCap = 'round'; cx.stroke(p); } };
+function size() { small = innerWidth <= 860; const room = document.querySelector('main').clientWidth - (small ? 19 : 29); W = small ? 620 : 1000; H = small ? 640 : 430; const w = small ? room : Math.min(room, Math.max(620, (innerHeight - cv.getBoundingClientRect().top - scrollY - 270) * W / H)); cv.style.width = w + 'px'; cv.style.height = w * H / W + 'px'; S = Math.min(2.5, devicePixelRatio || 1) * w / W; cv.width = W * S; cv.height = H * S; }
+const L = () => small ? { x: 310, y: 476, r: 124 } : { x: 496, y: 262, r: 126 };
+function room() {
+  const fl = small ? 330 : 330; cx.fillStyle = '#191527'; cx.fillRect(0, 0, W, H); cx.fillStyle = '#1f1a31'; for (let x = 0; x < W; x += 44) cx.fillRect(x, 0, 20, H); cx.fillStyle = '#120f1c'; cx.fillRect(0, fl, W, H); cx.fillStyle = '#2a2340'; cx.fillRect(0, fl - 7, W, 7);
+  const wx = small ? 214 : 262, wy = 30; box(wx - 7, wy - 7, 104, 124, 6, '#3a3154'); box(wx, wy, 90, 110, 3, '#22365e'); dot(wx + 58, wy + 34, 17, '#fff1cf'); dot(wx + 66, wy + 29, 15, '#22365e'); for (let i = 0; i < 9; i++) dot(wx + 8 + (i * 37) % 76, wy + 10 + (i * 53) % 90, 1.3, '#fff'); cx.fillStyle = '#3a3154'; cx.fillRect(wx + 43, wy, 4, 110); cx.fillRect(wx, wy + 53, 90, 4);
+}
+function sleeper() {
+  const awake = boss === 'awake', x = small ? 112 : 142, y = small ? 186 : 236, br = Math.sin(clock * 1.3) * 3, up = awake ? -34 : 0; cx.save(); cx.translate(x, y); cx.scale(small ? .82 : 1, small ? .82 : 1); if (awake && !calm) cx.translate((Math.random() - .5) * 5, 0);
+  oval(0, 148, 132, 14, 'rgba(0,0,0,.4)'); path('M-104 -20C-108 -96 -60 -112 0 -112S108 -96 104 -20V120H-104Z', '#6b2c3b', '#48192a', 5); path('M-84 -14C-86 -78 -50 -92 0 -92S86 -78 84 -14V90H-84Z', '#7d3546'); path('M-128 24C-128 0 -88 0 -88 24V140H-128ZM88 24C88 0 128 0 128 24V140H88Z', '#7d3546', '#48192a', 5);
+  cx.save(); cx.translate(0, up * .5); path(`M-78 140C-84 ${50 - br} -40 ${26 - br} 0 ${26 - br}S84 ${50 - br} 78 140Z`, '#8d949c'); cx.restore();
+  cx.save(); cx.translate(awake ? 0 : 12, -18 + up + br * .6); cx.rotate(awake ? 0 : .2 + Math.sin(clock * 1.3) * .015);
+  path('M-54 -30L-60 -66L-26 -50ZM54 -30L60 -66L26 -50Z', '#6d747d', '#3d424a', 4); oval(0, 0, 66, 54, '#9aa1a9'); path('M-66 -2C-62 -26 -30 -22 -14 -6C-22 18 -50 22 -66 -2ZM66 -2C62 -26 30 -22 14 -6C22 18 50 22 66 -2Z', '#2f333b'); oval(0, 22, 27, 21, '#e9e4da'); oval(0, 11, 9, 6.5, '#17191d');
+  const eye = (k, m) => { if (m === 'open') { dot(k * 34, -2, 13, '#fffbe8'); dot(k * 34, -1, 5, '#17191d'); } else if (m === 'slit') { oval(k * 34, 1, 11, 5, '#fffbe8'); dot(k * 34 + Math.sin(clock * 1.6) * 5, 1, 4, '#17191d'); } else path(`M${k * 34 - 10} -1Q${k * 34} 8 ${k * 34 + 10} -1`, null, '#aeb4bb', 4); };
+  eye(-1, awake ? 'open' : 'shut'); eye(1, awake ? 'open' : boss === 'light' ? 'slit' : 'shut'); if (awake) { path('M-48 -22L-22 -14M48 -22L22 -14', null, '#17191d', 6); oval(0, 33, 13, 10, '#5b1f24'); } else path(boss === 'deep' ? 'M-8 32Q0 38 8 32' : 'M-9 34Q0 28 9 34', null, '#6a5e57', 3.5);
+  const flop = awake ? -26 : Math.sin(clock * 1.3) * 3; path(`M-50 -32C-40 -84 30 -92 ${72 + flop * .3} ${-54 + flop}C60 -46 54 -40 50 -30C20 -48 -20 -48 -50 -32Z`, '#3f77c9', '#24508f', 4); path('M-53 -28C-22 -50 22 -50 53 -28', null, '#f2efe6', 13); dot(76 + flop * .3, -50 + flop, 11, '#f2efe6'); cx.restore();
+  path(`M-92 ${84 - br}C-50 ${60 - br} 50 ${60 - br} 92 ${84 - br}V140H-92Z`, '#3b6b57', '#284d3e', 4); for (let i = -2; i < 3; i++) path(`M${i * 34} ${74 - br}V138`, null, 'rgba(255,255,255,.12)', 7); if (!awake) for (const k of [-1, 1]) oval(k * 30, 76 - br, 15, 10, '#4a4f57'); cx.restore();
+  if (boss === 'deep' && !bubble) for (let i = 0; i < 3; i++) { const t = (clock * .35 + i / 3) % 1; cx.globalAlpha = Math.sin(t * Math.PI); text('Z', x + 66 + t * 40, y - 60 - t * 62, 18 + t * 16, '#9fb8e8'); } cx.globalAlpha = 1;
+  // how awake he is
+  const bx = small ? 34 : 58, by = small ? 309 : 404; text('NOISE', bx, by, 18, '#b9b2cc', '', 0, 'left'); const lv = awake ? 3 : g.round ? PICKS - g.round.picks : 0; for (let i = 0; i < 3; i++) box(bx + 66 + i * 32, by - 8, 27, 15, 4, i < lv ? ['#ffd23e', '#ff9a2e', '#ff4a3b'][Math.min(2, lv - 1)] : '#332c48');
+  if (bubble) { cx.font = '700 20px "Barlow Condensed", "Arial Narrow", sans-serif'; const w = cx.measureText(bubble.t).width + 26, a = Math.min(1, bubble.a * 6), X = clamp(x - 40, 8, Math.max(8, (small ? 330 : W) - w - 8)), Y = small ? 38 : 60; cx.globalAlpha = a; box(X, Y - 17, w, 34, 11, '#fdf8ec'); cx.beginPath(); cx.moveTo(X + 40, Y + 16); cx.lineTo(X + 58, Y + 16); cx.lineTo(X + 50, Y + 30); cx.fillStyle = '#fdf8ec'; cx.fill(); text(bubble.t, X + 13, Y + 1, 20, '#25182f', '', 0, 'left'); cx.globalAlpha = 1; }
+}
+function ladder() {
+  const r = g.round || over && over.r, k = g.round ? g.round.lvl : over ? over.k : -1, two = small, x0 = two ? 336 : 704, w = two ? 272 : 282, h = two ? 34 : 45, y0 = two ? 22 : 26;
+  LOCKS.forEach((l, i) => { const x = x0, y = y0 + i * (h + (two ? 3.5 : 3)), done = i < k, now = g.round && !g.round.opened && i === k, take = g.round && g.round.opened && i === k - 1; box(x, y, w, h, 7, take ? '#3a2f16' : done ? '#1c3b2c' : now ? '#2f2a49' : 'rgba(24,20,38,.92)'); if (now || take) { cx.strokeStyle = take ? '#ffb21a' : '#a89be0'; cx.lineWidth = 2.5; cx.stroke(); }
+    const mid = y + h / 2 + 1; box(x + 7, y + h / 2 - 9, 18, 18, 4, l.c); if (done) { cx.strokeStyle = '#7dffb0'; cx.lineWidth = 3.5; cx.beginPath(); cx.moveTo(x + 11, mid - 1); cx.lineTo(x + 15, mid + 4); cx.lineTo(x + 22, mid - 6); cx.stroke(); } text(l.name, x + 34, mid, two ? 20 : 21, done || now || i === 7 ? '#fff' : '#b9b2cc', '', 0, 'left'); text(l.pays + 'x', x + w - 10, mid, two ? 21 : 23, i === 7 ? '#ffb21a' : '#ffd77a', '', 0, 'right'); });
+}
+function keyhole() {
+  const { x, y, r } = L(), rd = g.round, k = rd ? rd.opened ? rd.lvl - 1 : rd.lvl : over ? Math.min(over.k - (over.win !== undefined ? 1 : 0), 7) : 0, l = LOCKS[k], src = rd || over && over.r, at = src ? src.at : 90, dir = a => Math.PI + a / 180 * Math.PI, P = (a, q) => [x + Math.cos(dir(a)) * q, y + Math.sin(dir(a)) * q];
+  const dw = small ? 540 : 376, dh = small ? 300 : 372, dx = x - dw / 2, dy = small ? 332 : 34; box(dx - 8, dy - 8, dw + 16, dh + 16, 14, '#0c0a14'); box(dx, dy, dw, dh, 9, l.c); cx.fillStyle = 'rgba(0,0,0,.2)'; cx.fillRect(dx + 14, dy + 12, dw - 28, 5); cx.strokeStyle = 'rgba(0,0,0,.28)'; cx.lineWidth = 5; cx.beginPath(); cx.roundRect(dx + 14, dy + 12, dw - 28, dh - 24, 6); cx.stroke(); for (const [a, b] of [[24, 24], [dw - 24, 24], [24, dh - 24], [dw - 24, dh - 24]]) dot(dx + a, dy + b, 5, 'rgba(255,255,255,.3)');
+  if (ajar > .02) { cx.save(); cx.globalAlpha = Math.min(1, ajar * 1.2); box(dx, dy, dw, dh, 9, '#0f0b16'); const gl = cx.createRadialGradient(x, y - 10, 10, x, y - 10, 210); gl.addColorStop(0, 'rgba(255,205,90,.75)'); gl.addColorStop(1, 'rgba(255,205,90,0)'); cx.fillStyle = gl; cx.fillRect(dx, dy, dw, dh); const m = [6, 9, 12, 16, 22, 30, 40, 60][k]; for (let i = 0; i < m; i++) { const row = Math.floor(Math.sqrt(i * 2)), X = x + ((i * 61) % 21 - 10) * (7 + k), Y = dy + dh - 34 - (i * 37 % 7) * (2 + k * 1.7); oval(X, Y, 15, 7, '#a8730c'); oval(X, Y - 3, 15, 7, '#ffcb52'); } cx.globalAlpha = 1; text(l.name.toUpperCase(), x, dy + 44, 30, '#ffd77a'); text(l.loot, x, dy + 76, 23, '#fff'); cx.restore(); if (ajar > .5) return; }
+  const plate = cx.createRadialGradient(x - r * .4, y - r * .5, 10, x, y, r * 1.15); plate.addColorStop(0, '#dfe3e8'); plate.addColorStop(.6, '#9aa0ab'); plate.addColorStop(1, '#5e6471'); cx.globalAlpha = 1 - ajar * 2 > 0 ? 1 - ajar * 2 : 0; dot(x, y + 5, r + 4, 'rgba(0,0,0,.45)'); dot(x, y, r, plate); cx.strokeStyle = '#3b4049'; cx.lineWidth = 4; cx.beginPath(); cx.arc(x, y, r - 2, 0, TAU); cx.stroke();
+  cx.lineWidth = 20; cx.strokeStyle = '#2b2f38'; cx.beginPath(); cx.arc(x, y, r - 19, Math.PI, TAU); cx.stroke(); for (let a = 0; a <= 180; a += 10) { const [a1, b1] = P(a, r - 12), [a2, b2] = P(a, r - (a % 30 ? 18 : 25)); cx.strokeStyle = '#8d93a0'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(a1, b1); cx.lineTo(a2, b2); cx.stroke(); }
+  if (src) for (const [a, q] of src.marks) { const [a1, b1] = P(a, r - 10), [a2, b2] = P(a, r - 28); cx.strokeStyle = q > .7 ? '#3dff8c' : q > .4 ? '#c8f23e' : q > .06 ? '#ffb21a' : '#ff5b4b'; cx.lineWidth = 5; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(a1, b1); cx.lineTo(a2, b2); cx.stroke(); cx.lineCap = 'butt'; }
+  if (over && over.win === undefined) { const w = l.wide / 2; cx.strokeStyle = '#3dff8c'; cx.lineWidth = 20; cx.globalAlpha = .75; cx.beginPath(); cx.arc(x, y, r - 19, dir(over.r.spot - w), dir(over.r.spot + w)); cx.stroke(); cx.globalAlpha = 1; }
+  const shiver = jammed && turning && !calm ? (Math.random() - .5) * .05 : 0, rot = turn * Math.PI / 2 + shiver; dot(x, y, r * .5, '#454a56'); cx.save(); cx.translate(x, y); cx.rotate(rot); const cyl = cx.createLinearGradient(-50, -50, 50, 50); cyl.addColorStop(0, '#f0cf7a'); cyl.addColorStop(1, '#a87a1e'); dot(0, 0, r * .45, cyl); cx.strokeStyle = '#6d4d0e'; cx.lineWidth = 3; cx.stroke(); dot(0, -r * .12, r * .1, '#14101c'); path(`M${-r * .05} ${-r * .1}L${-r * .09} ${r * .27}H${r * .09}L${r * .05} ${-r * .1}Z`, '#14101c');
+  cx.strokeStyle = '#7f8792'; cx.lineWidth = 8; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.beginPath(); cx.moveTo(0, r * .2); cx.lineTo(0, r * .62); cx.lineTo(r * .62, r * .7); cx.stroke(); cx.restore(); cx.lineCap = 'butt';
+  if (rd && !rd.opened && !(busy > .3)) { const j = jammed && turning && !calm ? (Math.random() - .5) * 5 * (1.3 - rd.hp) : 0, A = at + j, hot = 1 - rd.hp, [px, py] = P(A, r * 1.02), [qx, qy] = P(A, r * 1.33), c = `rgb(${lerp(236, 255, hot)},${lerp(240, 90, hot)},${lerp(245, 70, hot)})`; cx.lineCap = 'round'; cx.strokeStyle = '#1a1622'; cx.lineWidth = 10; cx.beginPath(); cx.moveTo(x, y - r * .1); cx.lineTo(px, py); cx.stroke(); cx.strokeStyle = c; cx.lineWidth = 5.5; cx.beginPath(); cx.moveTo(x, y - r * .1); cx.lineTo(px, py); cx.stroke(); cx.strokeStyle = '#1a1622'; cx.lineWidth = 21; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(qx, qy); cx.stroke(); cx.strokeStyle = '#d3263f'; cx.lineWidth = 15; cx.stroke(); cx.lineCap = 'butt'; }
+  cx.globalAlpha = 1; if (rd && !rd.opened) { const by = small ? 621 : 419, bx = x - 40; for (let i = 0; i < PICKS; i++) { const X = bx + i * 44, on = i < rd.picks, q = on ? i === rd.picks - 1 ? rd.hp : 1 : 0; box(X, by - 7, 37, 11, 4, '#1a1622'); if (q > 0) box(X + 2, by - 5, 33 * clamp(q, 0, 1), 7, 3, q < .35 ? '#ff5b4b' : q < .7 ? '#ffb21a' : '#e8ebef'); } text('PICKS', bx - 10, by - 1, 18, '#fff', '#0b0912', 3, 'right'); }
+}
+let last = 0;
+function frame() {
+  requestAnimationFrame(frame); const p = performance.now(), real = last ? Math.min(.05, (p - last) / 1000) : 0; last = p; tick(real); cx.setTransform(S, 0, 0, S, 0, 0); if (shake > 0 && !calm) cx.translate((Math.random() - .5) * shake * 16, (Math.random() - .5) * shake * 12);
+  room(); const { x, y } = L(); keyhole(); const beam = cx.createRadialGradient(x, y - 20, small ? 150 : 140, x, y - 20, small ? 430 : 520); beam.addColorStop(0, 'rgba(8,6,16,0)'); beam.addColorStop(1, 'rgba(8,6,16,.62)'); if (boss !== 'awake') { cx.fillStyle = beam; cx.fillRect(-20, -20, W + 40, H + 40); } sleeper(); ladder();
+  for (const b of bits) { cx.globalAlpha = Math.min(1, b.t * 2); cx.fillStyle = b.c; cx.fillRect(b.x - 4, b.y - 3, 8, 6); } cx.globalAlpha = 1; pops.forEach((q, i) => { cx.globalAlpha = clamp((1.5 - q.a) * 3, 0, 1); text(q.t, x, y - (ajar > .4 ? -10 : small ? 20 : 60) - q.a * 26 - (pops.length - 1 - i) * 60, Math.min(q.z, (small ? 1250 : 880) / Math.max(6, q.t.length)) * (1 + Math.max(0, .15 - q.a) * 2), q.c); cx.globalAlpha = 1; });
+}
+
+// ---- Buttons
+function btn() { const m = $('main'); m.innerHTML = ''; m.append(turning ? 'Turning...' : 'Hold to turn', Object.assign(document.createElement('small'), { textContent: 'Space, W, or hold click' })); m.disabled = !g.round || g.round.opened; $('lt').disabled = $('rt').disabled = turning; }
+function ui() {
+  const r = g.round, live = r && !r.opened, choose = r && r.opened; $('drive').hidden = !live; $('choose').hidden = !choose; $('panel').hidden = !!r; btn();
+  if (choose) { const nx = LOCKS[r.lvl]; $('take').innerHTML = ''; $('take').append(`Take ${wide(worth(r.lvl))}`, Object.assign(document.createElement('small'), { textContent: worth(r.lvl) > r.bet ? `${n(worth(r.lvl) - r.bet)} profit` : worth(r.lvl) < r.bet ? `${n(r.bet - worth(r.lvl))} short of your bet` : 'Your bet back' })); $('more2').innerHTML = ''; $('more2').append(`Try ${nx.name.replace(/^The /, 'the ')}`, Object.assign(document.createElement('small'), { textContent: `Pays ${wide(Math.floor(r.bet * nx.pays))}. ${r.picks} ${r.picks === 1 ? 'pick' : 'picks'} left` })); }
+  const b = stake(); $('bal').textContent = wide(g.bal); $('bet').textContent = n(b); const i = Math.max(0, BETS.findLastIndex(q => q <= Math.max(b, 100))); $('less').disabled = i === 0; $('more').disabled = $('max').disabled = i >= BETS.length - 1 || BETS[i + 1] > g.bal; $('pays').textContent = `Walk away any time. The Bin pays ${n(Math.floor(b * LOCKS[7].pays))}.`; $('go').disabled = b < 1; $('go').textContent = over ? 'Break in again' : 'Break in'; $('refill').hidden = g.bal >= Bank.LOW;
+  $('rec').textContent = g.runs ? `${n(g.runs)} ${g.runs === 1 ? 'break-in' : 'break-ins'}. ${g.deep ? `Deepest: ${LOCKS[g.deep - 1].name}.` : 'Nothing opened yet.'}` : 'He sleeps like a log. Mostly.'; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound);
+}
+const tap = f => () => { pull(); f(); audio(); sfx.chip(); save(); ui(); }, idx = () => Math.max(0, BETS.findLastIndex(q => q <= Math.max(stake(), 100)));
+$('less').onclick = tap(() => g.bet = Math.max(0, idx() - 1)); $('more').onclick = tap(() => g.bet = Math.min(BETS.length - 1, idx() + 1)); $('max').onclick = tap(() => { g.bet = BETS.length - 1; g.bet = BETS.indexOf(BETS.findLast(q => q <= Math.max(100, g.bal))); }); $('sound').onclick = tap(() => g.sound = !g.sound); $('refill').onclick = tap(() => { if (g.bal < Bank.LOW) { Bank.refill(); g.bet = 2; } });
+$('go').onclick = start; $('take').onclick = () => { if (!busy) cash(); }; $('more2').onclick = further;
+// ---- Controls. Mouse: point to aim, hold to turn. Touch: drag to aim, hold the button to turn. Keys: A and D aim, Space or W turns.
+let drag = null; const aimAt = e => { const b = cv.getBoundingClientRect(), l = L(), x = (e.clientX - b.left) / b.width * W - l.x, y = (e.clientY - b.top) / b.height * H - l.y; return y > 0 ? x < 0 ? 0 : 180 : (Math.atan2(y, x) + Math.PI) * 180 / Math.PI; };
+cv.addEventListener('pointerdown', e => { if (!g.round || g.round.opened) return; e.preventDefault(); if (e.pointerType === 'mouse') { if (e.button === 0) { aim(aimAt(e)); press(); } } else { drag = { id: e.pointerId, x: e.clientX }; cv.setPointerCapture(e.pointerId); } });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { if (e.target === cv) aim(aimAt(e)); } else if (drag && drag.id === e.pointerId && g.round) { aim(g.round.at + (e.clientX - drag.x) * .32); drag.x = e.clientX; } });
+$('main').addEventListener('pointerdown', e => { e.preventDefault(); press(); }); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (drag && drag.id === e.pointerId) { drag = null; return; } if (keys && e.pointerType) keys = 0; release(); }); for (const e of [cv, $('main'), $('lt'), $('rt')]) e.addEventListener('contextmenu', x => x.preventDefault());
+for (const [id, k] of [['lt', -1], ['rt', 1]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); keys = k; });
+const isTurn = e => e.code === 'Space' || e.code === 'ArrowUp' || e.key.toLowerCase() === 'w', side = e => e.key.toLowerCase() === 'a' || e.code === 'ArrowLeft' ? -1 : e.key.toLowerCase() === 'd' || e.code === 'ArrowRight' ? 1 : 0;
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || !g.round || g.round.opened) return; if (isTurn(e)) { e.preventDefault(); if (!e.repeat) press(); } else if (side(e)) { e.preventDefault(); keys = side(e); } });
+addEventListener('keyup', e => { if (isTurn(e)) release(); else if (side(e) && side(e) === keys) keys = 0; }); addEventListener('blur', () => { keys = 0; release(); });
+if (g.round) { boss = moodOf(); if (g.round.opened) { turn = 1; ajar = 1; } say(g.round.opened ? `Still here? Take ${n(worth(g.round.lvl))}, or try the next lock.` : `You're still inside, working on: ${LOCKS[g.round.lvl].name}.`); } else say('The Boss is asleep. His stuff is right there.');
+Bank.watch(() => { if (!turning && !busy) { pull(); ui(); } }); addEventListener('resize', size); size(); ui(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(size);
+
+// Frigate light, so nobody misses one mid-hand.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+<!-- leaderboard: tells the garage how you're doing, only if you picked a nickname there -->
+<script>
+const Board = (() => {
+  const DB = 'https://frigate-calc-default-rtdb.firebaseio.com', NOW = { '.sv': 'timestamp' }, get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch {} }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const url = DB + '/.json?print=silent&x-http-method-override=PATCH', cap = x => Math.max(0, Math.min(1e15, Math.floor(x) || 0)); let flying = false;
+  const fast = () => { const d = (get('frigate-drag') || {}).top; return d >= 5 && d <= 60 ? d : 0; };      // best quarter mile, from the drag strip
+  const allowed = () => get('frigate-drag-ok') === true;      // the database has to accept times before they're included by default
+  const row = (me, gone, time = allowed()) => { const b = get('frigate-bank') || { bal: 5000, best: 5000, refills: 0 }; return { ['keys/' + me.id]: { s: me.key, n: NOW }, ['players/' + me.id]: gone ? null : { name: me.name, bal: cap(b.bal), best: cap(b.best), refills: Math.min(1e6, cap(b.refills)), ...(time && fast() ? { drag: fast() } : {}), t: NOW } }; };
+  const sig = me => { const b = get('frigate-bank') || {}; return [me.id, me.name, b.bal, b.best, b.refills, fast()].join('|'); };
+  async function send(force) {                     // at most one update every few seconds, shared between tabs
+    const me = get('frigate-me'), was = get('frigate-sent') || {}; if (!me || flying || (!force && (was.sig === sig(me) || Math.abs(Date.now() - (was.at || 0)) < 4000))) return false;
+    flying = true; const s = sig(me); put('frigate-sent', { sig: was.sig, at: Date.now() });
+    const post = time => fetch(url, { method: 'POST', body: JSON.stringify(row(me, false, time)) });
+    try {
+      const time = !!fast() && (allowed() || Math.abs(Date.now() - (get('frigate-drag-try') || 0)) > 6e5); let r = await post(time);
+      if (time && r.ok) put('frigate-drag-ok', true); if (time && r.status === 401) { put('frigate-drag-ok', null); put('frigate-drag-try', Date.now()); r = await post(false); }
+      if (r.ok) put('frigate-sent', { sig: s, at: Date.now() }); return r.ok; } catch { return false; } finally { flying = false; }
+  }
+  setInterval(send, 5000); setTimeout(send, 800);
+  addEventListener('pagehide', () => { const me = get('frigate-me'), was = get('frigate-sent') || {}; if (me && was.sig !== sig(me) && navigator.sendBeacon) navigator.sendBeacon(url, JSON.stringify(row(me))); });
+  return { DB, url, get, put, row, send: () => send(true) };
+})();
+</script>
+</body>
+</html>
