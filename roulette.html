@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>roulette (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --road: #1b2023; --road-2: #22292c; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503;
+    --felt: #1f5443; --felt-line: #d9d2b8; --red: #b3211b; --black: #15191b; --head: "Barlow Condensed", "Arial Narrow", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--road-2); color: var(--text); font: 400 1rem/1.45 Barlow, system-ui, sans-serif; }
+  body.won { background: var(--lamp); color: var(--ink); --dim: var(--ink); }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .8rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid var(--line); }
+  header a { color: #e6ebe9; }
+  #frigate b { color: var(--lamp); }
+  main { width: 100%; max-width: 64rem; margin: 0 auto; padding: 1.1rem 1rem; display: flex; flex-direction: column; gap: 1.1rem; flex: 1; }
+  .top { display: grid; grid-template-columns: 19rem 1fr; gap: 2.5rem; align-items: center; }
+  #wheel { width: 100%; aspect-ratio: 1; display: block; }
+  .bank { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; }
+  .bank span, .past-label { display: block; color: var(--dim); font-weight: 600; }
+  .bank strong { font: 800 clamp(2.4rem, 8vw, 3.8rem)/1 var(--head); font-variant-numeric: tabular-nums; }
+  #msg { font: 700 1.5rem/1.2 var(--head); min-height: 2.4em; margin: .8rem 0 .6rem; }
+  #past { display: flex; gap: .3rem; min-height: 1.9rem; margin-top: .2rem; }
+  #past i { width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: 50%; font: 700 1rem/1 var(--head); color: #fff; }
+  .red { background: var(--red); } .black { background: var(--black); } .green { background: #2c8a5f; }
+  #board { position: relative; height: 16rem; background: var(--felt); border: 2px solid var(--felt-line); border-radius: .4rem; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #board button { position: absolute; padding: 0; margin: 0; border: 0; background: none; color: #fff; cursor: pointer; font: 700 1.35rem/1 var(--head); }
+  #board .cell { outline: 1px solid var(--felt-line); }
+  #board .cell.red { background: var(--red); } #board .cell.black { background: var(--black); }
+  #board .spot { z-index: 2; }
+  #board .cell.hot { box-shadow: inset 0 0 0 4px var(--lamp); }
+  #board .cell.hit { background: var(--lamp); color: var(--ink); animation: hit .5s ease-in-out 5 alternate; z-index: 1; }
+  @keyframes hit { to { box-shadow: 0 0 26px 6px var(--lamp); } }
+  #board.locked button { cursor: default; }
+  .chip { position: absolute; z-index: 3; width: 1.75rem; height: 1.75rem; margin: -.875rem 0 0 -.875rem; display: grid; place-items: center; border-radius: 50%; pointer-events: none;
+    background: #f7f3e8; color: var(--ink); border: 3px dashed #2a5da8; font: 800 .82rem/1 var(--head); box-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .chip.big { border-color: var(--red); }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .bar button { font: 700 1.2rem/1 var(--head); min-height: 2.9rem; padding: 0 1rem; border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: #e6ebe9; cursor: pointer; }
+  .bar button:hover:not(:disabled) { border-color: var(--lamp); }
+  .bar button[aria-pressed=true] { border-color: var(--lamp); box-shadow: inset 0 0 0 2px var(--lamp); }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  .bar .go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 6rem; }
+  .won .bar .go { background: var(--ink); border-color: var(--ink); color: var(--lamp); }
+  .gap { flex: 1; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--lamp) !important; outline-offset: 2px; z-index: 4; }
+  @media (max-width: 700px) {
+    .top { grid-template-columns: 1fr; gap: .8rem; }
+    #wheel { width: min(16rem, 70vw); margin: 0 auto; }
+    #board { height: 36rem; }
+    .bar { position: sticky; bottom: 0; z-index: 5; background: var(--road-2); padding: .6rem 0; margin-bottom: -1.1rem; gap: .4rem; }
+    .won .bar { background: var(--lamp); }
+    .bar button { padding: 0 .7rem; font-size: 1.1rem; }
+    .gap { display: none; }
+    .bar .go { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <div class="top">
+    <canvas id="wheel" role="img" aria-label="Roulette wheel"></canvas>
+    <div>
+      <div class="bank">
+        <div><span>Chips</span><strong id="chips"></strong></div>
+        <div><span>Bet</span><strong id="bet"></strong></div>
+      </div>
+      <p id="msg" role="status"></p>
+      <span class="past-label">Last spins</span><div id="past"></div>
+    </div>
+  </div>
+  <div id="board"></div>
+  <div class="bar" id="playing">
+    <button data-chip="100">100</button><button data-chip="500">500</button><button data-chip="1000">1,000</button><button data-chip="all">All in</button>
+    <span class="gap"></span>
+    <button id="undo">Undo</button><button id="clear">Clear</button><button id="rebet">Rebet</button><button class="go" id="spin">Spin</button>
+  </div>
+  <div class="bar" id="over"><button class="go" id="restart">Start over with 5,000</button></div>
+</main>
+<script>
+const START = 5000, GOAL = 25000, KEY = 'frigate-roulette';
+const $ = id => document.getElementById(id), n = x => x.toLocaleString('en-US');
+const ORDER = ['0','28','9','26','30','11','7','20','32','17','5','22','34','15','3','24','36','13','1','00','27','10','25','29','12','8','19','31','18','6','21','33','16','4','23','35','14','2'];
+const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].map(String));
+const color = x => x === '0' || x === '00' ? 'green' : REDS.has(x) ? 'red' : 'black';
+
+// ---- Every bet on the table. Positions are in board units, laid out sideways: 14 wide, 5 tall.
+const BETS = new Map();
+const range = (a, b, step = 1) => { const r = []; for (let i = a; i <= b; i += step) r.push(String(i)); return r; };
+const add = (id, name, nums, box, spot) => BETS.set(id, { id, name, nums, box, spot, pays: 36 / nums.length - 1 });
+add('0', '0', ['0'], [0, 1.5, 1, 1.5]); add('00', '00', ['00'], [0, 0, 1, 1.5]);
+const at = (c, r) => String(c * 3 + 3 - r);               // column 0-11, row 0 (3, 6, 9...) to 2 (1, 4, 7...)
+for (let c = 0; c < 12; c++) for (let r = 0; r < 3; r++) add(at(c, r), at(c, r), [at(c, r)], [1 + c, r, 1, 1]);
+for (let r = 0; r < 3; r++) add('col' + r, '2 to 1', range(3 - r, 36, 3), [13, r, 1, 1]);
+['1st 12', '2nd 12', '3rd 12'].forEach((t, i) => add('doz' + i, t, range(i * 12 + 1, i * 12 + 12), [1 + 4 * i, 3, 4, 1]));
+[['low', '1 to 18', range(1, 18)], ['even', 'Even', range(2, 36, 2)], ['red', 'Red', [...REDS]], ['black', 'Black', range(1, 36).filter(x => !REDS.has(x))], ['odd', 'Odd', range(1, 35, 2)], ['high', '19 to 36', range(19, 36)]]
+  .forEach(([id, t, nums], i) => add(id, t, nums, [1 + 2 * i, 4, 2, 1]));
+const spot = (nums, x, y, w, h) => add(nums.join('-'), nums.join(', '), nums, [x - w / 2, y - h / 2, w, h], true);
+spot(['0', '00'], .5, 1.5, .6, .34);
+for (let c = 0; c < 12; c++) {
+  const col = [at(c, 2), at(c, 1), at(c, 0)];
+  spot(col, 1.5 + c, 3, .6, .34);                          // three across
+  if (c < 11) spot([...col, at(c + 1, 2), at(c + 1, 1), at(c + 1, 0)], 2 + c, 3, .34, .4);   // six
+  for (let r = 0; r < 3; r++) {
+    if (r < 2) spot([at(c, r + 1), at(c, r)], 1.5 + c, r + 1, .6, .34);
+    if (c < 11) spot([at(c, r), at(c + 1, r)], 2 + c, r + .5, .3, .6);
+    if (c < 11 && r < 2) spot([at(c, r + 1), at(c, r), at(c + 1, r + 1), at(c + 1, r)], 2 + c, r + 1, .34, .4);
+  }
+}
+
+// ---- State. Chips on the table have already left "chips"; the result is saved before the wheel turns, so a refresh can't undo a spin.
+const fresh = () => ({ chips: START, bets: [], last: [], result: null, phase: 'bet', past: [], msg: 'Turn 5,000 into 25,000 and you win. Hit zero and you\'re out.' });
+let g = fresh(), chip = 100, spinning = false, hit = null;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase && Array.isArray(s.bets)) g = s; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
+const staked = () => g.bets.reduce((t, b) => t + b[1], 0);
+
+function place(id) {
+  if (spinning || g.phase !== 'bet') return;
+  const amount = chip === 'all' ? g.chips : chip;
+  if (!amount || amount > g.chips) { g.msg = g.chips ? 'Not enough chips for that one.' : 'Everything is on the table. Spin it.'; return draw(); }
+  hit = null; g.chips -= amount; g.bets.push([id, amount]);
+  const b = BETS.get(id); g.msg = `${n(amount)} on ${b.name}. Pays ${b.pays} to 1.`;
+  draw();
+}
+function settle() {
+  const x = g.result, bet = staked();
+  const back = g.bets.reduce((t, [id, amount]) => t + (BETS.get(id).nums.includes(x) ? amount * (BETS.get(id).pays + 1) : 0), 0);
+  g.chips += back; g.last = g.bets; g.bets = []; g.result = null; g.past = [x, ...g.past].slice(0, 8);
+  const net = back - bet, c = color(x);
+  g.msg = `${x} ${c}. ` + (net > 0 ? `You win ${n(net)}.` : net < 0 ? `You lose ${n(-net)}.` : 'You break even.');
+  if (g.chips >= GOAL) { g.phase = 'won'; g.msg += ' That\'s five times your money. You win!'; }
+  else if (g.chips <= 0) { g.phase = 'lost'; g.msg += ' You\'re out of chips. The house thanks you.'; }
+  hit = x; draw();
+}
+function spin() {
+  if (spinning || !g.bets.length || g.phase !== 'bet') return;
+  g.result = ORDER[Math.floor(Math.random() * ORDER.length)];
+  hit = null; spinning = true; g.msg = 'No more bets.'; draw();
+  if (narrow.matches) $('wheel').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+  roll(g.result, () => { spinning = false; settle(); });
+}
+
+// ---- Board
+const narrow = matchMedia('(max-width: 700px)'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const turn = ([x, y, w, h]) => narrow.matches ? { l: (5 - y - h) / 5, t: x / 14, w: h / 5, h: w / 14 } : { l: x / 14, t: y / 5, w: w / 14, h: h / 5 };
+const pct = v => (v * 100).toFixed(3) + '%';
+function layBoard() {
+  const kids = [];
+  for (const b of BETS.values()) {
+    const el = document.createElement('button'), p = turn(b.box);
+    Object.assign(el.style, { left: pct(p.l), top: pct(p.t), width: pct(p.w), height: pct(p.h) });
+    el.dataset.id = b.id; el.title = `${b.name}: pays ${b.pays} to 1`;
+    if (b.spot) { el.className = 'spot'; el.tabIndex = -1; el.setAttribute('aria-label', b.name); }
+    else { el.className = 'cell' + (b.nums.length === 1 && color(b.id) !== 'green' ? ' ' + color(b.id) : b.id === 'red' || b.id === 'black' ? ' ' + b.id : ''); el.textContent = b.name; }
+    kids.push(el);
+  }
+  $('board').replaceChildren(...kids); drawChips();
+}
+const light2 = id => { const nums = id && !spinning && g.phase === 'bet' ? BETS.get(id).nums : []; document.querySelectorAll('#board .cell').forEach(c => c.classList.toggle('hot', nums.includes(c.dataset.id))); };
+$('board').addEventListener('click', e => { const b = e.target.closest('button'); if (b) place(b.dataset.id); });
+$('board').addEventListener('pointerover', e => { if (e.pointerType === 'mouse') light2(e.target.dataset.id); });
+$('board').addEventListener('pointerleave', () => light2(null));
+function drawChips() {
+  document.querySelectorAll('.chip').forEach(c => c.remove());
+  const sums = new Map(); for (const [id, a] of g.bets) sums.set(id, (sums.get(id) || 0) + a);
+  for (const [id, a] of sums) {
+    const p = turn(BETS.get(id).box), el = document.createElement('div');
+    el.className = 'chip' + (a >= 1000 ? ' big' : ''); el.textContent = a >= 1000 ? +(a / 1000).toFixed(1) + 'k' : a;
+    const wide = BETS.get(id).box[2] >= 2;               // keep the words on Red, Even, 1st 12 and so on readable
+    el.style.left = pct(p.l + p.w * (wide && !narrow.matches ? .86 : .5)); el.style.top = pct(p.t + p.h * (wide && narrow.matches ? .82 : .5)); $('board').append(el);
+  }
+  document.querySelectorAll('#board .cell').forEach(c => c.classList.toggle('hit', c.dataset.id === hit));
+}
+function draw() {
+  const busy = spinning, over = g.phase !== 'bet';
+  $('chips').textContent = n(g.chips); $('bet').textContent = n(staked()); $('msg').textContent = g.msg;
+  $('past').replaceChildren(...g.past.map(x => { const i = document.createElement('i'); i.className = color(x); i.textContent = x; return i; }));
+  $('playing').hidden = over; $('over').hidden = !over; $('board').classList.toggle('locked', busy || over);
+  document.querySelectorAll('[data-chip]').forEach(b => { b.setAttribute('aria-pressed', String(chip) === b.dataset.chip); b.disabled = busy || (b.dataset.chip === 'all' ? !g.chips : +b.dataset.chip > g.chips); });
+  $('undo').disabled = $('clear').disabled = $('spin').disabled = busy || !g.bets.length;
+  $('rebet').disabled = busy || !!g.bets.length || !g.last.length || g.last.reduce((t, b) => t + b[1], 0) > g.chips;
+  document.body.classList.toggle('won', g.phase === 'won');
+  if (busy) light2(null);
+  drawChips(); save();
+}
+document.querySelectorAll('[data-chip]').forEach(b => b.addEventListener('click', () => { chip = b.dataset.chip === 'all' ? 'all' : +b.dataset.chip; draw(); }));
+$('undo').addEventListener('click', () => { const b = g.bets.pop(); if (b) g.chips += b[1]; draw(); });
+$('clear').addEventListener('click', () => { g.chips += staked(); g.bets = []; draw(); });
+$('rebet').addEventListener('click', () => { hit = null; g.bets = g.last.map(b => [...b]); g.chips -= staked(); g.msg = 'Same again.'; draw(); });
+$('spin').addEventListener('click', spin);
+$('restart').addEventListener('click', () => { g = fresh(); hit = null; chip = 100; draw(); });
+
+// ---- Wheel
+const cv = $('wheel'), cx = cv.getContext('2d'), TAU = Math.PI * 2, SLICE = TAU / 38, SIZE = 640, M = SIZE / 2;
+const disc = document.createElement('canvas'); cv.width = cv.height = disc.width = disc.height = SIZE;
+let wheelAt = 0, ball = null;                             // ball: [angle, radius] or null
+function paintDisc() {
+  const c = disc.getContext('2d'), ring = (r, f) => { c.fillStyle = f; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); };
+  c.setTransform(1, 0, 0, 1, M, M); c.clearRect(-M, -M, SIZE, SIZE);
+  ring(262, '#d9b063');
+  ORDER.forEach((x, i) => {
+    const a = i * SLICE - SLICE / 2;
+    c.fillStyle = { red: '#b3211b', black: '#15191b', green: '#2c8a5f' }[color(x)];
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 257, a, a + SLICE); c.fill();
+    c.save(); c.rotate(i * SLICE); c.translate(236, 0); c.rotate(Math.PI / 2); c.fillStyle = '#fff'; c.font = '800 27px "Barlow Condensed", "Arial Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(x, 0, 1); c.restore();
+  });
+  c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.arc(0, 0, 213, 0, TAU); c.fill();   // pockets sit deeper than the numbers
+  c.strokeStyle = '#d9b063'; c.lineWidth = 2.5;
+  for (let i = 0; i < 38; i++) { const a = i * SLICE - SLICE / 2; c.beginPath(); c.moveTo(165 * Math.cos(a), 165 * Math.sin(a)); c.lineTo(257 * Math.cos(a), 257 * Math.sin(a)); c.stroke(); }
+  ring(168, '#d9b063'); ring(163, '#6d3f1f'); ring(120, '#7f4d28'); ring(74, '#6d3f1f');
+  c.strokeStyle = '#e7c57f'; c.lineCap = 'round'; c.lineWidth = 13;
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 4; c.beginPath(); c.moveTo(0, 0); c.lineTo(98 * Math.cos(a), 98 * Math.sin(a)); c.stroke(); c.fillStyle = '#e7c57f'; c.beginPath(); c.arc(98 * Math.cos(a), 98 * Math.sin(a), 12, 0, TAU); c.fill(); }
+  ring(31, '#d9b063'); ring(20, '#f3dca6');
+}
+function paintWheel(trail = []) {
+  cx.setTransform(1, 0, 0, 1, M, M); cx.clearRect(-M, -M, SIZE, SIZE);
+  const ring = (r, f) => { cx.fillStyle = f; cx.beginPath(); cx.arc(0, 0, r, 0, TAU); cx.fill(); };
+  ring(318, '#4a2913'); ring(308, '#7f4d28'); ring(296, '#5c3418');
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + .2; cx.save(); cx.rotate(a); cx.translate(279, 0); cx.rotate(i % 2 ? .785 : 0); cx.fillStyle = '#d9b063'; cx.fillRect(-4, -4, 8, 8); cx.restore(); }
+  cx.save(); cx.rotate(wheelAt); cx.drawImage(disc, -M, -M); cx.restore();
+  const dot = ([a, r], size, f) => { cx.fillStyle = f; cx.beginPath(); cx.arc(r * Math.cos(a), r * Math.sin(a), size, 0, TAU); cx.fill(); };
+  trail.forEach((p, i) => dot(p, 5 + 5 * i / trail.length, `rgba(255,255,255,${.3 * i / trail.length})`));
+  if (ball) { dot([ball[0] + .012, ball[1] - 3], 12, 'rgba(0,0,0,.5)'); dot(ball, 11.5, '#fff'); dot([ball[0] - .01, ball[1] + 3], 4, '#fff6df'); }
+}
+function roll(x, done) {
+  const secs = calm ? .4 : 5.6, from = wheelAt % TAU, wheelEnd = from + TAU * 1.6, pocket = ORDER.indexOf(x) * SLICE, t0 = performance.now(), trail = [];
+  const ballEnd = wheelEnd + pocket, ease = t => 1 - (1 - t) ** 2.4;
+  // Ball runs the rim against the wheel, drops at DROP, then rides its pocket. "off" is its angle from that pocket, 0 at the end.
+  const DROP = .62, LAND = .9;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / 1000 / secs);
+    wheelAt = from + (wheelEnd - from) * ease(t);
+    const u = Math.min(1, t / LAND), off = -TAU * 8 * (1 - u) ** 2;      // relative to the wheel
+    let r = 280;
+    if (t > DROP) { const d = Math.min(1, (t - DROP) / (LAND - DROP)); r = 280 - 91 * Math.min(1, d * 1.9) + 34 * Math.abs(Math.sin(Math.max(0, d - .526) / .474 * Math.PI * 2)) * (1 - d); }
+    if (t >= LAND) r = 189;
+    ball = [wheelAt + pocket - off, r];
+    trail.push(ball); if (trail.length > 14) trail.shift();
+    paintWheel(t < .8 ? trail : []);
+    if (t < 1) requestAnimationFrame(step); else { wheelAt %= TAU; ball = [wheelAt + pocket, 189]; paintWheel(); setTimeout(done, calm ? 0 : 250); }
+  };
+  requestAnimationFrame(step);
+}
+narrow.addEventListener('change', layBoard);
+paintDisc(); layBoard();
+if (g.result !== null) settle(); else draw();
+if (g.past.length) ball = [wheelAt + ORDER.indexOf(g.past[0]) * SLICE, 189];
+paintWheel();
+if (document.fonts) document.fonts.load('800 27px "Barlow Condensed"').then(() => { paintDisc(); if (!spinning) paintWheel(); }).catch(() => {});
+
+// Frigate light, so nobody misses one mid-spin.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
