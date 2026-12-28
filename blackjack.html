@@ -46,6 +46,16 @@
   #gus[data-mood=shock] #ghead { transform: translateY(-9px); }
   #lily { opacity: 0; transform: translateY(40px); transition: all .4s .45s; } .rip #lily { opacity: 1; transform: none; }
   .neon { fill: #4a4350; } .neon.on { fill: #ffd27a; filter: drop-shadow(0 0 8px #ffb21a); }
+  .card { filter: none; } .card.off { filter: brightness(.55); } .tot.now { background: var(--lamp); color: var(--ink); }
+  .mini .idle { display: inline; } .mini .lid { display: none; }
+  main { position: relative; }
+  #side { position: absolute; right: 1rem; top: var(--sidetop, 200px); width: 184px; padding: .7rem .8rem .8rem; border-radius: 14px; background: rgba(17,14,20,.88); display: grid; gap: .5rem; justify-items: center; text-align: center; }
+  #side h2 { font: 700 1.2rem/1 var(--head); color: #ffd77a; } #coin { width: 92px; height: 92px; perspective: 500px; } #cflip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+  .cf { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .cf.tl { transform: rotateX(180deg); }
+  #cmsg { font-weight: 600; line-height: 1.2; min-height: 2.4em; display: grid; place-items: center; } #cbet { display: grid; grid-template-columns: 2.6rem 1fr 2.6rem; align-items: center; width: 158px; } #cbet strong { font: 800 1.25rem/1 var(--head); font-variant-numeric: tabular-nums; }
+  #side button { min-height: 2.6rem; padding: 0; } #ccall { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; width: 158px; } #ccall button { min-width: 0; } #chist { font-size: .85rem; color: var(--dim); min-height: 1.2em; } #cmid { display: grid; gap: .4rem; justify-items: center; }
+  @media (max-width: 1080px) { #side { position: static; order: 2; width: calc(100% - 1.5rem); max-width: 30rem; margin: 0 auto .8rem; grid-template-columns: auto 1fr auto; gap: .3rem .8rem; align-items: center; background: #211c26; padding: .6rem .8rem; } main { display: flex; flex-direction: column; } #bar { order: 1; } #foot { order: 3; } #side h2, #chist { display: none; } #coin { width: 72px; height: 72px; } #ccall { grid-template-columns: 5rem; width: auto; } #cmid { gap: .2rem; } #cbet { width: 100%; max-width: 190px; } #cmsg { font-size: .95rem; } }
+  @media (min-width: 1081px) { #side { min-height: 0; } }
   /* the part you press */
   #bar { width: 100%; max-width: 62rem; margin: 0 auto; padding: .7rem 1rem 1.2rem; display: grid; grid-template-columns: auto 1fr auto; gap: .5rem 1.5rem; align-items: center; }
   #msg { grid-column: 1 / -1; text-align: center; font: 700 1.4rem/1.15 var(--head); min-height: 1.6rem; }
@@ -106,13 +116,27 @@
 <g transform="translate(232 262)"><path d="M0 18L74 0L112 30L112 66L36 84L0 56Z" fill="#17131b"/><path d="M0 18L74 0L112 30L36 48Z" fill="#3a3340"/><path d="M4 30L30 50V72L4 54Z" fill="#fbf7ec"/></g>
 <path d="M-1600 668Q0 624 1600 668V720H-1600Z" fill="#1a0e08" opacity=".45"/><path d="M-1600 682Q0 638 1600 682V720H-1600Z" fill="url(#rail)"/><path d="M-1600 690Q0 646 1600 690" fill="none" stroke="#a56a43" stroke-width="3" opacity=".7"/>
 <g transform="translate(-440 672)"><ellipse cy="14" rx="48" ry="14" fill="#120a06"/><path d="M-32 -74H32L26 12Q0 22 -26 12Z" fill="#cfe5ea" opacity=".3"/><path d="M-29 -46H29L25 10Q0 19 -25 10Z" fill="#c9761d" opacity=".88"/><rect x="-18" y="-44" width="22" height="22" rx="4" fill="#fff" opacity=".45" transform="rotate(12 -8 -34)"/><ellipse cy="-74" rx="32" ry="8" fill="none" stroke="#e8f5f8" stroke-width="3" opacity=".8"/></g>
-</svg><div id="bank" class="stack"></div><div id="betstack" class="stack"></div><div id="paystack" class="stack"></div><div id="cards"></div><div id="dt" class="tot" hidden></div><div id="pt" class="tot" hidden></div><div id="bubble" aria-live="polite"></div><div id="pop" aria-hidden="true"></div></div></div>
+</svg><div id="bank" class="stack"></div><div id="betstack" class="stack"></div><div id="betstack2" class="stack"></div><div id="paystack" class="stack"></div><div id="cards"></div><div id="dt" class="tot" hidden></div><div id="pt" class="tot" hidden></div><div id="pt2" class="tot" hidden></div><div id="bubble" aria-live="polite"></div><div id="pop" aria-hidden="true"></div></div></div>
+<section id="side" aria-label="Coin flip side bet"><h2>Side action</h2><div id="coin"><div id="cflip"><svg class="cf mini" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="#b97a12"/><circle r="86" fill="#ffcb52"/><circle r="86" fill="none" stroke="#e2a126" stroke-width="5" stroke-dasharray="4 9"/><g transform="translate(0 4) scale(.8)">  <g fill="#2b282f"><circle cx="-60" cy="-52" r="29"/><circle cx="60" cy="-52" r="29"/></g><g fill="#e3a2a6"><circle cx="-62" cy="-56" r="15"/><circle cx="62" cy="-56" r="15"/></g>
+  <path d="M0 78C-30 78 -34 50 -56 34C-84 12 -82 -62 0 -66C82 -62 84 12 56 34C34 50 30 78 0 78Z" fill="#a5a3ac"/>
+  <path d="M0 74C-26 74 -30 46 -48 30C-72 8 -66 -40 -30 -42C-14 -42 -6 -30 0 -18C6 -30 14 -42 30 -42C66 -40 72 8 48 30C30 46 26 74 0 74Z" fill="#fbf7f0"/>
+  <g transform="translate(-31 -6)"><ellipse rx="19" ry="21" fill="#4c4a52"/><g class="m idle sad smug shock"><circle r="12" fill="#17151b"/><circle cx="4" cy="-4" r="3.8" fill="#fff"/></g><rect class="lid" x="-15" y="-15" width="30" height="30" rx="13" fill="#4c4a52"/><path class="m smug" d="M-17 -17H17V-2Q0 -9 -17 -2Z" fill="#6b6872"/><g class="m shock"><circle r="17" fill="#fff"/><circle r="6" fill="#17151b"/></g><path class="m dead" d="M-9 -9L9 9M9 -9L-9 9" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/></g><g transform="translate(31 -6)"><ellipse rx="19" ry="21" fill="#4c4a52"/><g class="m idle sad smug shock"><circle r="12" fill="#17151b"/><circle cx="4" cy="-4" r="3.8" fill="#fff"/></g><rect class="lid" x="-15" y="-15" width="30" height="30" rx="13" fill="#4c4a52"/><path class="m smug" d="M-17 -17H17V-2Q0 -9 -17 -2Z" fill="#6b6872"/><g class="m shock"><circle r="17" fill="#fff"/><circle r="6" fill="#17151b"/></g><path class="m dead" d="M-9 -9L9 9M9 -9L-9 9" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/></g>
+  <path class="m sad" d="M-52 -28L-20 -38M52 -28L20 -38" stroke="#4c4a52" stroke-width="6" stroke-linecap="round"/>
+  <g stroke="#8b8992" stroke-width="2" stroke-linecap="round"><path d="M-20 44L-68 38M-20 50L-66 56M20 44L68 38M20 50L66 56"/></g>
+  <path class="m idle" d="M-18 56Q0 68 18 56" fill="none" stroke="#3a3037" stroke-width="4" stroke-linecap="round"/>
+  <path class="m sad" d="M-15 66Q0 54 15 66" fill="none" stroke="#3a3037" stroke-width="4" stroke-linecap="round"/>
+  <g class="m smug"><path d="M-27 50Q0 60 27 50Q20 76 0 76T-27 50Z" fill="#3a3037"/><path d="M-20 54l4 9 5-7 5 8 6-8 6 8 5-8 5 7 4-9Q0 62 -20 54Z" fill="#fff"/></g>
+  <ellipse class="m shock" cy="66" rx="10" ry="12" fill="#3a3037"/>
+  <g class="m dead"><path d="M-18 56Q0 66 18 56" fill="none" stroke="#3a3037" stroke-width="4"/><path d="M0 60H17V80A8.500 8.500 0 0 1 0 80Z" fill="#ef7f8e"/></g>
+  <ellipse cy="40" rx="15" ry="11" fill="#e58e97"/><ellipse cx="-4" cy="36" rx="5" ry="3" fill="#f7c3c7"/>
+  <path d="M-76 -30C-70 -84 70 -84 76 -30C40 -46 -40 -46 -76 -30Z" fill="#23875a"/><path d="M-76 -30C-40 -46 40 -46 76 -30C92 -20 88 -12 80 -14C40 -30 -40 -30 -80 -14C-88 -12 -92 -20 -76 -30Z" fill="#4fd08f" opacity=".86"/>
+</g></svg><svg class="cf tl" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="#b97a12"/><circle r="86" fill="#ffcb52"/><circle r="86" fill="none" stroke="#e2a126" stroke-width="5" stroke-dasharray="4 9"/><path d="M-46 58C22 66 58 22 40 -18C26 -52 -26 -46 -24 -12C-22 10 8 10 8 -8" fill="none" stroke="#a5666b" stroke-width="25" stroke-linecap="round"/><path d="M-46 58C22 66 58 22 40 -18C26 -52 -26 -46 -24 -12C-22 10 8 10 8 -8" fill="none" stroke="#e3a2a6" stroke-width="17" stroke-linecap="round"/></svg></div></div><div id="cmid"><p id="cmsg" role="status">Call it in the air.</p><div id="cbet"><button id="cless" aria-label="Lower the coin bet">−</button><strong id="camt"></strong><button id="cmore" aria-label="Raise the coin bet">+</button></div></div><div id="ccall"><button class="go" data-call="H">Heads</button><button class="go" data-call="T">Tails</button></div><p id="chist"></p></section>
 <div id="bar">
   <p id="msg" role="status"></p>
   <div class="num"><span>Balance</span><strong id="chips"></strong></div>
   <div id="act">
     <div id="betting"><div class="row" id="chiprow"></div><div class="row" style="margin-top:.5rem"><button id="clear">Clear</button><button id="allin">All in</button><button class="go" id="deal">Deal</button></div></div>
-    <div class="row" id="playing"><button class="go" id="hit">Hit</button><button class="go" id="stand">Stand</button><button id="double">Double down</button></div>
+    <div class="row" id="playing"><button class="go" id="hit">Hit</button><button class="go" id="stand">Stand</button><button id="double">Double</button><button id="split">Split</button></div>
     <div class="row" id="over"><button class="go" id="restart">Refill 5,000</button></div>
   </div>
   <div class="num"><span>Bet</span><strong id="bet"></strong></div>
@@ -144,11 +168,12 @@ const Bank = (() => {
 })();
 const KEY = 'frigate-blackjack', $ = id => document.getElementById(id), n = x => x.toLocaleString('en-US');
 const HELLO = 'Place your bet. Your balance follows you to every game.';
-const fresh = () => Bank.link({ bet: 0, phase: 'bet', player: [], dealer: [], deck: [], msg: HELLO, sound: false }, 'chips');
+const fresh = () => Bank.link({ bet: 0, phase: 'bet', hands: [], at: 0, dealer: [], deck: [], msg: HELLO, sound: false, cstep: 2, hist: '' }, 'chips');
 
+const again = () => { const { sound, cstep, hist, bet } = g; g = fresh(); Object.assign(g, { sound, cstep, hist }); };
 // While a hand is live, the bet has already left "chips". Results are banked before the cards move, so a refresh can't undo a hand.
 let g = fresh();
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase) g = Bank.link(s, 'chips'); } catch {}
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase) g = Bank.link(s, 'chips'); if (!g.hands) { g.hands = g.player && g.player.length ? [{ c: g.player, stake: g.bet }] : []; g.at = 0; } if (g.cstep == null) { g.cstep = 2; g.hist = ''; } } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
 
 const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SUITS = ['\u2660','\u2665','\u2666','\u2663'];
@@ -166,38 +191,52 @@ const total = hand => {
 };
 const natural = hand => hand.length === 2 && total(hand) === 21;
 
+const SIDE = ['Left', 'Right'], cur = () => g.hands[g.at], staked = () => (g.hands || []).reduce((t, h) => t + h.stake, 0);
 function finish(payout, msg, out) {
-  g.chips += payout; g.phase = 'done'; g.msg = msg; g.out = out; g.paid = payout; g.staked = g.bet;
+  g.chips += payout; g.phase = 'done'; g.msg = msg; g.out = out; g.paid = payout; g.staked = staked();
   if (g.chips < Bank.LOW) { g.phase = 'lost'; g.msg = msg + ' You\'re broke. The house thanks you.'; }
 }
 function deal() {
-  g.bet = Math.min(g.bet, g.chips); g.chips -= g.bet; g.deck = shuffled(); g.out = null;
-  g.player = [g.deck.pop(), g.deck.pop()]; g.dealer = [g.deck.pop(), g.deck.pop()];
+  g.bet = Math.min(g.bet, g.chips); g.chips -= g.bet; g.deck = shuffled(); g.out = null; g.at = 0;
+  g.hands = [{ c: [g.deck.pop(), g.deck.pop()], stake: g.bet }]; g.dealer = [g.deck.pop(), g.deck.pop()];
   g.phase = 'play'; g.msg = 'Your move.';
-  const p = natural(g.player), d = natural(g.dealer);
+  const p = natural(g.hands[0].c), d = natural(g.dealer);
   if (p && d) finish(g.bet, 'You both have blackjack. Bet returned.', 'push');
   else if (p) finish(g.bet + Math.floor(g.bet * 1.5), `Blackjack! You win ${n(Math.floor(g.bet * 1.5))}.`, 'bj');
   else if (d) finish(0, `Gus has blackjack. You lose ${n(g.bet)}.`, 'lose');
 }
-function hit() {
-  g.player.push(g.deck.pop());
-  const t = total(g.player);
-  if (t > 21) finish(0, `Bust with ${t}. You lose ${n(g.bet)}.`, 'bust');
-  else if (t === 21) stand();
+function next() {                                  // this hand is finished: on to the other one, or over to Gus
+  const h = cur(), t = total(h.c); g.at++;
+  while (g.at < g.hands.length && total(cur().c) === 21) g.at++;
+  if (g.at < g.hands.length) g.msg = (t > 21 ? `Left hand busts with ${t}.` : `Left hand has ${t}.`) + ' Now the right.';
+  else gusPlays();
 }
-function stand() {
-  while (total(g.dealer) < 17) g.dealer.push(g.deck.pop());
-  const p = total(g.player), d = total(g.dealer);
-  if (d > 21) finish(g.bet * 2, `Gus busts with ${d}. You win ${n(g.bet)}.`, 'dead');
-  else if (p > d) finish(g.bet * 2, `${p} beats ${d}. You win ${n(g.bet)}.`, 'win');
-  else if (p < d) finish(0, `Gus's ${d} beats ${p}. You lose ${n(g.bet)}.`, 'lose');
-  else finish(g.bet, `Tie at ${p}. Bet returned.`, 'push');
+function hit() { cur().c.push(g.deck.pop()); if (total(cur().c) >= 21) next(); }
+function stand() { next(); }
+function double() { const h = cur(); g.chips -= h.stake; h.stake *= 2; h.c.push(g.deck.pop()); next(); }
+const worth = c => c[0] === 'A' ? 11 : +c[0] || 10;
+const canSplit = () => g.phase === 'play' && g.hands.length === 1 && cur().c.length === 2 && worth(cur().c[0]) === worth(cur().c[1]);
+function split() {
+  const h = cur(), aces = h.c[0][0] === 'A'; g.chips -= h.stake;
+  g.hands = h.c.map(c => ({ c: [c], stake: h.stake })); for (const x of g.hands) x.c.push(g.deck.pop());
+  g.msg = 'Left hand first.';
+  if (aces) { g.at = 2; gusPlays(); } else if (total(cur().c) === 21) next();
 }
-function double() {
-  g.chips -= g.bet; g.bet *= 2;
-  hit();
-  if (g.phase === 'play') stand();
-  g.bet /= 2;                                      // the next hand goes back to the normal bet
+function gusPlays() {
+  if (g.hands.some(h => total(h.c) <= 21)) while (total(g.dealer) < 17) g.dealer.push(g.deck.pop());
+  const d = total(g.dealer), one = g.hands.length === 1; let paid = 0; const said = [];
+  for (const h of g.hands) { const p = total(h.c); h.res = p > 21 ? 'busts' : d > 21 || p > d ? 'wins' : p < d ? 'loses' : 'ties'; h.paid = h.res === 'wins' ? h.stake * 2 : h.res === 'ties' ? h.stake : 0; paid += h.paid; }
+  if (one) {
+    const h = g.hands[0], p = total(h.c), b = n(h.stake);
+    if (h.res === 'busts') finish(0, `Bust with ${p}. You lose ${b}.`, 'bust');
+    else if (d > 21) finish(paid, `Gus busts with ${d}. You win ${b}.`, 'dead');
+    else if (h.res === 'wins') finish(paid, `${p} beats ${d}. You win ${b}.`, 'win');
+    else if (h.res === 'loses') finish(0, `Gus's ${d} beats ${p}. You lose ${b}.`, 'lose');
+    else finish(paid, `Tie at ${p}. Bet returned.`, 'push');
+  } else {
+    const up = paid - staked(), [a, b] = g.hands.map(h => h.res), end = up > 0 ? `You win ${n(up)}.` : up < 0 ? `You lose ${n(-up)}.` : 'You break even.';
+    finish(paid, (d > 21 ? `Gus busts with ${d}. ` : '') + (a === b ? `Both hands ${{ busts: 'bust', wins: 'win', loses: 'lose', ties: 'tie' }[a]}. ` : `Left ${a}, right ${b}. `) + end, d > 21 ? 'dead' : up > 0 ? 'win' : up < 0 ? 'lose' : 'push');
+  }
 }
 
 // ---- Sound, all made on the spot
@@ -215,6 +254,8 @@ const QUIPS = {
   bust: ['Greedy. I respect it.', 'One card too many.', 'Ooh. So close to not that.'],
   sad: ['Fine. Take it.', 'I had plans for that.', 'Beginner\'s luck.', 'My boss is a raccoon. He\'ll be furious.'],
   bj: ['Were you counting?!', 'Oh, come ON.', 'I want to see your sleeves.'],
+  split: ['Two hands. Twice the regret.', 'Ooh, multitasking.', 'Double the donations.'],
+  coin: ['Gambling while you gamble. Beautiful.', 'That\'s my face on there, you know.', 'The tail is mine too.', 'I\'m not legally responsible for the coin.'],
   push: ['Let\'s call it a draw.', 'Nobody wins. Classic.'],
   dead: ['...', '(playing dead)', '(definitely dead)', '(do not check pulse)'],
   lost: ['There\'s a dumpster out back. I\'ll share.', 'Need a loan? I have half a bagel.']
@@ -235,7 +276,8 @@ const SPOT = [-222, 578], RAIL = [205, 694], HOUSE = [0, 300];
 const put = (id, [x, y], s = 1, o = 1) => { $(id).style.transform = `translate(${x}px, ${y}px) scale(${s})`; $(id).style.opacity = o; };
 const jump = (id, at, s, o) => { const e = $(id); e.style.transition = 'none'; put(id, at, s, o); e.offsetWidth; e.style.transition = ''; };
 
-let el = { p: [], d: [] }, shown = 0, busy = false, lock = 0;
+let el = { p: [[]], d: [] }, busy = false, lock = 0, flipping = false, handHold = 0, coinHold = 0;      // the holds are money already banked but not revealed yet
+const shown = () => g.chips - handHold - coinHold, cards = () => [...el.p.flat(), ...el.d];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, calm ? ms * .35 : ms));
 const label = c => ({ A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }[c[0]] || c[0]) + ' of ' + NAMES[c[1]];
 function make(c, down) {
@@ -245,83 +287,116 @@ function make(c, down) {
   return e;
 }
 function face(e, c) { const f = e.querySelector('.face'), s = c[1] + '\uFE0E'; f.classList.toggle('red', '\u2665\u2666'.includes(c[1])); f.innerHTML = `<span>${c[0]}</span><span class="s">${s}</span><span class="big">${s}</span>`; e.setAttribute('aria-label', label(c)); }
+const spread = (es, mid, y, size, gap, room) => { const k = es.length, a = Math.min(gap, room / Math.max(1, k - 1)), w = 100 * size + a * (k - 1), x = mid - w / 2; es.forEach((e, i) => e.style.transform = `translate(${x + a * i}px, ${y}px) rotate(${size < 1 ? 0 : (i - (k - 1) / 2) * 1.6}deg) scale(${size})`); return [x, w]; };
 function arrange() {
-  const k = el.p.length, a = Math.min(62, 240 / Math.max(1, k - 1)), x = 34 - (100 + a * (k - 1)) / 2; el.p.forEach((e, i) => e.style.transform = `translate(${x + a * i}px, 486px) rotate(${(i - (k - 1) / 2) * 1.6}deg)`);
-  const m = el.d.length, b = Math.min(88, 250 / Math.max(1, m - 1)), y = -(80 + b * (m - 1)) / 2; el.d.forEach((e, i) => e.style.transform = `translate(${y + b * i}px, 314px) scale(.8)`);
-  $('pt').style.transform = `translate(${x + 100 + a * (k - 1) + 14}px, 540px)`; $('dt').style.transform = `translate(${y - 62}px, 350px)`;
+  const two = el.p.length > 1, [dx] = spread(el.d, 0, 314, .8, 88, 250); $('dt').style.transform = `translate(${dx - 62}px, 350px)`;
+  el.p.forEach((es, i) => { const [x, w] = two ? spread(es, i ? 182 : -52, 484, .84, 42, 118) : spread(es, 34, 486, 1, 62, 240); $(i ? 'pt2' : 'pt').style.transform = two ? `translate(${x - 14}px, 572px)` : `translate(${x + w + 14}px, 540px)`; });
 }
 function totals(hole) {
-  const p = g.player.slice(0, el.p.length), d = g.dealer.slice(0, hole ? 1 : el.d.length);
-  for (const [id, h, w] of [['pt', p, 'You have '], ['dt', d, 'Gus shows ']]) { const t = total(h); $(id).hidden = !h.length; $(id).textContent = t; $(id).setAttribute('aria-label', w + t); $(id).classList.toggle('bust', t > 21); }
+  const live = g.phase === 'play' && g.hands.length > 1;
+  for (const [id, h, w] of [['pt', (g.hands[0] || { c: [] }).c.slice(0, el.p[0].length), 'You have '], ['pt2', el.p[1] ? g.hands[1].c.slice(0, el.p[1].length) : [], 'Right hand has '], ['dt', g.dealer.slice(0, hole ? 1 : el.d.length), 'Gus shows ']]) { const t = total(h); $(id).hidden = !h.length; $(id).textContent = t; $(id).setAttribute('aria-label', w + t); $(id).classList.toggle('bust', t > 21); }
+  el.p.forEach((es, i) => { const off = live && i !== g.at; es.forEach(e => e.classList.toggle('off', off)); $(i ? 'pt2' : 'pt').classList.toggle('now', live && !off); });
 }
-async function give(w, i, down) {
-  const e = make((w === 'p' ? g.player : g.dealer)[i], down); e.style.transition = 'none'; e.style.transform = 'translate(250px, 290px) rotate(28deg) scale(.7)'; $('cards').append(e); e.offsetWidth; e.style.transition = '';
-  el[w].push(e); sfx.card(); arrange(); await wait(250);
+const spots = () => g.hands.length > 1 ? [[SPOT[0] - 31, SPOT[1]], [SPOT[0] + 31, SPOT[1]]] : [SPOT];
+function stakes(list) { $('betstack').innerHTML = one(list[0] || 0); $('betstack2').innerHTML = one(list[1] || 0); $('bet').textContent = n(list.reduce((a, b) => a + b, 0)); }
+async function give(w, i, down, h = 0) {
+  const e = make((w === 'p' ? g.hands[h].c : g.dealer)[i], down); e.style.transition = 'none'; e.style.transform = 'translate(250px, 290px) rotate(28deg) scale(.7)'; $('cards').append(e); e.offsetWidth; e.style.transition = '';
+  (w === 'p' ? el.p[h] : el.d).push(e); sfx.card(); arrange(); await wait(250);
 }
-function sweep() { for (const e of [...el.p, ...el.d]) { e.style.transform = 'translate(-330px, 280px) rotate(-30deg) scale(.6)'; e.style.opacity = 0; setTimeout(() => e.remove(), 320); } el = { p: [], d: [] }; $('pt').hidden = $('dt').hidden = true; }
+function sweep() { for (const e of cards()) { e.style.transform = 'translate(-330px, 280px) rotate(-30deg) scale(.6)'; e.style.opacity = 0; setTimeout(() => e.remove(), 320); } el = { p: [[]], d: [] }; $('pt').hidden = $('pt2').hidden = $('dt').hidden = true; }
 
-function meters() { $('chips').textContent = n(shown); $('bank').innerHTML = many(shown); }
+function meters() { $('chips').textContent = n(shown()); $('bank').innerHTML = many(shown()); }
 function ui() {
   const live = g.phase === 'play', betting = g.phase === 'bet' || g.phase === 'done';
-  if (betting) g.bet = Math.min(g.bet, g.chips);
-  if (!busy) { shown = g.chips; $('msg').textContent = g.msg; $('bet').textContent = n(g.bet); $('betstack').innerHTML = one(g.bet); jump('betstack', SPOT); }
+  const have = g.chips - coinHold;
+  if (betting && !flipping) g.bet = Math.min(g.bet, have);
+  if (!busy) { $('msg').textContent = g.msg; stakes(live ? g.hands.map(h => h.stake) : [g.bet]); const at = live ? spots() : [SPOT]; jump('betstack', at[0]); jump('betstack2', at[1] || SPOT, 1, at[1] ? 1 : 0); }
   meters();
   $('betting').hidden = !(betting && !busy); $('over').hidden = !(g.phase === 'lost' && !busy); $('playing').hidden = !(busy || live);
-  $('hit').disabled = $('stand').disabled = busy; $('double').disabled = busy || g.player.length !== 2 || g.chips < g.bet;
-  document.querySelectorAll('[data-add]').forEach(b => { const v = +b.dataset.add; b.disabled = g.bet + v > g.chips; b.hidden = v >= 5000 && v > g.chips; });
-  $('allin').disabled = g.bet === g.chips; $('clear').disabled = $('deal').disabled = !g.bet;
+  $('hit').disabled = $('stand').disabled = busy; const h = live && cur(); $('double').disabled = busy || !h || h.c.length !== 2 || have < h.stake; $('split').hidden = busy || !canSplit(); $('split').disabled = have < (h ? h.stake : 0);
+  document.querySelectorAll('[data-add]').forEach(b => { const v = +b.dataset.add; b.disabled = g.bet + v > have; b.hidden = v >= 5000 && v > have; });
+  $('allin').disabled = g.bet === have; $('clear').disabled = !g.bet; $('deal').disabled = !g.bet || g.bet > have;
+  coinUi();
   $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound);
   save();
 }
 function still() {                                 // put everything where it belongs with no animation (page load, refresh)
-  $('cards').replaceChildren(); el = { p: [], d: [] }; const live = g.phase === 'play';
-  el.p = g.player.map(c => make(c)); el.d = g.dealer.map((c, i) => make(c, live && i === 1)); $('cards').append(...el.d, ...el.p); arrange(); totals(live);
+  $('cards').replaceChildren(); $('pt2').hidden = true; const live = g.phase === 'play';
+  el = { p: g.hands.length ? g.hands.map(h => h.c.map(c => make(c))) : [[]], d: g.dealer.map((c, i) => make(c, live && i === 1)) }; $('cards').append(...el.d, ...el.p.flat()); arrange(); totals(live);
   jump('bank', RAIL); jump('paystack', HOUSE, .6, 0); if (live) { mood('idle'); quip('play'); } else react(); ui();
 }
 async function settle() {
   const up = g.paid - g.staked, win = up > 0; react(); sfx[g.out === 'bj' ? 'bj' : g.out === 'dead' ? 'dead' : win ? 'win' : g.out === 'push' ? 'chip' : 'lose']();
-  $('msg').textContent = g.msg; $('pop').className = 'on' + (win ? '' : up ? ' bad' : ' meh'); $('pop').textContent = g.out === 'bj' ? 'BLACKJACK! +' + n(up) : win ? '+' + n(up) : up ? '\u2212' + n(-up) : 'PUSH';
-  if (win) { $('paystack').innerHTML = one(up); jump('paystack', HOUSE, .6, 0); await wait(120); put('paystack', [SPOT[0] - 74, SPOT[1] - 4]); await wait(650); sfx.chip(); }
+  $('msg').textContent = g.msg; $('pop').className = 'on' + (win ? '' : up ? ' bad' : ' meh'); $('pop').textContent = g.out === 'bj' ? 'BLACKJACK! +' + n(up) : win ? '+' + n(up) : up ? '\u2212' + n(-up) : g.hands.length > 1 ? 'EVEN' : 'PUSH';
+  const wins = g.hands.length > 1 ? g.hands.reduce((t, h) => t + Math.max(0, h.paid - h.stake), 0) : up;
+  if (wins > 0) { $('paystack').innerHTML = one(wins); jump('paystack', HOUSE, .6, 0); await wait(120); put('paystack', [SPOT[0] - 74, SPOT[1] - 4]); await wait(650); sfx.chip(); }
   else await wait(500);
-  if (g.paid) { put('betstack', RAIL, 1, 0); put('paystack', RAIL, 1, 0); } else put('betstack', HOUSE, .5, 0);
-  await wait(420); shown = g.chips; meters(); await wait(380); $('pop').className = win ? '' : up ? 'bad' : 'meh';
+  const go = (id, back) => back ? put(id, RAIL, 1, 0) : put(id, HOUSE, .5, 0), split2 = g.hands.length > 1;
+  go('betstack', split2 ? g.hands[0].paid : g.paid); if (split2) go('betstack2', g.hands[1].paid); if (wins > 0) put('paystack', RAIL, 1, 0);
+  await wait(420); handHold = 0; meters(); await wait(380); $('pop').className = win ? '' : up ? 'bad' : 'meh';
 }
 async function act(fn) {
   if (busy || performance.now() < lock) return;
-  busy = true; audio(); const before = g.chips, newHand = fn === deal;
+  busy = true; audio(); const newHand = fn === deal, was = g.hands.map(h => h.stake).join();
   if (newHand) { sweep(); mood('idle'); }
-  fn(); save();
-  const stake = newHand ? (g.phase === 'play' ? g.bet : g.staked) : fn === double ? g.bet : 0;
-  if (stake) { shown = before - stake; const on = fn === double ? stake * 2 : stake; $('bet').textContent = n(on); $('betstack').innerHTML = one(on); sfx.chip(); }
+  fn(); save(); handHold = g.phase === 'play' ? 0 : g.paid;
+  if (fn === split) { const [a, b] = el.p[0]; el.p = [[a], [b]]; arrange(); $('pt').hidden = true; quip('split'); jump('betstack2', SPOT, 1, 1); }
+  if (newHand || was !== g.hands.map(h => h.stake).join()) { stakes(g.hands.map(h => h.stake)); spots().forEach((at, i) => put(i ? 'betstack2' : 'betstack', at)); if (newHand) jump('betstack2', SPOT, 1, 0); sfx.chip(); }
   ui();
   if (newHand) { $('msg').textContent = 'Cards are coming.'; $('bubble').textContent = 'Good luck.'; await wait(200); await give('p', 0); await give('d', 0); await give('p', 1); await give('d', 1, true); totals(true); }
-  while (el.p.length < g.player.length) { await give('p', el.p.length); totals(true); }
+  if (fn === split) await wait(380);
+  for (let h = 0; h < g.hands.length; h++) while (el.p[h].length < g.hands[h].c.length) { await give('p', el.p[h].length, false, h); totals(true); }
   if (g.phase !== 'play') {
     await wait(300); face(el.d[1], g.dealer[1]); el.d[1].classList.remove('down'); sfx.card(); await wait(420); totals(false);
     while (el.d.length < g.dealer.length) { await wait(330); await give('d', el.d.length); totals(false); }
     await wait(250); await settle(); lock = performance.now() + 250;
-  } else { $('msg').textContent = g.msg; if (newHand || Math.random() < .5) quip('play'); }
+  } else { $('msg').textContent = g.msg; totals(true); if (newHand || (fn !== split && Math.random() < .5)) quip('play'); }
   busy = false; ui();
 }
 const on = (id, fn) => $(id).addEventListener('click', fn);
 for (const [v, c, t] of [...DENOMS].reverse().slice(1)) { const b = document.createElement('button'); b.className = 'chip'; b.dataset.add = v; b.style.setProperty('--c', c); b.textContent = t; b.setAttribute('aria-label', 'Add ' + n(v)); b.addEventListener('click', () => { audio(); g.bet += v; sfx.chip(); ui(); }); $('chiprow').append(b); }
-on('allin', () => { audio(); g.bet = g.chips; sfx.chip(); ui(); }); on('clear', () => { g.bet = 0; ui(); });
-on('deal', () => act(deal)); on('hit', () => act(hit)); on('stand', () => act(stand)); on('double', () => act(double));
-on('restart', () => { Bank.refill(); const s = g.sound; g = fresh(); g.sound = s; still(); });
+on('allin', () => { audio(); g.bet = g.chips - coinHold; sfx.chip(); ui(); }); on('clear', () => { g.bet = 0; ui(); });
+on('deal', () => act(deal)); on('hit', () => act(hit)); on('stand', () => act(stand)); on('double', () => act(double)); on('split', () => act(split));
+on('restart', () => { if (flipping) return; Bank.refill(); again(); still(); });
 on('sound', () => { g.sound = !g.sound; audio(); sfx.chip(); ui(); });
 
+// ---- The coin: a straight 50/50 that pays even money, and it doesn't care what the cards are doing
+const STEPS = [100, 500, 1000, 5000, 25000, 100000, 1000000, Infinity]; let turnBy = 0;
+const coinBet = () => Math.min(STEPS[g.cstep], g.chips - coinHold);
+function coinUi() {
+  const have = g.chips - coinHold, a = coinBet(), no = flipping || have < Bank.LOW;
+  $('camt').textContent = STEPS[g.cstep] >= have && have ? 'All in' : n(a); $('camt').setAttribute('aria-label', 'Coin bet ' + n(a));
+  $('cless').disabled = flipping || !g.cstep; $('cmore').disabled = flipping || STEPS[g.cstep] >= have; document.querySelectorAll('[data-call]').forEach(b => b.disabled = no);
+  $('chist').textContent = g.hist ? 'Last: ' + [...g.hist].join(' ') : 'Even money';
+}
+async function flip(call) {
+  const a = coinBet(); if (flipping || a < 1 || g.chips - coinHold < Bank.LOW) return;
+  audio(); flipping = true; const side = Math.random() < .5 ? 'H' : 'T', won = side === call;
+  if (won) coinHold = a * 2; g.chips += won ? a : -a; save();      // banked before it lands
+  $('cmsg').textContent = `${n(a)} on ${call === 'H' ? 'heads' : 'tails'}...`; sfx.chip(); ui();
+  const c = $('cflip'), from = turnBy; turnBy = Math.ceil(turnBy / 360) * 360 + 1800 + (side === 'T' ? 180 : 0);
+  if (c.animate && !calm) await c.animate([{ transform: `translateY(0) rotateX(${from}deg)` }, { transform: `translateY(-46px) scale(1.15) rotateX(${(from + turnBy) / 2}deg)`, easing: 'ease-in' }, { transform: `translateY(0) rotateX(${turnBy}deg)` }], { duration: 1050, easing: 'ease-out' }).finished; else await wait(500);
+  c.style.transform = `rotateX(${turnBy}deg)`; coinHold = 0; flipping = false; g.hist = (g.hist + side).slice(-8);
+  $('cmsg').textContent = `${side === 'H' ? 'Heads' : 'Tails'}! You ${won ? 'win' : 'lose'} ${n(a)}.`; sfx[won ? 'win' : 'lose']();
+  if (g.phase !== 'play' && g.phase !== 'lost' && g.chips < Bank.LOW) { g.phase = 'lost'; g.msg = 'The coin cleaned you out. You\'re broke.'; if (!busy) react(); }
+  if (!busy && g.phase !== 'lost' && Math.random() < .3) quip('coin');
+  ui();
+}
+document.querySelectorAll('[data-call]').forEach(b => b.addEventListener('click', () => flip(b.dataset.call)));
+on('cless', () => { const have = g.chips - coinHold; do g.cstep--; while (g.cstep > 0 && STEPS[g.cstep] >= have); ui(); }); on('cmore', () => { g.cstep++; ui(); });
+
 function fit() {
-  const W = document.documentElement.clientWidth, s = Math.max(.46, Math.min(W / 610, (innerHeight - $('stage').offsetTop - 205) / 720, 1.25));
-  $('stage').style.height = 716 * s + 'px'; $('room').style.transform = `scale(${s})`;
+  const W = document.documentElement.clientWidth, s = Math.max(.46, Math.min(W / 610, (innerHeight - $('stage').getBoundingClientRect().top - scrollY - (W > 1080 ? 205 : 310)) / 720, 1.25));
+  $('stage').style.height = 716 * s + 'px'; $('room').style.transform = `scale(${s})`; document.documentElement.style.setProperty('--sidetop', Math.max(12, 716 * s - $('side').offsetHeight - 14) + 'px');
 }
 addEventListener('resize', fit);
 // The bank can change while you're in another game, so check it on the way in.
 function sync() {
-  if (busy) return;
+  if (busy || flipping) return;
   if (g.phase !== 'play') {
     if (/and you win\.|You win!$/.test(g.msg)) g.msg = HELLO;       // left over from when the games had a finish line
     if (g.phase === 'won') g.phase = 'done';
-    if (g.phase === 'lost' && g.chips >= Bank.LOW) { const s = g.sound; g = fresh(); g.sound = s; }
+    if (g.phase === 'lost' && g.chips >= Bank.LOW) again();
     else if (g.phase !== 'lost' && g.chips < Bank.LOW) { g.phase = 'lost'; g.msg = 'You\'re broke. Time for a refill.'; }
   }
   still();
