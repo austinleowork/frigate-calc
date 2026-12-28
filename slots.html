@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ghost frigate slots (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --deep: #0e1a20; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503; --glow: #8ff0d2; --brass: #b98d45; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--deep); color: var(--text); font: 400 1rem/1.4 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid var(--line); }
+  header a { color: #e6ebe9; }
+  #frigate b { color: var(--lamp); }
+  main { --w: min(100vw - 1.5rem, 56rem, (100dvh - 20.4rem) * 1.6667); width: max(var(--w), min(100vw - 1.5rem, 24rem)); margin: 0 auto; padding: .6rem 0 .8rem; display: flex; flex-direction: column; gap: .5rem; }
+  h1 { font: 800 1.9rem/1 var(--head); color: var(--glow); }
+  .marquee { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: center; }
+  #jackpots { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; }
+  #jackpots div { text-align: center; padding: .25rem .1rem .3rem; border-radius: .3rem; background: #17272e; font: 800 clamp(.95rem, 2.7vw, 1.45rem)/1 var(--head); font-variant-numeric: tabular-nums; }
+  #jackpots span { display: block; font-size: .85rem; font-weight: 700; margin-bottom: .15rem; }
+  #jackpots .hit { background: var(--lamp); color: var(--ink); }
+  #pots { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
+  #pots div { display: flex; align-items: center; justify-content: center; gap: .5rem; height: 2.9rem; font-weight: 600; font-size: .95rem; line-height: 1.1; border-radius: .3rem; }
+  #pots canvas { width: 4.05rem; height: 2.7rem; flex: none; }
+  #pots .on { background: #24414a; }
+  #stage { position: relative; border: 5px solid var(--brass); border-radius: .5rem; overflow: hidden; background: #0b151a; }
+  #reels { display: block; width: 100%; aspect-ratio: 840 / 504; touch-action: manipulation; cursor: pointer; }
+  #pick { position: absolute; inset: 0; background: rgba(8,16,20,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: .5rem; }
+  #pick p { font: 700 1.5rem/1 var(--head); text-align: center; }
+  #coins { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(.25rem, 1vw, .6rem); width: min(92%, 30rem); }
+  #coins button { height: clamp(2.7rem, 9vw, 5.2rem); border-radius: 5rem; border: 3px solid #7a5a22; background: #d9ae5a; color: #5b3f10; font: 800 clamp(1rem, 3vw, 1.5rem)/1 var(--head); cursor: pointer; }
+  #coins button:hover:not(:disabled) { background: #f0c976; }
+  #coins button:disabled { cursor: default; background: #17272e; color: var(--text); border-color: var(--line); }
+  #coins button.win { background: var(--lamp); color: var(--ink); border-color: #fff; }
+  #msg { font: 700 1.35rem/1.15 var(--head); min-height: 1.15em; text-align: center; }
+  .bar { display: grid; grid-template-columns: 1.2fr auto 1fr auto; gap: .5rem 1.2rem; align-items: center; }
+  .meter span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; line-height: 1.1; }
+  .meter strong { font: 800 clamp(1.6rem, 5vw, 2.4rem)/1 var(--head); font-variant-numeric: tabular-nums; }
+  #win.lit { color: var(--lamp); }
+  .bet { display: flex; align-items: center; gap: .5rem; }
+  .bet .meter { min-width: 4.2rem; text-align: center; }
+  button.b { font: 700 1.3rem/1 var(--head); min-width: 2.9rem; min-height: 2.9rem; padding: 0 .8rem; border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: #e6ebe9; cursor: pointer; }
+  button.b:hover:not(:disabled) { border-color: var(--lamp); }
+  button.b:disabled { opacity: .4; cursor: default; }
+  button.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 8rem; min-height: 3.3rem; font-size: 1.7rem; font-weight: 800; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; color: var(--dim); align-items: center; }
+  .foot button { font: 600 1rem/1 Barlow, system-ui, sans-serif; background: none; border: 1px solid #59666c; border-radius: .4rem; color: var(--text); min-height: 2.4rem; padding: 0 .8rem; cursor: pointer; }
+  details { margin-top: .4rem; }
+  summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
+  details p { margin: .3rem 0 .7rem; max-width: 65ch; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: .15rem 1.4rem .15rem 0; }
+  @media (max-width: 640px) {
+    .bar { grid-template-columns: 1fr 1fr; }
+    .bar #go { order: 4; min-width: 0; }
+    #pots div { font-size: .82rem; gap: .25rem; }
+    #pots canvas { width: 3rem; height: 2rem; }
+    .marquee { grid-template-columns: 1fr; gap: .3rem; }
+    #winbox { order: 2; } .bet { order: 3; }
+    #msg { min-height: 2.3em; }
+  }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <div class="marquee"><h1>Ghost Frigate</h1><div id="pots"></div></div>
+  <div id="jackpots"></div>
+  <div id="stage">
+    <canvas id="reels" role="img" aria-label="Slot reels"></canvas>
+    <div id="pick" hidden><p id="picktext"></p><div id="coins"></div></div>
+  </div>
+  <p id="msg" role="status"></p>
+  <div class="bar">
+    <div class="meter"><span>Balance</span><strong id="bal"></strong></div>
+    <div class="bet"><button class="b" id="less" aria-label="Lower bet">−</button><div class="meter"><span>Bet</span><strong id="bet"></strong></div><button class="b" id="more" aria-label="Raise bet">+</button></div>
+    <div class="meter" id="winbox"><span>Win</span><strong id="win">0</strong></div>
+    <button class="b go" id="go">Spin</button>
+  </div>
+  <div class="foot"><span id="stats"></span><button id="sound"></button></div>
+  <details><summary>How it works and what it pays</summary>
+    <p>Match 3 or more from the left on any of 25 lines. Every bonus prize is a multiple of your bet.</p>
+    <p><b>Ghost bonus:</b> the captain on reel 1 plus any gem starts it, and gems can also set it off alone. He eats every diamond on the board and any coin behind him. Diamonds make him bigger, and growing earns spins.</p>
+    <p><b>Green, Extra spins:</b> some prizes carry +1 spin. <b>Red, Bigger board:</b> 8 wide instead of 5, with prize boosts. <b>Blue, Cargo drop:</b> extra coins or diamonds fall in. Land more than one color and they stack.</p>
+    <p><b>Free games:</b> 3, 4 or 5 moons pay 2, 10 or 50 times your bet, plus 6 free spins on better reels.</p>
+    <p><b>Jackpot pick:</b> any wild can start it. Match three. Like the real machines, the prize is set before you pick, and the piles of gems up top are just for show.</p>
+    <table id="paytable"></table>
+  </details>
+</main>
+<script>
+// ---- The math. Every prize is a multiple of the total bet. The whole spin, bonuses included, is decided before anything moves.
+const JACKPOTS = { GRAND: 1000, MAJOR: 250, MAXI: 75, MINOR: 25, MINI: 10 };
+const PICK_ODDS = [['MINI', 66], ['MINOR', 25], ['MAXI', 6.5], ['MAJOR', 1.6], ['GRAND', .9]];
+const GEMS = ['green', 'red', 'blue'];
+const PAYS = { ship: [40, 140, 600], wheel: [28, 90, 340], lantern: [21, 68, 230], anchor: [18, 52, 170], A: [9, 27, 90], K: [9, 24, 75], Q: [8, 20, 60], J: [8, 18, 52] };   // per line, 3/4/5 in a row
+const COMMON = [['ship', 6], ['wheel', 8], ['lantern', 9], ['anchor', 10], ['A', 13], ['K', 13], ['Q', 14], ['J', 14]];
+const REELS = {
+  base: { first: [...COMMON, ['moon', 2.9], ['ghost', 3.1]], rest: [...COMMON, ['moon', 2.9], ['wild', 3.6], ['green', .62], ['red', .62], ['blue', .62]] },
+  free: { first: [...COMMON, ['moon', 2.2], ['ghost', 6]], rest: [...COMMON, ['moon', 2.2], ['wild', 6.5], ['green', .85], ['red', .85], ['blue', .85]] }
+};
+const LINES = ['11111','00000','22222','01210','21012','00100','22122','12221','10001','01110','21112','10101','12121','01010','21212','11011','11211','02020','20202','00200','22022','02220','20002','01211','21011'].map(l => [...l].map(Number));
+const PRIZES = [[.5, 57], [1, 24], [2, 9.5], [3, 4], [5, 2], ['MINI', .9], ['MINOR', .28], [50, .09], [100, .045]];
+const BOOSTS = [[1, 48], [2, 28], [5, 15], [10, 6], [20, 2.2], [50, .8]];
+const GROW = [[5, 3, 3], [9, 4, 2], [12, 5, 1], [15, 6, 1], [18, 7, 1], [21, 8, 1]];     // diamonds eaten, new width, spins earned
+const TUNE = { burst: .02, pick: .0072, diamond: .021, coin: .05, tag: .13, boost: .3, drop: .3 };
+const SCATTER_PAYS = { 3: 2, 4: 10, 5: 50 };
+
+const pickFrom = table => { let r = Math.random() * table.reduce((t, e) => t + e[1], 0); for (const e of table) if ((r -= e[1]) < 0) return e[0]; return table[0][0]; };
+const chance = p => Math.random() < p;
+const worth = v => JACKPOTS[v] || v;
+
+function ghostBonus(gems) {
+  const has = c => gems.some(g => g.color === c), cols = has('red') ? 8 : 5, rows = 5;
+  let size = 2, x = cols === 8 ? 3 : 1, y = 1, spins = 5, eaten = 0, total = 0, level = 0;
+  const steps = [];
+  const wide = () => size, tall = () => Math.min(size, 5), levels = GROW.filter(g => g[1] <= cols);
+  const eat = d => {                                          // drift just far enough to cover it
+    if (d.x < x) x = d.x; else if (d.x >= x + wide()) x = d.x - wide() + 1;
+    if (d.y < y) y = d.y; else if (d.y >= y + tall()) y = d.y - tall() + 1;
+    total += worth(d.v) + (d.boost || 0); eaten++; if (d.tag) spins++;
+    const e = { item: d, x, y, size, spins, total, eaten };
+    if (levels[level] && eaten >= levels[level][0]) {
+      const grew = levels[level++]; size = grew[1]; spins += grew[2];
+      x = Math.max(0, Math.min(cols - wide(), x)); y = Math.max(0, Math.min(rows - tall(), y));
+      Object.assign(e, { grew: grew[2], x2: x, y2: y, size2: size, spins });
+    }
+    return e;
+  };
+  const near = list => { const left = [...list], out = []; let px = x, py = y; while (left.length) { left.sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py)); const d = left.shift(); out.push(d); px = d.x; py = d.y; } return out; };
+  const start = { x, y, size, spins };
+  const free = shuffle([...Array(cols * rows).keys()]).map(i => ({ x: i % cols, y: Math.floor(i / cols) }));
+  const opening = gems.map((g, i) => ({ ...free[i], kind: 'diamond', v: g.v }));
+  steps.push({ items: opening, eats: near(opening).map(eat), coins: [], spins, total });
+  while (spins > 0 && steps.length < 60) {
+    spins--;
+    const full = size >= cols, items = [], used = new Set(), shown = spins;
+    const put = (cx, cy, kind, dropped) => { used.add(cx + ',' + cy); items.push({ x: cx, y: cy, kind, dropped, v: pickFrom(PRIZES), tag: has('green') && !full && chance(TUNE.tag) }); };
+    for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < cols; cx++) { const r = Math.random(); if (!full && r < TUNE.diamond) put(cx, cy, 'diamond'); else if (r > 1 - TUNE.coin) put(cx, cy, 'coin'); }
+    if (has('blue') && chance(TUNE.drop)) {
+      const kind = !full && chance(.4) ? 'diamond' : 'coin';
+      const spots = shuffle([...Array(cols * rows).keys()]).map(i => [i % cols, Math.floor(i / cols)]).filter(([cx, cy]) => !used.has(cx + ',' + cy) && (kind === 'diamond' || cx >= x && cx < x + wide() && cy >= y && cy < y + tall()));
+      for (const [cx, cy] of spots.slice(0, 2)) put(cx, cy, kind, true);
+    }
+    const diamonds = near(items.filter(i => i.kind === 'diamond'));
+    if (has('red') && diamonds.length && chance(TUNE.boost)) diamonds[0].boost = pickFrom(BOOSTS);
+    const eats = diamonds.map(eat);
+    const coins = items.filter(i => i.kind === 'coin' && i.x >= x && i.x < x + wide() && i.y >= y && i.y < y + tall());
+    if (has('red') && !diamonds.length && coins.length && chance(TUNE.boost)) coins[0].boost = pickFrom(BOOSTS);
+    for (const c of coins) { total += worth(c.v) + (c.boost || 0); if (c.tag) spins++; }
+    steps.push({ items, eats, coins, shown, spins, total });
+  }
+  return { colors: GEMS.filter(has), cols, rows, start, steps, win: total };
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function oneSpin(set) {
+  const grid = [0, 1, 2, 3, 4].map(c => [0, 1, 2].map(() => pickFrom(c ? REELS[set].rest : REELS[set].first)));
+  const s = { set, grid, values: {}, lines: [], win: 0 }, flat = grid.flat();
+  LINES.forEach((line, i) => {
+    const sym = grid[0][line[0]]; if (!PAYS[sym]) return;
+    let k = 1; while (k < 5 && (grid[k][line[k]] === sym || grid[k][line[k]] === 'wild')) k++;
+    if (k >= 3) s.lines.push({ i, k, sym, win: PAYS[sym][k - 3] / 25 });
+  });
+  s.win = s.lines.reduce((t, l) => t + l.win, 0);
+  const moons = flat.filter(x => x === 'moon').length;
+  if (moons >= 3) { s.free = 6; s.moonPay = SCATTER_PAYS[Math.min(5, moons)]; s.win += s.moonPay; }
+  if (flat.includes('wild') && chance(TUNE.pick)) { s.jackpot = pickFrom(PICK_ODDS); s.win += JACKPOTS[s.jackpot]; }
+  let gems = [];
+  grid.forEach((col, c) => col.forEach((x, r) => { if (GEMS.includes(x)) { const v = pickFrom(PRIZES); s.values[c + ',' + r] = v; gems.push({ color: x, v }); } }));
+  if (gems.length) {
+    const ghost = grid[0].includes('ghost');
+    if (!ghost) gems = GEMS.filter(c => gems.some(g => g.color === c) && chance(TUNE.burst)).flatMap(c => gems.filter(g => g.color === c));
+    if (gems.length) { s.bonus = ghostBonus(gems); s.burst = !ghost; s.win += s.bonus.win; }
+  }
+  return s;
+}
+function wholeSpin() {
+  const spins = [oneSpin('base')]; let left = spins[0].free || 0;
+  while (left > 0 && spins.length < 100) { const s = oneSpin('free'); left += (s.free || 0) - 1; s.left = left; spins.push(s); }
+  return { spins, win: spins.reduce((t, s) => t + s.win, 0) };
+}
+
+// ---- State. The result is banked in "bal" the moment you spin; the screen just catches up.
+const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-slot', START = 5000;
+const BETS = [50, 100, 250, 500, 1000, 2500, 5000];
+let g = { bal: START, best: START, big: 0, bet: 0, refills: 0, piles: [4, 5, 3], sound: false };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Number.isFinite(s.bal)) g = { ...g, ...s }; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
+if (g.bal < BETS[0]) refill();
+function refill() { g.bal = START; g.refills++; save(); }
+let shown = g.bal, won = 0, busy = false, hurry = false, slam = false;
+const bet = () => BETS[g.bet];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- Sound, all synthesized
+let ac = null, master = null, drone = null;
+function audio() {
+  if (!g.sound) return null;
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.gain.value = .5; const lim = ac.createDynamicsCompressor(); master.connect(lim); lim.connect(ac.destination); }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(f, len, { type = 'sine', vol = .2, to = f, at = 0, wob = 0 } = {}) {
+  const c = audio(); if (!c) return; const t = c.currentTime + at, o = c.createOscillator(), v = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + len);
+  if (wob) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 6; lg.gain.value = wob; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + len); }
+  v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, len / 4)); v.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(v); v.connect(master); o.start(t); o.stop(t + len + .02);
+}
+function noise(len, freq, vol) {
+  const c = audio(); if (!c) return; const b = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; v.gain.value = vol; s.connect(f); f.connect(v); v.connect(master); s.start();
+}
+const NOTES = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 29];
+const note = i => 220 * 2 ** (NOTES[Math.min(i, NOTES.length - 1)] / 12);
+const sfx = {
+  spin: () => noise(.25, 900, .25), stop: () => { noise(.09, 420, .8); tone(95, .1, { to: 55, vol: .35 }); }, tick: () => tone(1300, .03, { type: 'square', vol: .03 }),
+  ghost: () => { tone(300, 1.1, { to: 760, vol: .22, wob: 22 }); tone(302, 1.3, { to: 520, vol: .12, wob: 30, at: .1 }); }, gem: i => [0, 4, 7].forEach((k, j) => tone(660 * 2 ** ((k + i * 2) / 12), .3, { vol: .12, at: j * .06 })),
+  eat: i => { tone(note(i % 13) * 2, .2, { type: 'triangle', vol: .25 }); tone(note(i % 13) * 4, .3, { vol: .08, at: .04 }); }, grow: () => { tone(130, .7, { to: 520, type: 'sawtooth', vol: .1 }); [0, 4, 7, 12].forEach((k, j) => tone(330 * 2 ** (k / 12), .35, { type: 'triangle', vol: .2, at: .25 + j * .08 })); },
+  win: big => { const run = big ? [0, 4, 7, 12, 7, 12, 16, 19, 24] : [0, 4, 7, 12]; run.forEach((k, j) => { tone(440 * 2 ** (k / 12), .28, { type: 'triangle', vol: .22, at: j * .09 }); if (big) tone(220 * 2 ** (k / 12), .3, { type: 'square', vol: .05, at: j * .09 }); }); },
+  moon: () => [0, 7, 12, 19].forEach((k, j) => tone(523 * 2 ** (k / 12), .6, { vol: .14, at: j * .1 })), flip: () => { noise(.05, 3000, .25); tone(880, .12, { type: 'triangle', vol: .15 }); }
+};
+function setDrone(on) {      // low creaky-ship hum during bonuses
+  if (drone) { const d = drone; drone = null; d.v.gain.setTargetAtTime(.0001, ac.currentTime, .3); setTimeout(() => d.o.forEach(o => o.stop()), 1500); }
+  const c = on && audio(); if (!c) return;
+  const v = c.createGain(); v.gain.value = .0001; v.gain.setTargetAtTime(.075, c.currentTime, .6); v.connect(master);
+  drone = { v, o: [55, 82.4, 110.6, 130.8].map((f, i) => { const o = c.createOscillator(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f; o.connect(v); o.start(); return o; }) };
+}
+
+// ---- Art. Each symbol is drawn once, in a box from -50 to 50.
+const TAU = Math.PI * 2, W = 840, H = 504, CW = 168;
+const cv = $('reels'), cx = cv.getContext('2d'), RES = Math.min(2, Math.max(1.5, devicePixelRatio || 1));
+cv.width = W * RES; cv.height = H * RES;
+const circle = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (f) { c.fillStyle = f; c.fill(); } };
+const path = (c, pts, f) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (f) { c.fillStyle = f; c.fill(); } };
+const text = (c, t, x, y, size, fill, edge = '#10181c', w = size * .16) => { c.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (w) { c.strokeStyle = edge; c.lineWidth = w; c.strokeText(t, x, y + size * .04); } c.fillStyle = fill; c.fillText(t, x, y + size * .04); };
+const HUE = { green: ['#0f7a4b', '#1fb872', '#8df5bd'], red: ['#8e1620', '#d8303a', '#ff9c98'], blue: ['#16478f', '#2f7fe0', '#a5d2ff'], white: ['#7d9db0', '#cfe6f0', '#ffffff'] };
+function gem(c, hue, s = 1) {
+  const [a, b, d] = HUE[hue]; c.save(); c.scale(s, s);
+  path(c, [[-24, -34], [24, -34], [42, -12], [0, 42], [-42, -12]], b);
+  path(c, [[-42, -12], [-18, -12], [0, 42]], a); path(c, [[42, -12], [18, -12], [0, 42]], a); path(c, [[-24, -34], [-18, -12], [-42, -12]], d); path(c, [[24, -34], [18, -12], [42, -12]], a); path(c, [[-24, -34], [0, -34], [-18, -12]], b); path(c, [[-18, -12], [0, -34], [18, -12]], d);
+  c.restore();
+}
+function coin(c) { circle(c, 0, 3, 41, '#6f4d17'); circle(c, 0, 0, 41, '#d9a441'); circle(c, 0, 0, 34, '#b07d26'); circle(c, 0, 0, 32, '#f0c25c'); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 37, 3.5, 4.4); c.stroke(); }
+function ghost(c, t = 0, mouth = 0) {           // the captain: our own ghost, tricorn and all
+  const w = i => Math.sin(t * 3 + i * 1.7) * 2.6;
+  c.beginPath(); c.moveTo(-34, 6); c.bezierCurveTo(-36, -34, 36, -34, 34, 6); c.lineTo(36, 34 + w(0));
+  for (let i = 0; i < 4; i++) { const x = 36 - i * 18; c.quadraticCurveTo(x - 4.5, 50 + w(i), x - 9, 38 + w(i)); c.quadraticCurveTo(x - 13.5, 28 + w(i + 1), x - 18, 36 + w(i + 1)); }
+  c.closePath(); const f = c.createLinearGradient(0, -30, 0, 48); f.addColorStop(0, '#d8fff1'); f.addColorStop(.55, '#8ff0d2'); f.addColorStop(1, 'rgba(70,190,165,.55)'); c.fillStyle = f; c.fill();
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.moveTo(-17, 12); c.quadraticCurveTo(-8, 5, 0, 11); c.quadraticCurveTo(8, 5, 17, 12); c.quadraticCurveTo(12, 34 + w(2), 0, 38 + w(1)); c.quadraticCurveTo(-12, 34 + w(3), -17, 12); c.fill();   // beard
+  c.fillStyle = '#16343a'; c.beginPath(); c.ellipse(0, 18, 7 + mouth * 5, 3 + mouth * 8, 0, 0, TAU); c.fill();
+  for (const s of [-1, 1]) { c.fillStyle = '#16343a'; c.beginPath(); c.ellipse(13 * s, -4, 7.5, 9, 0, 0, TAU); c.fill(); circle(c, 13 * s + 1, -3, 3.4, '#ffb21a'); }
+  c.fillStyle = '#23252d'; c.beginPath(); c.moveTo(-46, -13); c.quadraticCurveTo(-30, -22, -24, -40); c.quadraticCurveTo(0, -54, 24, -40); c.quadraticCurveTo(30, -22, 46, -13); c.quadraticCurveTo(0, -32, -46, -13); c.fill();
+  c.strokeStyle = '#d9a441'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-44, -14); c.quadraticCurveTo(0, -33, 44, -14); c.stroke(); circle(c, 0, -34, 5.5, '#d9a441');
+}
+const ART = {
+  ship(c) { path(c, [[-40, 14], [40, 14], [28, 36], [-28, 36]], '#7a4a25'); path(c, [[-40, 14], [40, 14], [38, 19], [-38, 19]], '#d9a441'); c.fillStyle = '#4a2d18'; c.fillRect(-14, -42, 4, 56); c.fillRect(12, -34, 4, 48); for (const [x, y, w, h] of [[-12, -36, 36, 21], [-12, -12, 42, 22], [15, -28, 28, 17], [15, -8, 32, 18]]) { c.fillStyle = '#e9efe6'; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.quadraticCurveTo(x + w / 2 + 6, y + h / 2, x + w / 2, y + h); c.quadraticCurveTo(x, y + h - 7, x - w / 2, y + h); c.quadraticCurveTo(x - w / 2 + 6, y + h / 2, x - w / 2, y); c.fill(); } for (let i = -1; i < 2; i++) circle(c, i * 17, 26, 4, '#20140b'); path(c, [[-10, -46], [10, -41], [-10, -36]], '#d8303a'); },
+  wheel(c) { c.lineCap = 'round'; for (let i = 0; i < 8; i++) { c.save(); c.rotate(i * TAU / 8); c.strokeStyle = '#8a5528'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -40); c.stroke(); circle(c, 0, -41, 5, '#d9a441'); c.restore(); } c.strokeStyle = '#a4672f'; c.lineWidth = 11; circle(c, 0, 0, 25); c.stroke(); c.strokeStyle = '#d9a441'; c.lineWidth = 2.5; circle(c, 0, 0, 25); c.stroke(); circle(c, 0, 0, 10, '#d9a441'); circle(c, 0, 0, 4, '#5b3714'); },
+  lantern(c) { const glow = c.createRadialGradient(0, 4, 4, 0, 4, 48); glow.addColorStop(0, 'rgba(255,190,60,.75)'); glow.addColorStop(1, 'rgba(255,190,60,0)'); circle(c, 0, 4, 48, glow); c.strokeStyle = '#c0954a'; c.lineWidth = 4.5; c.beginPath(); c.arc(0, -30, 11, Math.PI, 0); c.stroke(); path(c, [[-14, -32], [14, -32], [23, -18], [-23, -18]], '#8b6426'); c.fillStyle = '#ffdf8a'; c.fillRect(-18, -18, 36, 44); path(c, [[0, -12], [9, 6], [5, 18], [-5, 18], [-9, 6]], '#ff8a1f'); path(c, [[0, 0], [4, 10], [0, 17], [-4, 10]], '#fff6cf'); c.fillStyle = '#8b6426'; c.fillRect(-21, -18, 5, 44); c.fillRect(16, -18, 5, 44); c.fillRect(-24, 26, 48, 9); },
+  anchor(c) { c.lineCap = 'round'; c.lineJoin = 'round'; for (const [col, w] of [['#4d626d', 12], ['#a9bdc6', 7]]) { c.strokeStyle = col; c.lineWidth = w; circle(c, 0, -31, 8); c.stroke(); c.beginPath(); c.moveTo(0, -22); c.lineTo(0, 36); c.moveTo(-17, -12); c.lineTo(17, -12); c.moveTo(-32, 8); c.quadraticCurveTo(-26, 36, 0, 37); c.quadraticCurveTo(26, 36, 32, 8); c.stroke(); } path(c, [[-41, 13], [-32, -3], [-22, 12]], '#a9bdc6'); path(c, [[41, 13], [32, -3], [22, 12]], '#a9bdc6'); },
+  wild(c) { circle(c, 0, -4, 40, '#2c2442'); c.fillStyle = '#efe8d2'; c.beginPath(); c.ellipse(0, -13, 23, 21, 0, 0, TAU); c.fill(); c.fillRect(-12, 0, 24, 15); for (const s of [-1, 1]) { c.fillStyle = '#2c2442'; c.beginPath(); c.ellipse(9.5 * s, -11, 6.5, 7.5, 0, 0, TAU); c.fill(); circle(c, 9.5 * s, -10, 2.6, '#8ff0d2'); } path(c, [[0, -4], [4, 3], [-4, 3]], '#2c2442'); text(c, 'WILD', 0, 29, 34, '#ffb21a'); },
+  moon(c) { const m = c.createRadialGradient(0, -6, 8, 0, -6, 48); m.addColorStop(0, '#fffbe2'); m.addColorStop(.7, '#f3df9c'); m.addColorStop(.72, 'rgba(243,223,156,.35)'); m.addColorStop(1, 'rgba(243,223,156,0)'); circle(c, 0, -6, 48, m); for (const [x, y, r] of [[-12, -18, 6], [11, -10, 8], [-6, 4, 4], [14, -26, 3.5]]) circle(c, x, y, r, 'rgba(190,160,90,.45)'); text(c, 'FREE', 0, 22, 25, '#fff'); text(c, 'GAMES', 0, 40, 20, '#8ff0d2'); },
+  ghost: c => ghost(c, .4)
+};
+for (const [l, col] of [['A', '#ff9d8a'], ['K', '#ffd27a'], ['Q', '#9fd8ff'], ['J', '#b9e8a4']]) ART[l] = c => text(c, l, 0, 0, 78, col, '#33474f', 11);
+for (const h of GEMS) ART[h] = c => gem(c, h, 1.05);
+let SPR = {};
+function makeSprites() { SPR = {}; for (const k in ART) { const s = document.createElement('canvas'); s.width = s.height = Math.round(CW * RES); const c = s.getContext('2d'); c.scale(s.width / 112, s.width / 112); c.translate(56, 56); ART[k](c); SPR[k] = s; } }
+const label = v => JACKPOTS[v] ? v : short(v * bet());
+const short = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 10000 ? +(a / 1000).toFixed(1) + 'k' : n(a);
+
+// ---- Scene drawing
+let scene = 'reels', now = 0;
+const R = { off: [0, 0, 0, 0, 0], strips: [], free: false, values: {}, glow: null, tease: -1 };
+let B = null, fx = [];
+const backdrop = document.createElement('canvas'); backdrop.width = W; backdrop.height = H;
+{ const c = backdrop.getContext('2d'), s = c.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#0d1c2b'); s.addColorStop(.62, '#1f4552'); s.addColorStop(.63, '#12303a'); s.addColorStop(1, '#0a1a20'); c.fillStyle = s; c.fillRect(0, 0, W, H); circle(c, 640, 110, 58, '#e9dfb4'); circle(c, 616, 96, 50, '#122a39'); for (let i = 0; i < 60; i++) circle(c, (i * 137) % W, (i * 71) % 290, i % 5 ? .9 : 1.7, 'rgba(255,255,255,.6)'); c.strokeStyle = 'rgba(143,240,210,.13)'; c.lineWidth = 2; for (let y = 335; y < H; y += 24) { c.beginPath(); for (let x = 0; x <= W; x += 20) c.lineTo(x, y + Math.sin(x / 34 + y) * 4); c.stroke(); } }
+function drawReels() {
+  cx.fillStyle = R.free ? '#1d2145' : '#10222a'; cx.fillRect(0, 0, W, H);
+  for (let c = 0; c < 5; c++) {
+    if (R.tease === c) { cx.fillStyle = `rgba(143,240,210,${.12 + .08 * Math.sin(now / 70)})`; cx.fillRect(c * CW, 0, CW, H); }
+    const strip = R.strips[c], off = R.off[c], first = Math.floor(off);
+    for (let r = first; r < first + 4; r++) {
+      const sym = strip[r]; if (!sym) continue;
+      const y = (r - off) * CW, lit = !R.glow || off || R.glow.has(c + ',' + r);
+      cx.globalAlpha = lit ? 1 : .28; const p = R.glow && lit ? 1 + .05 * Math.sin(now / 110) : 1, s = CW * p;
+      cx.drawImage(SPR[sym], c * CW + (CW - s) / 2, y + (CW - s) / 2, s, s);
+      const v = r < 3 && R.values[c + ',' + r]; if (v) text(cx, label(v), c * CW + CW / 2, y + CW * .5, 40, '#fff');
+    }
+    cx.globalAlpha = 1; if (c) { cx.fillStyle = '#06100f'; cx.fillRect(c * CW - 1.5, 0, 3, H); }
+  }
+  if (R.line) { cx.strokeStyle = '#ffb21a'; cx.lineWidth = 7; cx.lineJoin = 'round'; cx.beginPath(); LINES[R.line.i].slice(0, R.line.k).forEach((r, c) => cx.lineTo(c * CW + CW / 2, r * CW + CW / 2)); cx.stroke(); text(cx, n(R.line.win * bet()), CW * (R.line.k - 1) + CW / 2, LINES[R.line.i][R.line.k - 1] * CW + CW * .82, 44, '#ffb21a'); }
+}
+function drawBonus() {
+  cx.drawImage(backdrop, 0, 0, W, H);
+  const q = B.q, ox = (W - q * B.cols) / 2, oy = (H - q * B.rows) / 2 + (H - q * 5 > 4 ? 0 : 0), g2 = B.ghost;
+  for (let y = 0; y < B.rows; y++) for (let x = 0; x < B.cols; x++) { cx.fillStyle = 'rgba(6,16,20,.62)'; cx.fillRect(ox + x * q + 2, oy + y * q + 2, q - 4, q - 4); }
+  const gx = ox + g2.x * q, gy = oy + g2.y * q, gw = g2.w * q, gh = Math.min(g2.w, 5) * q;
+  cx.fillStyle = 'rgba(143,240,210,.17)'; cx.strokeStyle = '#8ff0d2'; cx.lineWidth = 5; cx.beginPath(); cx.rect(gx + 2, gy + 2, gw - 4, gh - 4); cx.fill(); cx.stroke();
+  cx.save(); const bob = Math.sin(now / 420) * 4; cx.translate(gx + gw / 2, gy + gh / 2 + bob); const s = Math.min(gw, gh) / 108; cx.scale(s * (gw > gh ? 1 + (gw / gh - 1) * .35 : 1), s); cx.globalAlpha = .92; ghost(cx, now / 1000, g2.bite); cx.restore();
+  for (const it of B.items) {
+    if (it.gone) continue; const drop = 1 - (1 - it.t) ** 3, x = ox + (it.x + .5) * q, y = oy + (it.y + .5) * q - (1 - drop) * (it.dropped ? 420 : 60);
+    cx.save(); cx.globalAlpha = Math.min(1, it.t * 2) * (it.fade ?? 1); cx.translate(x, y); cx.scale(q / 108, q / 108); it.kind === 'coin' ? coin(cx) : gem(cx, 'white', 1.05);
+    text(cx, label(it.v), 0, it.kind === 'coin' ? 0 : -4, JACKPOTS[it.v] ? 27 : 31, JACKPOTS[it.v] ? '#ffb21a' : '#fff');
+    if (it.boostOn) text(cx, '+' + label(it.boost), 0, -36, 27, '#ff9c98'); if (it.tag) text(cx, '+1 SPIN', 0, 36, 23, '#8df5bd'); cx.restore();
+  }
+  for (const c of B.colors) { /* small gems mark which features are running */ cx.save(); cx.translate(B.cols === 5 ? 60 : 26 + B.colors.indexOf(c) * 34, B.cols === 5 ? 330 + B.colors.indexOf(c) * 58 : H - 1); if (B.cols === 5) { cx.scale(.5, .5); gem(cx, c); } cx.restore(); }
+  if (B.cols === 5) { text(cx, 'SPINS', 82, 60, 32, '#a3afb0', '#10181c', 0); text(cx, String(B.spins), 82, 116, 84, '#fff'); text(cx, 'WON', W - 82, 60, 32, '#a3afb0', '#10181c', 0); text(cx, short(B.total * bet()), W - 82, 106, B.total * bet() >= 1e5 ? 42 : 54, '#ffb21a'); if (B.next) { text(cx, 'GROWS IN', W - 82, 330, 28, '#a3afb0', '#10181c', 0); text(cx, String(B.next), W - 82, 380, 64, '#cfe6f0'); } }
+}
+function drawFx(dt) {
+  fx = fx.filter(f => (f.t += dt) < f.len);
+  for (const f of fx) { const a = f.t / f.len; cx.globalAlpha = 1 - a * a; if (f.kind === 'text') text(cx, f.text, f.x, f.y - a * 50, f.size, f.color); else { cx.fillStyle = f.color; circle(cx, f.x + f.vx * f.t, f.y + f.vy * f.t + 500 * f.t * f.t, f.r); cx.fill(); } cx.globalAlpha = 1; }
+  if (banner) { cx.fillStyle = 'rgba(8,16,20,.8)'; cx.fillRect(0, H / 2 - 105, W, 210); const p = calm ? 1 : 1 + .03 * Math.sin(now / 130); cx.save(); cx.translate(W / 2, H / 2); cx.scale(p, p); text(cx, banner[0], 0, banner[1] ? -32 : 0, banner[0].length > 14 ? 78 : 96, '#8ff0d2'); if (banner[1]) text(cx, banner[1], 0, 50, 50, '#fff'); cx.restore(); }
+}
+let banner = null, last = 0, dirty = true;
+function frame(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t; now = t;
+  if (busy || dirty || fx.length || R.glow) { cx.setTransform(RES, 0, 0, RES, 0, 0); scene === 'reels' ? drawReels() : drawBonus(); drawFx(dt); dirty = false; }
+  requestAnimationFrame(frame);
+}
+const burst = (x, y, color, k = 14) => { if (!calm) for (let i = 0; i < k; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 260; fx.push({ t: 0, len: .7, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: 3 + Math.random() * 5, color }); } };
+
+// ---- Playing it out
+const pace = () => (hurry ? .22 : 1) * (calm ? .5 : 1);
+const wait = ms => new Promise(r => { const t0 = performance.now(); let left = ms, prev = t0; const f = () => { const t = performance.now(); left -= (t - prev) / pace(); prev = t; left <= 0 ? r() : setTimeout(f, Math.min(16, left)); }; f(); });
+const tween = (ms, fn) => new Promise(r => { let k = 0, prev = performance.now(); const f = () => { const t = performance.now(); k = Math.min(1, k + (t - prev) / pace() / ms); prev = t; fn(k); k < 1 ? setTimeout(f, 8) : r(); }; f(); });
+const ease = k => 1 - (1 - k) ** 3;
+const say = m => { $('msg').textContent = m; };
+async function credit(amount, ms = 500) {         // counts up on screen
+  if (!amount) return; const b0 = shown, w0 = won; $('win').classList.add('lit'); let tick = 0;
+  await tween(ms, k => { shown = b0 + amount * k; won = w0 + amount * k; if (k * 12 > tick) { tick++; sfx.tick(); } meters(); });
+  shown = b0 + amount; won = w0 + amount; meters();
+}
+const filler = set => pickFrom(REELS[set].rest);
+async function spinReels(s) {
+  const old = R.strips.map((st, c) => st.slice(0, 3)), stops = []; R.glow = R.line = null; R.free = s.set === 'free'; R.values = {};
+  const ghostIn = s.grid[0].includes('ghost'); let moons = 0, t = 520; slam = false;
+  const dur = s.grid.map((col, c) => { if (c) t += 190; if (c && ghostIn || moons >= 2 && c > 1) t += 420; moons += col.filter(x => x === 'moon').length; return t; });
+  const len = dur.map(d => Math.round(d / 48));
+  R.strips = s.grid.map((col, c) => [...col, ...Array.from({ length: len[c] }, () => filler(s.set)), ...old[c]]);
+  sfx.spin(); let at = 0, prev = performance.now(), done = Array(5).fill(false), seen = 0;
+  await new Promise(res => { const f = () => {
+    const p = performance.now(); at += (p - prev) / pace() * (slam ? 6 : 1); prev = p;
+    for (let c = 0; c < 5; c++) {
+      const k = Math.min(1, at / dur[c]); R.off[c] = (len[c] + 3) * (1 - k) ** 1.35;
+      if (k >= 1 && !done[c]) { done[c] = true; R.off[c] = 0; sfx.stop(); if (c === 0 && ghostIn) { sfx.ghost(); say('The captain is aboard. Any gem starts his bonus.'); }
+        s.grid[c].forEach((x, r) => { if (GEMS.includes(x)) { R.values[c + ',' + r] = s.values[c + ',' + r]; sfx.gem(seen++); burst(c * CW + CW / 2, r * CW + CW / 2, HUE[x][2]); const i = GEMS.indexOf(x); g.piles[i] = Math.min(9, g.piles[i] + 1); piles(); } if (x === 'moon') sfx.moon(); }); }
+    }
+    R.tease = (ghostIn && done[0] || moons >= 2 && done[1]) && !done[4] ? done.indexOf(false) : -1;
+    done[4] ? res() : setTimeout(f, 8);
+  }; f(); });
+  R.tease = -1; R.off = [0, 0, 0, 0, 0];
+}
+const cells = (s, test) => new Set(s.grid.flatMap((col, c) => col.map((x, r) => test(x) ? c + ',' + r : null)).filter(Boolean));
+async function showBanner(a, b, ms = 1500) { banner = [a, b]; await wait(ms); banner = null; }
+async function runSpin(s) {
+  await spinReels(s);
+  const lineWin = s.lines.reduce((t, l) => t + l.win, 0);
+  if (lineWin) {
+    R.glow = new Set(s.lines.flatMap(l => LINES[l.i].slice(0, l.k).map((r, c) => c + ',' + r)));
+    say(`${s.lines.length} line${s.lines.length > 1 ? 's' : ''}: ${n(lineWin * bet())}.`); sfx.win(lineWin >= 10);
+    const feature = s.bonus || s.free || s.jackpot || s.set === 'free', best = [...s.lines].sort((a, b) => b.win - a.win).slice(0, feature ? 1 : 3);
+    const count = credit(lineWin * bet(), Math.min(1800, 350 + lineWin * 60)); for (const l of best) { R.line = l; await wait(best.length > 1 ? 380 : 520); } R.line = null; await count;
+  }
+  if (s.free) { R.glow = cells(s, x => x === 'moon'); sfx.moon(); await showBanner(s.set === 'free' ? '6 MORE FREE GAMES' : '6 FREE GAMES', 'Plus ' + n(s.moonPay * bet())); await credit(s.moonPay * bet()); }
+  if (s.jackpot) { R.glow = cells(s, x => x === 'wild'); await wait(500); await jackpotPick(s.jackpot); }
+  if (s.bonus) { R.glow = cells(s, x => GEMS.includes(x) || x === 'ghost'); await playBonus(s); }
+}
+async function jackpotPick(prize) {
+  sfx.ghost(); await showBanner('JACKPOT PICK', 'Match three', 1300);
+  const others = shuffle(Object.keys(JACKPOTS).filter(k => k !== prize).flatMap(k => [k, k])).slice(0, 2 + Math.floor(Math.random() * 6));
+  const order = [...shuffle([prize, prize, ...others]), prize]; let i = 0;
+  $('picktext').textContent = 'Pick coins until three match'; $('pick').hidden = false; meters();
+  await new Promise(res => { $('coins').replaceChildren(...Array.from({ length: 12 }, (_, k) => { const b = document.createElement('button'); b.textContent = '?'; b.setAttribute('aria-label', 'Coin ' + (k + 1)); b.onclick = () => { if (i >= order.length) return; b.textContent = b.dataset.v = order[i++]; b.disabled = true; b.removeAttribute('aria-label'); sfx.flip(); if (i === order.length) res(); }; return b; })); $('coins').firstChild.focus({ preventScroll: true }); });
+  document.querySelectorAll('#coins button').forEach(b => { b.disabled = true; b.classList.toggle('win', b.dataset.v === prize); });
+  $('picktext').textContent = `${prize} jackpot: ${n(JACKPOTS[prize] * bet())}`; $('jp-' + prize).classList.add('hit'); say(`${prize} jackpot! ${n(JACKPOTS[prize] * bet())}.`); sfx.win(true);
+  await Promise.all([credit(JACKPOTS[prize] * bet(), 1500), wait(2300)]); $('pick').hidden = true; meters(); $('jp-' + prize).classList.remove('hit'); $('go').focus({ preventScroll: true });
+}
+const TITLES = { green: 'EXTRA SPINS', red: 'BIGGER BOARD', blue: 'CARGO DROP' };
+async function playBonus(s) {
+  const b = s.bonus, center = i => { const ox = (W - B.q * B.cols) / 2, oy = (H - B.q * 5) / 2; return [ox + (i.x + .5) * B.q, oy + (i.y + .5) * B.q]; };
+  b.colors.forEach(c => { g.piles[GEMS.indexOf(c)] = 1; $('pile-' + c).classList.add('on'); }); piles(); sfx.ghost(); setDrone(true);
+  await showBanner(b.colors.length > 2 ? 'ALL THREE!' : b.colors.map(c => TITLES[c]).join(' + '), s.burst ? 'The gems burst open' : 'Feed the captain', 1700);
+  const thresholds = GROW.filter(x => x[1] <= b.cols).map(x => x[0]), left = e => { const t = thresholds.find(t => t > e); return t ? t - e : 0; };
+  B = { cols: b.cols, rows: b.rows, q: Math.min(W / b.cols, H / b.rows), colors: b.colors, items: [], spins: b.start.spins, total: 0, next: left(0), ghost: { x: b.start.x, y: b.start.y, w: b.start.size, bite: 0 } };
+  scene = 'bonus'; meters(); let eaten = 0;
+  const status = () => say(`Spins left: ${B.spins}. Won: ${n(B.total * bet())}.${B.next ? ` Grows in ${B.next}.` : ' Fully grown!'}`);
+  const gulp = async it => { const [px, py] = center(it); B.ghost.bite = 1; it.gone = true; sfx.eat(eaten++); burst(px, py, it.kind === 'coin' ? '#f0c25c' : '#cfe6f0', 10); const v = worth(it.v) + (it.boost || 0); B.total += v; shown += v * bet(); won += v * bet(); $('win').classList.add('lit'); meters(); fx.push({ kind: 'text', t: 0, len: .9, text: '+' + short(v * bet()), x: px, y: py, size: 46, color: '#ffb21a' }); if (it.tag) { B.spins++; fx.push({ kind: 'text', t: 0, len: 1, text: '+1 SPIN', x: px, y: py + 44, size: 34, color: '#8df5bd' }); } status(); await wait(150); B.ghost.bite = 0; };
+  for (const [i, st] of b.steps.entries()) {
+    if (i) { B.spins = st.shown; sfx.spin(); } status();
+    B.items = st.items.map(x => ({ ...x, t: 0, ref: x })); const plain = B.items.filter(x => !x.dropped), extra = B.items.filter(x => x.dropped);
+    await tween(i ? 330 : 500, k => plain.forEach(x => x.t = k)); if (plain.length) sfx.stop();
+    if (extra.length) { fx.push({ kind: 'text', t: 0, len: 1.1, text: 'CARGO DROP', x: W / 2, y: 90, size: 60, color: '#a5d2ff' }); await tween(420, k => extra.forEach(x => x.t = k)); sfx.stop(); }
+    const boosted = B.items.find(x => x.boost); if (boosted) { boosted.boostOn = true; sfx.gem(3); burst(...center(boosted), '#ff9c98'); await wait(480); }
+    if (!i) await wait(500);
+    for (const e of st.eats) {
+      const it = B.items.find(x => x.ref === e.item), gx = B.ghost.x, gy = B.ghost.y;
+      if (gx !== e.x || gy !== e.y) await tween(280, k => { B.ghost.x = gx + (e.x - gx) * ease(k); B.ghost.y = gy + (e.y - gy) * ease(k); });
+      await gulp(it); B.next = left(e.eaten); status();
+      if (e.grew) { const o = { ...B.ghost }; sfx.grow(); await tween(520, k => { const z = ease(k); B.ghost.x = o.x + (e.x2 - o.x) * z; B.ghost.y = o.y + (e.y2 - o.y) * z; B.ghost.w = o.w + (e.size2 - o.w) * z; }); B.spins += e.grew; fx.push({ kind: 'text', t: 0, len: 1.3, text: `BIGGER! +${e.grew} SPIN${e.grew > 1 ? 'S' : ''}`, x: W / 2, y: H / 2, size: 72, color: '#8ff0d2' }); status(); await wait(450); }
+    }
+    for (const c of st.coins) await gulp(B.items.find(x => x.ref === c));
+    B.spins = st.spins; B.total = st.total; status(); await wait(i ? 260 : 350);
+    if (B.items.some(x => !x.gone)) await tween(130, k => B.items.forEach(x => x.fade = 1 - k)); B.items = [];
+  }
+  sfx.win(true); await showBanner(n(b.win * bet()), 'The captain is stuffed', 2000);
+  setDrone(false); b.colors.forEach(c => $('pile-' + c).classList.remove('on')); scene = 'reels'; R.glow = null; hurry = false; meters(); say(`Ghost bonus paid ${n(b.win * bet())}.`);
+}
+async function play() {
+  if (busy) { slam = true; if (scene === 'bonus') hurry = true; return; }
+  if (g.bal < BETS[0]) { refill(); shown = g.bal; won = 0; say('Fresh 5,000. The captain forgives you.'); return meters(); }
+  while (bet() > g.bal) g.bet--;
+  busy = true; hurry = false; audio(); const result = wholeSpin(), prize = Math.round(result.win * bet());
+  shown = g.bal - bet(); g.bal += prize - bet(); g.best = Math.max(g.best, g.bal); g.big = Math.max(g.big, prize); save();
+  won = 0; $('win').classList.remove('lit'); say(''); meters();
+  try {
+    for (const [i, s] of result.spins.entries()) { if (i) { say(`Free games left: ${s.left - (s.free || 0)}.`); if (i === 1) setDrone(true); } await runSpin(s); if (i || s.free) await wait(260); }
+    if (result.spins.length > 1) { setDrone(false); await showBanner('FREE GAMES OVER', 'This spin won ' + n(prize), 1700); }
+    else if (result.win >= 25 && !result.spins[0].bonus && !result.spins[0].jackpot) { sfx.win(true); await showBanner('BIG WIN', n(prize), 1600); }
+  } finally { setDrone(false); busy = false; hurry = false; banner = null; scene = 'reels'; shown = g.bal; R.free = false; }
+  if (!prize) say(''); if (g.bal < BETS[0]) say('Broke. Hit refill for a fresh 5,000.'); dirty = true; meters(); save();
+}
+
+// ---- Meters and buttons
+function meters() {
+  $('bal').textContent = n(shown); $('win').textContent = n(won); $('bet').textContent = n(bet());
+  const broke = !busy && g.bal < BETS[0]; $('go').textContent = busy ? (scene === 'bonus' ? 'Faster' : 'Stop') : broke ? 'Refill' : 'Spin';
+  $('go').disabled = !$('pick').hidden;
+  $('less').disabled = busy || !g.bet; $('more').disabled = busy || g.bet === BETS.length - 1 || BETS[g.bet + 1] > g.bal;
+  $('stats').textContent = busy ? $('stats').textContent : `Highest balance ${n(g.best)}. Biggest win ${n(g.big)}.` + (g.refills ? ` Refills ${g.refills}.` : '');
+  $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', g.sound);
+  for (const k in JACKPOTS) $('jp-' + k).lastChild.textContent = short(JACKPOTS[k] * bet());
+}
+function piles() { GEMS.forEach((h, i) => { const c = $('pile-' + h).firstChild.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 180, 120); const k = g.piles[i]; for (let j = 0; j < k; j++) { const row = j < 4 ? 0 : j < 7 ? 1 : 2, col = j - [0, 4, 7][row]; c.setTransform(1, 0, 0, 1, 27 + col * 42 + row * 21, 94 - row * 32); gem(c, h, .58); } }); }
+for (const k in JACKPOTS) { const d = document.createElement('div'), s = document.createElement('span'); d.id = 'jp-' + k; s.textContent = k; s.style.color = { GRAND: '#ff9c98', MAJOR: '#ffd27a', MAXI: '#d7b4ff', MINOR: '#a5d2ff', MINI: '#8df5bd' }[k]; d.append(s, ''); $('jackpots').append(d); }
+for (const [h, t] of [['green', 'Extra spins'], ['red', 'Bigger board'], ['blue', 'Cargo drop']]) { const d = document.createElement('div'), c = document.createElement('canvas'); d.id = 'pile-' + h; c.width = 180; c.height = 120; d.append(c, t); $('pots').append(d); }
+$('paytable').innerHTML = '<tr><th>Per line, times bet</th><th>3</th><th>4</th><th>5</th></tr>' + Object.entries(PAYS).map(([k, p]) => `<tr><td>${k[0].toUpperCase() + k.slice(1)}</td>${p.map(x => `<td>${+(x / 25).toFixed(2)}</td>`).join('')}</tr>`).join('');
+$('go').onclick = play; cv.onclick = () => { if (busy) play(); };
+$('less').onclick = () => { g.bet--; save(); dirty = true; meters(); }; $('more').onclick = () => { g.bet++; save(); dirty = true; meters(); };
+$('sound').onclick = () => { g.sound = !g.sound; save(); if (g.sound) { audio(); sfx.win(false); } else if (ac) { setDrone(false); ac.suspend(); } meters(); };
+addEventListener('keydown', e => { if (e.code === 'Space' && !/BUTTON|A|SUMMARY/.test(document.activeElement.tagName)) { e.preventDefault(); if (!e.repeat) play(); } });
+while (bet() > g.bal) g.bet--;
+R.strips = [['ship', 'ghost', 'K'], ['wheel', 'red', 'A'], ['wild', 'moon', 'anchor'], ['Q', 'green', 'lantern'], ['J', 'blue', 'ship']]; R.values = {};
+makeSprites(); piles(); say('Fake chips, real ghost. Run it up.'); meters(); requestAnimationFrame(frame);
+if (document.fonts) document.fonts.load('800 40px "Barlow Condensed"').then(() => { makeSprites(); dirty = true; }).catch(() => {});
+
+// Frigate light, so nobody misses one mid-spin.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
