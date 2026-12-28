@@ -44,9 +44,9 @@
   </div>
   <div class="foot"><span id="rec"></span><button id="sound"></button></div>
   <details><summary>How to drive</summary>
-    <p><b>Launch:</b> hold the button (or Space, or W) to rev. Start holding on the last yellow and let go when it turns green. Too few revs and the car bogs, too many and it spins its tires. Let go before green and that's a red light, which loses the race.</p>
+    <p><b>Launch:</b> hold the button (or Space, or W) to rev. Start holding on the last yellow and let go when it turns green. Your time off the line counts as much as your driving: around 0.2s is great, and over 0.3s is hard to win back. Let go before green and that's a red light, which loses the race.</p>
     <p><b>Shift:</b> tap when the needle is in the green, right before the redline. A perfect shift gives you a little kick. Late is slow and early is slower.</p>
-    <p><b>Nitro:</b> one shot per race (D or N). In first gear it just spins the tires, so save it for second or third.</p>
+    <p><b>Nitro:</b> one shot per race (D or N). In first gear it just spins the tires, so hit it the moment you shift into second.</p>
     <p>First across the line wins, and your reaction time counts. Rivals tune their cars to match yours, so a faster car gets you better times, not easier wins. No luck in your half, but they do have good and bad days. Bets top out at 250,000. Leaving mid-race loses the bet. Free runs count for your best time.</p></details>
 </main>
 <script>
@@ -80,7 +80,7 @@ const CARS = [
   { id: 'muscle', name: 'Loud Uncle', price: 1e6, line: 'Has opinions about your car.', grip: 8.2, power: 235, top: [18, 31, 45, 60, 78], nos: 1.3 },
   { id: 'wedge', name: 'Door Stop', price: 1e7, line: 'Very low. Very rude to speed bumps.', grip: 10.6, power: 322, top: [19, 32, 45, 58, 72, 90], nos: 1.28 },
   { id: 'hyper', name: 'Tax Write-Off', price: 1e8, line: 'Technically a business expense.', grip: 13.4, power: 455, top: [23, 38, 53, 68, 84, 106], nos: 1.26 }];
-const LAUNCH = [.6, .8], SWEET = [.91, .985], REV = t => t <= 0 ? .14 : t < 1.55 ? .14 + .86 * (1 - (1 - t / 1.55) ** 1.7) : .97 + .03 * Math.sin(t * 60);      // how the needle climbs while you hold
+const LAUNCH = [.6, .8], SWEET = [.91, .985], REV = t => t <= 0 ? .14 : t < .3 ? .14 + .47 * (t / .3) ** .8 : t < 1 ? .61 + .19 * (t - .3) / .7 : t < 1.6 ? .8 + .2 * (t - 1) / .6 : .97 + .03 * Math.sin(t * 60);      // how the needle climbs while you hold
 const pull = r => r < .3 ? .5 : r < .86 ? lerp(.5, 1, (r - .3) / .56) : r < .985 ? 1 : lerp(1, .05, clamp((r - .985) / .015, 0, 1));
 function newRun(car) { return { car, t: 0, v: 0, d: 0, g: 0, cut: 0, kick: 0, nos: 1.7, nosOn: false, slip: 0, bog: 0, good: 0, shifts: [], trap: 0 }; }
 const rpmOf = s => clamp(s.v / s.car.top[s.g], s.t < 1.2 && s.g === 0 ? .42 : .12, 1);
@@ -97,7 +97,7 @@ function step(s, dt) {
   if (d >= QUARTER && s.d < QUARTER) { const f = (QUARTER - s.d) / (d - s.d); s.et = s.t + dt * f; s.trap = v; } s.v = v; s.d = d; s.t += dt; return s;
 }
 // Rivals. "gap" is how far behind a flawless run they usually finish, "sd" how streaky they are, "pays" what beating them returns.
-const RIVALS = [{ id: 'nugget', name: 'Nugget', ride: 'the family hatchback', gap: 1.1, sd: .4, pays: 1.2 }, { id: 'chip', name: 'Chip', ride: 'a loaded log truck', gap: .6, sd: .3, pays: 1.5 }, { id: 'dizzy', name: 'Dizzy', ride: 'a hamster-powered micro', gap: .34, sd: .24, pays: 2 }, { id: 'gus', name: 'Gus', ride: 'a hearse. He brought his own', gap: .14, sd: .16, pays: 3 }, { id: 'boss', name: 'The Boss', ride: 'a gold garbage truck with a rocket', gap: -.02, sd: .12, pays: 6 }];
+const RIVALS = [{ id: 'nugget', name: 'Nugget', ride: 'the family hatchback', gap: 1.1, sd: .4, pays: 1.2 }, { id: 'chip', name: 'Chip', ride: 'a loaded log truck', gap: .6, sd: .3, pays: 1.5 }, { id: 'dizzy', name: 'Dizzy', ride: 'a hamster-powered micro', gap: .34, sd: .24, pays: 2 }, { id: 'gus', name: 'Gus', ride: 'a hearse. He brought his own', gap: .14, sd: .16, pays: 3 }, { id: 'boss', name: 'The Boss', ride: 'a gold garbage truck with a rocket', gap: 0, sd: .13, pays: 6 }];
 const bell = () => { let t = 0; for (let i = 0; i < 6; i++) t += Math.random(); return (t - 3) * 1.414; };
 const PERFECT = {}; for (const c of CARS) { const s = newRun(c); launch(s, .7); while (!s.et) { if (s.g < c.top.length - 1 && s.v / c.top[s.g] >= .955) shift(s); if (s.g === 1 && s.cut <= 0) nitro(s); step(s, 1 / 240); } PERFECT[c.id] = s.et; }
 const rivalTime = (car, r) => Math.max(PERFECT[car.id] + .05, PERFECT[car.id] + .18 + r.gap + bell() * r.sd);      // reaction included
@@ -165,15 +165,21 @@ function down() {
 }
 function up() {
   if (held === null) return; catchUp(); const rpm = REV(clock - held); held = null; if (phase === 'stage') { if (clock >= R.first) foul(); return; }
-  if (phase === 'run' && R.react === null) { R.react = clock - R.green; const q = launch(R.me, rpm); pop(q === 'perfect' ? 'PERFECT LAUNCH!' : q === 'spin' ? 'Wheelspin!' : 'Bogged down', q === 'perfect' ? '#7dffb0' : '#ff9d92', q === 'perfect' ? 52 : 44); if (q !== 'bog') shake = .3; if (hint()) say('Tap to shift when the needle hits green.'); btn(); }
+  if (phase === 'run' && R.react === null) { R.react = clock - R.green; const q = launch(R.me, rpm); pop(q === 'perfect' ? 'PERFECT LAUNCH!' : q === 'spin' ? 'Wheelspin!' : 'Bogged down', q === 'perfect' ? '#7dffb0' : '#ff9d92', q === 'perfect' ? 52 : 44); pop(`${R.react.toFixed(2)}s off the line${R.react < .2 ? '. Lightning!' : R.react < .3 ? '' : '. Too slow!'}`, R.react < .3 ? '#ffe08a' : '#ff9d92', 34); if (q !== 'bog') shake = .3; R.launch = q; if (hint()) say('Tap to shift when the needle hits green.'); btn(); }
 }
-function squirt() { if (phase !== 'run' || R.react === null || R.me.et) return; catchUp(); const q = nitro(R.me); if (!q) return; sfx.nos(); pop(q === 'spin' ? 'Nitro in first?! Wheelspin!' : 'NITRO!', q === 'spin' ? '#ff9d92' : '#7fd4ff', 52); shake = .5; btn(); }
+function squirt() { if (phase !== 'run' || R.react === null || R.me.et) return; catchUp(); const was = R.me.g, q = nitro(R.me); if (!q) return; R.nos = was + 1; sfx.nos(); pop(q === 'spin' ? 'Nitro in first?! Wheelspin!' : 'NITRO!', q === 'spin' ? '#ff9d92' : '#7fd4ff', 52); shake = .5; btn(); }
 function foul() { R.foul = true; R.react = clock - R.green; phase = 'run'; sfx.foul(); pop('RED LIGHT', '#ff5b5b', 74); shake = .4; settle(false); say(R.bet ? `Red light. You left ${(-R.react).toFixed(2)}s early and lost ${n(R.bet)}.` : `Red light. You left ${(-R.react).toFixed(2)}s early.`); setTimeout(done, 1900); btn(); }
 function settle(won) { if (R.won !== null) return; R.won = won; R.prize = won && R.bet ? Math.floor(R.bet * R.f.pays) : 0; g.bal += R.prize; g.live = null; if (won) g.wins++; bubble = { t: pick(TALK[R.f.id][won ? 'lost' : 'won']), until: clock + 5 }; save(); }
+// After a loss: the one thing that cost the most time
+function coach() {
+  const s = R.me, bad = k => s.shifts.filter(x => x === k).length, late = R.nos > 2 ? [0, 0, 0, .08, .16, .28][R.nos] || .28 : 0;
+  const costs = [[R.react - .18, `${R.react.toFixed(2)}s to leave the line. Aim for 0.2`], [R.launch === 'perfect' ? 0 : R.launch === 'spin' ? .46 : .35, R.launch === 'spin' ? 'the wheelspin at launch' : 'too few revs at launch'], [!R.nos ? .31 : R.nos === 1 ? .6 : late, !R.nos ? 'you never used the nitro' : R.nos === 1 ? 'nitro in 1st just spins the tires' : 'late nitro. Hit it as soon as you\'re in 2nd'], [bad('early') * .3 + bad('late') * .25 + bad('good') * .08, 'missed shifts']].sort((a, b) => b[0] - a[0])[0];
+  return costs[0] < .09 ? ' That was a great run. They were just faster this time.' : ` Biggest time loss: ${costs[1]}.`;
+}
 function crossed() {
   const s = R.me, et = Math.round(s.et * 1000) / 1000, old = g.times[g.car], rec = !old || et < old, top = !g.top || et < g.top; if (rec) g.times[g.car] = et; if (top) g.top = et; settle(R.react + s.et < R.them); save();
   const gap = Math.abs(R.them - R.react - s.et); slip = { et, mph: s.trap * 2.237, react: R.react, gap, rec, top: top && g.runs > 1, grades: s.shifts, won: R.won }; sfx[R.won ? 'win' : 'lose']();
-  say((R.won ? `You beat ${R.f.name} by ${gap.toFixed(2)}s` : `${R.f.name} got you by ${gap.toFixed(2)}s`) + (R.bet ? R.won ? `. You win ${n(R.prize - R.bet)}.` : `. You lose ${n(R.bet)}.` : '.') + (rec ? ' New best for this car!' : '')); if (R.won) for (let i = 0; i < 130; i++) bits.push({ x: W * Math.random(), y: -20 - Math.random() * 160, vx: (Math.random() - .5) * 90, vy: 90 + Math.random() * 190, t: 2.6 + Math.random() * 1.4, c: pick(PAINT) }); setTimeout(done, 2100); btn();
+  say((R.won ? `You beat ${R.f.name} by ${gap.toFixed(2)}s` : `${R.f.name} got you by ${gap.toFixed(2)}s`) + (R.bet ? R.won ? `. You win ${n(R.prize - R.bet)}.` : `. You lose ${n(R.bet)}.` : '.') + (rec ? ' New best for this car!' : '') + (R.won ? '' : coach())); if (R.won) for (let i = 0; i < 130; i++) bits.push({ x: W * Math.random(), y: -20 - Math.random() * 160, vx: (Math.random() - .5) * 90, vy: 90 + Math.random() * 190, t: 2.6 + Math.random() * 1.4, c: pick(PAINT) }); setTimeout(done, 2100); btn();
 }
 function done() { if (phase === 'done' || phase === 'idle') return; phase = 'done'; engine(null); lock = performance.now() + 500; ui(); }
 const theirPlace = t => R.foul && !R.f.ghost ? QUARTER * (Math.max(0, t) / R.them) ** 1.6 : t <= .18 ? 0 : QUARTER * ((t - .18) / (R.them - .18)) ** 1.6;
