@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>bubble craps (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --road: #1b2023; --road-2: #22292c; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503;
+    --felt: #1f5443; --felt-line: #d9d2b8; --head: "Barlow Condensed", "Arial Narrow", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--road-2); color: var(--text); font: 400 1rem/1.45 Barlow, system-ui, sans-serif; }
+  body.won { background: var(--lamp); color: var(--ink); --dim: var(--ink); }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .7rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid var(--line); }
+  header a { color: #e6ebe9; }
+  #frigate b { color: var(--lamp); }
+  main { width: 100%; max-width: 66rem; margin: 0 auto; padding: .8rem 1rem 1rem; display: flex; flex-direction: column; gap: .8rem; flex: 1; }
+  .top { display: grid; grid-template-columns: 20rem 1fr; gap: 2.5rem; align-items: center; }
+  #dome { width: 100%; aspect-ratio: 640 / 500; display: block; cursor: pointer; }
+  .bank { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; }
+  .bank span, .past-label { display: block; color: var(--dim); font-weight: 600; }
+  .bank strong { font: 800 clamp(2.4rem, 8vw, 3.6rem)/1 var(--head); font-variant-numeric: tabular-nums; }
+  #msg { font: 700 1.4rem/1.2 var(--head); min-height: 3.6em; margin: .6rem 0 .3rem; }
+  #past { display: flex; gap: .3rem; min-height: 1.9rem; margin-top: .2rem; }
+  #past i { min-width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: .3rem; font: 700 1.1rem/1 var(--head); background: #f7f3e8; color: var(--ink); }
+  #past i.seven { background: #b3211b; color: #fff; }
+  #board { display: grid; grid-template-columns: 1.65fr 1fr; gap: .6rem; user-select: none; -webkit-user-select: none; }
+  .felt { display: grid; gap: 1px; padding: 1px; background: var(--felt-line); border-radius: .4rem; overflow: hidden; }
+  #line { grid-template-columns: repeat(6, 1fr); grid-template-rows: 1.35fr repeat(4, 1fr); }
+  #props { grid-template-columns: repeat(4, 1fr); }
+  .felt button { position: relative; min-width: 0; min-height: 3rem; padding: .3rem .4rem; border: 0; background: var(--felt); color: #fff; cursor: pointer; text-align: center; font: 700 1.25rem/1.05 var(--head); touch-action: manipulation; }
+  .felt button small { display: block; font: 600 .82rem/1.25 Barlow, system-ui, sans-serif; color: #d5e4d9; }
+  .felt button:hover { background: #28705a; }
+  .felt button.closed { background: #1a4035; color: #8fab9f; cursor: default; }
+  .felt button.closed small { color: #8fab9f; }
+  .felt button.hit { background: var(--lamp); color: var(--ink); }
+  .felt button.hit small { color: var(--ink); }
+  .felt .number { font-size: 1.9rem; padding-bottom: 1.8rem; }
+  .felt .number.point { box-shadow: inset 0 0 0 4px #f7f3e8; }
+  .puck { position: absolute; top: .3rem; left: .3rem; font: 800 .8rem/1 var(--head); padding: .25rem .35rem; border-radius: 1rem; background: #f7f3e8; color: #14181a; }
+  .chip { position: absolute; right: .3rem; top: 50%; transform: translateY(-50%); min-width: 2rem; height: 2rem; padding: 0 .25rem; display: grid; place-items: center; border-radius: 1rem; background: #f7f3e8; color: var(--ink); border: 3px dashed #2a5da8; font: 800 .9rem/1 var(--head); box-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .chip.big { border-color: #b3211b; }
+  .stack { position: absolute; left: 0; right: 0; bottom: .25rem; display: flex; gap: .15rem; justify-content: center; }
+  .stack .chip { position: static; transform: none; height: 1.5rem; min-width: 1.6rem; font-size: .8rem; border-width: 2px; }
+  .stack .chip.come { background: #cfe3ff; } .stack .chip.dc { background: #ffd2cb; }
+  #props .chip, #line .odds .chip { height: 1.7rem; min-width: 1.7rem; border-width: 2px; }
+  #props .chip { top: .2rem; right: .2rem; transform: none; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .bar button { font: 700 1.2rem/1 var(--head); min-height: 2.9rem; padding: 0 1rem; border-radius: .4rem; border: 1px solid #59666c; background: var(--road); color: #e6ebe9; cursor: pointer; }
+  .bar button:hover:not(:disabled) { border-color: var(--lamp); }
+  .bar button[aria-pressed=true] { border-color: var(--lamp); box-shadow: inset 0 0 0 2px var(--lamp); }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  .bar .go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 6rem; }
+  .won .bar .go { background: var(--ink); border-color: var(--ink); color: var(--lamp); }
+  .gap { flex: 1; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--lamp); outline-offset: -3px; z-index: 2; }
+  @media (max-width: 760px) {
+    .top { grid-template-columns: 1fr; gap: .3rem; }
+    #dome { width: min(18rem, 80vw); margin: 0 auto; }
+    #msg { min-height: 3.6em; }
+    #board { grid-template-columns: 1fr; }
+    #line { grid-template-rows: none; }
+    #line .number { grid-column: span 2 !important; }
+    #props button { padding-bottom: 1.9rem; }
+    #props .chip { top: auto; bottom: .15rem; right: auto; left: 50%; transform: translateX(-50%); }
+    #line .odds { padding-right: 2.4rem; }
+    .bar { position: sticky; bottom: 0; z-index: 5; background: var(--road-2); padding: .6rem 0; margin-bottom: -1rem; gap: .4rem; }
+    .won .bar { background: var(--lamp); }
+    .bar button { padding: 0 .7rem; font-size: 1.1rem; }
+    .gap { display: none; }
+    .bar .go { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <div class="top">
+    <canvas id="dome" role="img" aria-label="Two dice in a glass dome"></canvas>
+    <div>
+      <div class="bank">
+        <div><span>Chips</span><strong id="chips"></strong></div>
+        <div><span>On the table</span><strong id="bet"></strong></div>
+      </div>
+      <p id="msg" role="status"></p>
+      <span class="past-label">Last rolls</span><div id="past"></div>
+    </div>
+  </div>
+  <div id="board"><div class="felt" id="line"></div><div class="felt" id="props"></div></div>
+  <div class="bar" id="playing">
+    <button data-chip="100">100</button><button data-chip="500">500</button><button data-chip="1000">1,000</button><button data-chip="all">All in</button>
+    <span class="gap"></span>
+    <button id="undo">Undo</button><button id="down">Take down</button><button class="go" id="roll">Roll</button>
+  </div>
+  <div class="bar" id="over"><button class="go" id="restart">Start over with 5,000</button></div>
+</main>
+<script>
+const START = 5000, GOAL = 25000, KEY = 'frigate-craps';
+const $ = id => document.getElementById(id), n = x => x.toLocaleString('en-US');
+const POINTS = [4, 5, 6, 8, 9, 10];
+
+// ---- Rules. Payouts are [win, per], rounded down to a whole chip like a casino does.
+const PLACE = { 4: [9, 5], 5: [7, 5], 6: [7, 6], 8: [7, 6], 9: [7, 5], 10: [9, 5] };
+const ODDS = { 4: [2, 1], 5: [3, 2], 6: [6, 5], 8: [6, 5], 9: [3, 2], 10: [2, 1] };
+const MAX_ODDS = { 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3 };
+const HARD = { 4: [7, 1], 6: [9, 1], 8: [9, 1], 10: [7, 1] };
+const pay = (amount, [win, per]) => Math.floor(amount * win / per);
+
+// Works out one roll. Returns the new table, plus what comes back to the player's chips.
+function resolve(bets, point, d1, d2) {
+  const t = d1 + d2, b = { ...bets }, out = { bets: b, point, back: 0, won: 0, lost: 0, hits: [] };
+  const win = (id, odds, keep) => { if (!b[id]) return; const w = pay(b[id], odds); out.won += w; out.back += w; out.hits.push(id); if (!keep) { out.back += b[id]; delete b[id]; } };
+  const lose = id => { if (b[id]) { out.lost += b[id]; delete b[id]; } };
+  const settle = (id, yes, odds) => yes ? win(id, odds) : lose(id);
+  // One roll and done
+  settle('field', [2, 3, 4, 9, 10, 11, 12].includes(t), t === 2 ? [2, 1] : t === 12 ? [3, 1] : [1, 1]);
+  settle('any7', t === 7, [4, 1]); settle('craps', [2, 3, 12].includes(t), [7, 1]);
+  settle('r2', t === 2, [30, 1]); settle('r3', t === 3, [15, 1]); settle('r11', t === 11, [15, 1]); settle('r12', t === 12, [30, 1]);
+  // Hardways are always working. A winner stays up.
+  for (const h of [4, 6, 8, 10]) { if (t === h && d1 === d2) win('hard' + h, HARD[h], true); else if (t === h || t === 7) lose('hard' + h); }
+  // Place bets are off until there is a point. A winner stays up.
+  if (point) for (const p of POINTS) { if (t === 7) lose('place' + p); else if (t === p) win('place' + p, PLACE[p], true); }
+  // Come bets already sitting on a number, then any new ones
+  for (const p of POINTS) { if (t === 7) { lose('come' + p); win('dc' + p, [1, 1]); } else if (t === p) { win('come' + p, [1, 1]); lose('dc' + p); } }
+  if (t === 7 || t === 11) { win('come', [1, 1]); lose('dc'); }
+  else if (t === 2 || t === 3) { lose('come'); win('dc', [1, 1]); }
+  else if (t === 12) lose('come');                       // don't come pushes on 12
+  else for (const k of ['come', 'dc']) if (b[k]) { b[k + t] = (b[k + t] || 0) + b[k]; delete b[k]; }
+  // The line
+  if (!point) {
+    if (t === 7 || t === 11) { win('pass', [1, 1]); lose('dont'); }
+    else if (t === 2 || t === 3) { lose('pass'); win('dont', [1, 1]); }
+    else if (t === 12) lose('pass');                     // don't pass pushes on 12
+    else out.point = t;
+  } else if (t === point) { win('pass', [1, 1]); win('passodds', ODDS[point]); lose('dont'); lose('dontodds'); out.point = 0; }
+  else if (t === 7) { win('dont', [1, 1]); win('dontodds', [ODDS[point][1], ODDS[point][0]]); lose('pass'); lose('passodds'); out.point = 0; }
+  return out;
+}
+
+// ---- Every spot on the table
+const CELLS = [
+  ...POINTS.map(p => ({ id: 'place' + p, box: 'line', span: 1, cls: 'number', name: p, sub: PLACE[p].join(' to '), say: `Place ${p}: wins if ${p} rolls before a 7. Pays ${PLACE[p].join(' to ')}. Off until there's a point.` })),
+  { id: 'come', box: 'line', span: 4, name: 'Come', sub: 'Like Pass, but once a point is on', say: 'Come: 7 or 11 wins, 2, 3 or 12 loses. Anything else, it moves to that number and needs to roll again before a 7.' },
+  { id: 'dc', box: 'line', span: 2, name: 'Don\'t come', sub: '12 pushes', say: 'Don\'t come: the opposite of Come. 12 is a push.' },
+  { id: 'field', box: 'line', span: 6, name: 'Field: 2, 3, 4, 9, 10, 11, 12', sub: 'One roll. 2 pays double, 12 pays triple', say: 'Field: one roll. Wins on 2, 3, 4, 9, 10, 11 or 12.' },
+  { id: 'pass', box: 'line', span: 4, name: 'Pass line', sub: 'Pays 1 to 1', say: 'Pass: 7 or 11 wins, 2, 3 or 12 loses. Anything else is the point, and it needs to roll again before a 7.' },
+  { id: 'dont', box: 'line', span: 2, name: 'Don\'t pass', sub: '12 pushes', say: 'Don\'t pass: you\'re betting on the 7 showing up before the point. 12 is a push.' },
+  { id: 'passodds', box: 'line', span: 4, cls: 'odds', name: 'Pass odds', sub: '3 to 5 times max, no house edge', say: 'Pass odds: extra chips behind your pass bet, paid at the true odds.' },
+  { id: 'dontodds', box: 'line', span: 2, cls: 'odds', name: 'Don\'t odds', sub: 'Up to 6 times', say: 'Don\'t odds: extra chips behind your don\'t pass bet, paid at the true odds.' },
+  { id: 'any7', box: 'props', span: 2, name: 'Any 7', sub: '4 to 1', say: 'Any 7: one roll. Pays 4 to 1.' },
+  { id: 'craps', box: 'props', span: 2, name: 'Any craps', sub: '7 to 1', say: 'Any craps: one roll. 2, 3 or 12 pays 7 to 1.' },
+  ...[4, 6, 8, 10].map(h => ({ id: 'hard' + h, box: 'props', span: 1, name: 'Hard ' + h, sub: HARD[h].join(' to '), say: `Hard ${h}: wins on double ${h / 2}s before a 7 or any other ${h}. Pays ${HARD[h].join(' to ')}.` })),
+  ...[[2, 30], [3, 15], [11, 15], [12, 30]].map(([r, o]) => ({ id: 'r' + r, box: 'props', span: 1, name: r, sub: o + ' to 1', say: `${r}: one roll. Pays ${o} to 1.` }))
+];
+const CELL = Object.fromEntries(CELLS.map(c => [c.id, c]));
+
+// ---- State. Chips on the table have already left "chips"; the roll is saved before the dice move, so a refresh can't undo it.
+const fresh = () => ({ chips: START, bets: {}, turn: [], point: 0, roll: null, phase: 'bet', past: [], dice: [6, 5], msg: 'Turn 5,000 into 25,000 and you win. New to craps? Put chips on Pass line and roll.' });
+let g = fresh(), chip = 100, rolling = false, hits = [];
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase && s.bets) g = s; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
+const onTable = () => Object.values(g.bets).reduce((t, a) => t + a, 0);
+
+// Why a spot can't take chips right now, or how many more it can hold
+function room(id) {
+  if ((id === 'pass' || id === 'dont') && g.point) return ['The point is already on. Try Come, or add odds.', 0];
+  if ((id === 'come' || id === 'dc') && !g.point) return ['Come opens once there\'s a point. Use Pass line for now.', 0];
+  if (id === 'passodds' || id === 'dontodds') {
+    const flat = g.bets[id === 'passodds' ? 'pass' : 'dont'];
+    if (!g.point || !flat) return [`Odds need a ${id === 'passodds' ? 'pass' : 'don\'t pass'} bet and a point first.`, 0];
+    const left = flat * (id === 'passodds' ? MAX_ODDS[g.point] : 6) - (g.bets[id] || 0);
+    return [left > 0 ? '' : 'That\'s the most odds you can take.', left];
+  }
+  return ['', Infinity];
+}
+function place(id) {
+  if (rolling || g.phase !== 'bet') return;
+  const [why, max] = room(id), amount = Math.min(chip === 'all' ? g.chips : chip, max);
+  hits = [];
+  if (why) g.msg = why;
+  else if (!amount || amount > g.chips) g.msg = g.chips ? 'Not enough chips for that one.' : 'Everything is on the table. Roll it.';
+  else { g.chips -= amount; g.bets[id] = (g.bets[id] || 0) + amount; g.turn.push([id, amount]); g.msg = CELL[id].say; }
+  draw();
+}
+const NICK = { 2: 'Snake eyes', 3: 'Ace deuce', 11: 'Yo eleven', 12: 'Boxcars' };
+function settleRoll() {
+  const [d1, d2] = g.roll, t = d1 + d2, before = g.point, was = g.bets, r = resolve(g.bets, before, d1, d2);
+  g.bets = r.bets; g.point = r.point; g.chips += r.back; g.dice = g.roll; g.roll = null; g.turn = []; hits = r.hits;
+  g.past = [t, ...g.past].slice(0, 10);
+  let m = NICK[t] || (d1 === d2 && t !== 2 && t !== 12 ? 'Hard ' + t : String(t));
+  m += before && t === 7 ? ', seven out.' : before && t === before ? ', point made!' : !before && r.point ? `. The point is ${t}.` : '.';
+  if (r.won) m += ` You win ${n(r.won)}.`;
+  if (r.lost) m += ` You lose ${n(r.lost)}.`;
+  for (const [k, name] of [['come', 'Come'], ['dc', 'Don\'t come']]) if (before && was[k] && r.bets[k + t]) m += ` Your ${name} bet moves to ${t}.`;
+  if (!r.won && !r.lost && !(!before && r.point)) m += ' Nothing decided, roll again.';
+  g.msg = m;
+  if (g.chips >= GOAL) { g.phase = 'won'; g.msg += ' That\'s five times your money. You win!'; }
+  else if (g.chips <= 0 && !onTable()) { g.phase = 'lost'; g.msg += ' You\'re out of chips. The house thanks you.'; }
+  draw();
+}
+function roll() {
+  if (rolling || g.phase !== 'bet') return;
+  if (!onTable()) { g.msg = 'Put some chips down first.'; return draw(); }
+  const die = () => 1 + Math.floor(Math.random() * 6);
+  g.roll = [die(), die()]; rolling = true; hits = []; g.msg = 'Dice are out.'; draw();
+  if (narrow.matches) $('dome').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+  pop(g.roll, () => { rolling = false; settleRoll(); });
+}
+const STUCK = id => id === 'pass' && g.point || /^come\d/.test(id);     // contract bets stay until they win or lose
+
+// ---- Drawing the table
+const narrow = matchMedia('(max-width: 760px)'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const short = a => a >= 1000 ? +(Math.floor(a / 100) / 10) + 'k' : a;
+for (const c of CELLS) {
+  const b = el('button', c.cls || ''); b.dataset.id = c.id; b.style.gridColumn = 'span ' + c.span; b.title = c.say;
+  b.append(el('span', '', c.name), el('small', '', c.sub)); b.addEventListener('click', () => place(c.id)); $(c.box).append(b);
+}
+function draw() {
+  const over = g.phase !== 'bet';
+  $('chips').textContent = n(g.chips); $('bet').textContent = n(onTable()); $('msg').textContent = g.msg;
+  $('past').replaceChildren(...g.past.map(t => el('i', t === 7 ? 'seven' : '', t)));
+  for (const c of CELLS) {
+    const b = document.querySelector(`.felt [data-id="${c.id}"]`), num = c.cls === 'number' ? c.name : 0;
+    b.querySelectorAll('.chip, .stack, .puck').forEach(x => x.remove());
+    b.classList.toggle('closed', !rolling && !!room(c.id)[0] && !g.bets[c.id]);
+    b.classList.toggle('hit', hits.some(h => h === c.id || num && (h === 'come' + num || h === 'dc' + num)));
+    b.classList.toggle('point', !!num && num === g.point);
+    const mk = (id, cls, tag = '') => g.bets[id] ? [el('span', 'chip ' + cls + (g.bets[id] >= 1000 ? ' big' : ''), tag + short(g.bets[id]))] : [];
+    if (num) {
+      const s = el('span', 'stack'); s.append(...mk('place' + num, ''), ...mk('come' + num, 'come', 'C '), ...mk('dc' + num, 'dc', 'DC ')); b.append(s);
+      if (num === g.point) b.append(el('span', 'puck', 'ON'));
+    } else b.append(...mk(c.id, ''));
+  }
+  document.querySelectorAll('[data-chip]').forEach(b => { b.setAttribute('aria-pressed', String(chip) === b.dataset.chip); b.disabled = rolling || (b.dataset.chip === 'all' ? !g.chips : +b.dataset.chip > g.chips); });
+  $('undo').disabled = rolling || !g.turn.length;
+  $('down').disabled = rolling || !Object.keys(g.bets).some(id => !STUCK(id));
+  $('roll').disabled = rolling || !onTable();
+  $('playing').hidden = over; $('over').hidden = !over;
+  document.body.classList.toggle('won', g.phase === 'won');
+  save();
+}
+document.querySelectorAll('[data-chip]').forEach(b => b.addEventListener('click', () => { chip = b.dataset.chip === 'all' ? 'all' : +b.dataset.chip; draw(); }));
+$('undo').addEventListener('click', () => { const [id, a] = g.turn.pop(); g.chips += a; if (!(g.bets[id] -= a)) delete g.bets[id]; hits = []; draw(); });
+$('down').addEventListener('click', () => {
+  for (const id of Object.keys(g.bets)) if (!STUCK(id)) { g.chips += g.bets[id]; delete g.bets[id]; }
+  g.turn = []; hits = []; g.msg = onTable() ? 'Taken down. Pass and Come bets on a number have to stay.' : 'Everything is back in your stack.'; draw();
+});
+$('roll').addEventListener('click', roll); $('dome').addEventListener('click', roll);
+$('restart').addEventListener('click', () => { g = fresh(); hits = []; chip = 100; draw(); paint(rest(g.dice)); });
+
+// ---- The dome: two real 3D dice, drawn by hand
+const cv = $('dome'), cx = cv.getContext('2d'), TAU = Math.PI * 2, HALF = .74, TILT = .98;
+cv.width = 640; cv.height = 500;
+const mul = (A, B) => A.map((_, i) => [0, 1, 2].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]));
+const app = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+const spin3 = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [[t*x*x+c, t*x*y-s*z, t*x*z+s*y], [t*x*y+s*z, t*y*y+c, t*y*z-s*x], [t*x*z-s*y, t*y*z+s*x, t*z*z+c]]; };
+const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], Q = Math.PI / 2;
+// Faces: value, outward normal, two edges. Opposite sides add to 7.
+const FACES = [[1, [0,1,0], X, Z], [6, [0,-1,0], X, Z], [2, [0,0,1], X, Y], [5, [0,0,-1], X, Y], [3, [1,0,0], Y, Z], [4, [-1,0,0], Y, Z]];
+const UP = { 1: spin3(X, 0), 6: spin3(X, Math.PI), 2: spin3(X, -Q), 5: spin3(X, Q), 3: spin3(Z, Q), 4: spin3(Z, -Q) };   // turns that side to the top
+const k = .5, PIPS = { 1: [[0,0]], 2: [[-k,-k],[k,k]], 3: [[-k,-k],[0,0],[k,k]], 4: [[-k,-k],[k,k],[-k,k],[k,-k]], 5: [[-k,-k],[k,k],[-k,k],[k,-k],[0,0]], 6: [[-k,-k],[k,k],[-k,k],[k,-k],[-k,0],[k,0]] };
+const project = ([x, y, z]) => { const up = y * Math.cos(TILT) - z * Math.sin(TILT), near = y * Math.sin(TILT) + z * Math.cos(TILT), f = 11 / (11 - near); return [320 + x * 76 * f, 322 - up * 76 * f]; };
+const oval = (x, y, a, b, f) => { cx.fillStyle = f; cx.beginPath(); cx.ellipse(x, y, a, b, 0, 0, TAU); cx.fill(); };
+const poly = pts => { cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.closePath(); };
+function drawDie({ pos, rot }) {
+  const world = v => project(app(rot, v).map((q, i) => q + pos[i]));
+  for (const [value, nrm, u, w] of FACES) {
+    const on = (a, b) => world([0, 1, 2].map(i => HALF * (nrm[i] + a * u[i] + b * w[i])));
+    const q = [on(-1, -1), on(1, -1), on(1, 1), on(-1, 1)], mid = app(rot, nrm);
+    const eye = [-pos[0], 11 * Math.sin(TILT) - pos[1], 11 * Math.cos(TILT) - pos[2]];
+    if (mid[0] * eye[0] + mid[1] * eye[1] + mid[2] * eye[2] <= HALF) continue;      // facing away
+    const lit = Math.max(0, mid[0] * -.3 + mid[1] * .85 + mid[2] * .42), c = v => Math.round(v * (.55 + .5 * lit));
+    cx.fillStyle = cx.strokeStyle = `rgb(${c(205)},${c(36)},${c(30)})`; cx.lineJoin = 'round'; cx.lineWidth = 11; poly(q); cx.fill(); cx.stroke();
+    cx.strokeStyle = 'rgba(255,170,150,.28)'; cx.lineWidth = 2; cx.stroke();
+    cx.fillStyle = '#fffaf0';
+    for (const [a, b] of PIPS[value]) { poly(Array.from({ length: 18 }, (_, i) => on(a + .19 * Math.cos(i * TAU / 18), b + .19 * Math.sin(i * TAU / 18)))); cx.fill(); }
+  }
+}
+function paint(dice, shake = 0) {
+  cx.clearRect(0, 0, 640, 500);
+  oval(320, 398, 312, 94, '#0f1315'); oval(320, 384, 312, 94, '#8a6630'); oval(320, 378, 304, 90, '#d9b063'); oval(320, 376, 288, 84, '#6d5023');   // brass base
+  cx.save(); cx.translate(0, shake);
+  oval(320, 366, 272, 118, '#174436'); oval(320, 360, 266, 114, '#1f6a53'); cx.strokeStyle = 'rgba(217,210,184,.5)'; cx.lineWidth = 3; cx.beginPath(); cx.ellipse(320, 360, 226, 92, 0, 0, TAU); cx.stroke();
+  cx.save(); cx.beginPath(); cx.ellipse(320, 360, 266, 114, 0, 0, TAU); cx.clip();
+  for (const d of dice) { const [x, y] = project([d.pos[0] + .15, 0, d.pos[2] + .1]), h = d.pos[1] - HALF; oval(x, y, 72 + h * 13, 47 + h * 8, `rgba(5,20,14,${Math.max(.1, .5 - h * .13)})`); }
+  cx.restore();
+  [...dice].sort((a, b) => a.pos[2] - b.pos[2]).forEach(drawDie);
+  cx.restore();
+  // Glass
+  const glass = cx.createRadialGradient(320, 240, 120, 320, 240, 292); glass.addColorStop(0, 'rgba(210,235,240,0)'); glass.addColorStop(.8, 'rgba(210,235,240,.05)'); glass.addColorStop(1, 'rgba(210,235,240,.3)');
+  cx.beginPath(); cx.moveTo(32, 372); cx.bezierCurveTo(20, 100, 160, 12, 320, 12); cx.bezierCurveTo(480, 12, 620, 100, 608, 372); cx.ellipse(320, 372, 288, 84, 0, 0, Math.PI); cx.closePath();
+  cx.fillStyle = glass; cx.fill(); cx.strokeStyle = 'rgba(225,242,245,.5)'; cx.lineWidth = 3; cx.stroke();
+  cx.lineCap = 'round'; cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 13; cx.beginPath(); cx.moveTo(84, 236); cx.bezierCurveTo(98, 148, 146, 88, 208, 60); cx.stroke();
+  cx.lineWidth = 9; cx.beginPath(); cx.moveTo(236, 49); cx.lineTo(252, 44); cx.stroke();
+}
+const seat = [[-1.12, .1], [1.12, -.05]];
+let yaw = [.35, -.3], where = seat.map(s => [...s]);
+const rest = vals => vals.map((v, i) => ({ pos: [where[i][0], HALF, where[i][1]], rot: mul(spin3(Y, yaw[i]), UP[v]) }));
+function pop(vals, done) {
+  const from = where.map(w => [...w]), rnd = (a, b) => a + Math.random() * (b - a);
+  where = [[rnd(-1.45, -1), rnd(-.4, .45)], [rnd(1, 1.45), rnd(-.4, .45)]]; yaw = [rnd(-.7, .7), rnd(-.7, .7)];
+  const end = rest(vals), secs = calm ? .3 : 2.5, t0 = performance.now();
+  // Three hops, each smaller. [starts, ends, height]
+  const HOPS = [[.04, .42, 1.75], [.42, .7, 1], [.7, .88, .4]];
+  const plan = [0, 1].map(i => { const a = rnd(0, TAU), up = rnd(-.4, .4), m = Math.hypot(1, up); return { axis: [Math.cos(a) / m, up / m, Math.sin(a) / m], turns: rnd(2.6, 3.4) * (i ? -1 : 1), high: rnd(.85, 1.05), lag: i * .035 }; });
+  const step = now => {
+    const t = Math.min(1, (now - t0) / 1000 / secs);
+    const dice = plan.map((p, i) => {
+      const u = Math.max(0, Math.min(1, (t - p.lag) / (1 - p.lag))), hop = HOPS.find(h => u >= h[0] && u < h[1]), q = hop ? (u - hop[0]) / (hop[1] - hop[0]) : 0;
+      const m = Math.min(1, u / .88), slide = m * m * (3 - 2 * m), left = (1 - m) ** 1.7, tilt = Math.abs(Math.sin(p.turns * TAU * left * 2));
+      const lift = hop ? 4 * q * (1 - q) * hop[2] * p.high : 0;
+      return { pos: [(from[i][0] + (where[i][0] - from[i][0]) * slide) * (1 - lift * .1), HALF + lift + .28 * tilt * (m < 1 ? 1 : 0), from[i][1] + (where[i][1] - from[i][1]) * slide], rot: mul(spin3(p.axis, p.turns * TAU * left), end[i].rot) };
+    });
+    paint(dice, t < .1 && !calm ? Math.sin(t * 260) * 5 : 0);
+    if (t < 1) requestAnimationFrame(step); else { paint(end); setTimeout(done, calm ? 0 : 150); }
+  };
+  requestAnimationFrame(step);
+}
+if (g.roll) settleRoll(); else draw();
+paint(rest(g.dice));
+
+// Frigate light, so nobody misses one mid-roll.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
