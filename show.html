@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>spin the bin (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --line: #39444a; --text: #e6ebe9; --dim: #a3afb0; --lamp: #ffb21a; --ink: #1d1503; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; background: #1a1024; color: var(--text); font: 400 1rem/1.4 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: var(--dim); border-bottom: 1px solid var(--line); }
+  a { color: var(--text); } #frigate b { color: var(--lamp); }
+  main { width: 100%; margin: 0 auto; padding: .6rem .9rem 1.2rem; display: grid; gap: .55rem; }
+  #tv { display: block; width: 100%; border-radius: 14px; }
+  #msg { text-align: center; font: 700 1.4rem/1.15 var(--head); min-height: 1.65rem; }
+  #board { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; }
+  .spot { position: relative; min-height: 4.5rem; padding: .35rem .2rem; border-radius: .6rem; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 24%, #1a1024); color: #fff; cursor: pointer; display: grid; align-content: center; justify-items: center; gap: .15rem; }
+  .spot b { font: 800 1.65rem/1 var(--head); } .spot span { font: 600 .86rem/1.1 Barlow, system-ui, sans-serif; color: #e2d8ec; } .spot small { position: absolute; top: -.55rem; right: -.3rem; font: 800 1.05rem/1 var(--head); color: var(--ink); background: var(--lamp); border-radius: 1rem; padding: .2rem .5rem; }
+  .spot:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 42%, #1a1024); } .spot:disabled { cursor: default; } .spot.on { border-color: var(--lamp); } .spot.hit { background: var(--c); box-shadow: 0 0 20px var(--c); } .spot.tag::after { content: attr(data-tag); position: absolute; top: -.55rem; left: -.3rem; font: 800 1.05rem/1 var(--head); color: #fff; background: #d3263f; border-radius: .3rem; padding: .2rem .4rem; }
+  #bar { display: grid; grid-template-columns: 1fr auto 1fr; gap: .4rem 1.2rem; align-items: center; }
+  .num span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; } .num strong { font: 800 2rem/1 var(--head); font-variant-numeric: tabular-nums; } .num:last-child { text-align: right; }
+  .row { display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; align-items: center; } .row + .row { margin-top: .5rem; }
+  button { font: 700 1.2rem/1 var(--head); } button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .b { min-height: 2.9rem; padding: 0 1rem; border-radius: .4rem; border: 1px solid #6f5688; background: #2c1d3b; color: var(--text); cursor: pointer; } .b:hover:not(:disabled) { border-color: var(--lamp); } .b:disabled { opacity: .4; cursor: default; }
+  .b.go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-width: 8rem; }
+  .chip { flex: none; width: 3.1rem; height: 3.1rem; padding: 0; border-radius: 50%; border: 5px dashed #fff; background: var(--c); background-clip: padding-box; box-shadow: 0 0 0 2px var(--c); color: #fff; font-size: 1.08rem; margin: 3px; cursor: pointer; opacity: .8; transition: transform .12s; }
+  .chip[aria-pressed=true] { opacity: 1; transform: translateY(-4px); box-shadow: 0 0 0 2px var(--c), 0 0 0 5px #ffd77a; } .chip:hover { opacity: 1; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; color: var(--dim); }
+  details { color: var(--dim); } summary { cursor: pointer; font-weight: 600; color: var(--text); } details p { max-width: 65ch; margin-top: .4rem; }
+  #board { padding-top: .35rem; } #tv.pick { cursor: pointer; }
+  @media (max-width: 700px) { #board { grid-template-columns: repeat(12, 1fr); gap: .55rem .35rem; } .spot { grid-column: span 3; min-height: 3.5rem; } .spot:nth-child(n+5) { grid-column: span 4; } .spot b { font-size: 1.45rem; } .spot small { top: auto; bottom: -.55rem; } #bar { grid-template-columns: 1fr 1fr; } #act { grid-column: 1 / -1; grid-row: 1; } #chiprow { gap: .28rem; flex-wrap: nowrap; } .chip { width: 2.55rem; height: 2.55rem; margin: 0; font-size: .92rem; border-width: 4px; } main { padding: .5rem .6rem 1.2rem; } }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <canvas id="tv" role="img" aria-label="A game show stage with a prize wheel and a raccoon host in a gold jacket"></canvas>
+  <p id="msg" role="status"></p>
+  <div id="board"></div>
+  <div id="bar">
+    <div class="num"><span>Balance</span><strong id="bal"></strong></div>
+    <div id="act"><div class="row" id="chiprow"></div><div class="row"><button class="b" id="clear">Clear</button><button class="b" id="double">Double</button><button class="b go" id="go"></button></div></div>
+    <div class="num"><span id="betlab">Bet</span><strong id="bet"></strong></div>
+  </div>
+  <div class="foot"><span id="hist"></span><button class="b" id="sound"></button></div>
+  <details><summary>How it works</summary><p>Tap a chip, then tap what you think the wheel stops on. Cover as many spots as you like. The number is what you get back, so 4x on a 1,000 bet returns 4,000.</p><p><b>Hot tag:</b> before most spins the raccoon slaps a 2x, 3x, 5x or 10x tag on one spot. If the wheel stops there, that prize gets multiplied.</p><p><b>Crates:</b> pick one of 12, worth 2x to 60x. <b>Ladder:</b> flip a coin and climb a rung for every heads, 4x up to 300x. <b>Big Bin:</b> one slot out of 48. A second wheel pays 10x to 130x, and landing on DOUBLE doubles the whole wheel and spins it again. You need a bet on a bonus to play it.</p><p>Every spot pays back between 97% and 98% over time.</p></details>
+</main>
+<script>
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+// 48 slots. "back" is what a bet on that slot returns; the three bonuses decide it in their own round.
+const SPOTS = [
+  { k: '2x', back: 2, n: 22, tag: .04 }, { k: '4x', back: 4, n: 11, tag: .04 }, { k: '9x', back: 9, n: 5, tag: .025 }, { k: '15x', back: 15, n: 3, tag: .025 },
+  { k: 'Crates', n: 3, tag: .18 }, { k: 'Ladder', n: 3, tag: .18 }, { k: 'Big Bin', n: 1, tag: .18 }];
+const WHEEL = SPOTS.flatMap((s, i) => Array.from({ length: s.n }, (_, j) => [(j + .5) * 48 / s.n + i * .013, i])).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const CRATES = [2, 2, 3, 3, 5, 5, 8, 8, 10, 15, 25, 60], RUNGS = [4, 7, 12, 20, 35, 70, 130, 300], BIG = [10, 50, 12, 20, 0, 15, 30, 10, 130, 12, 25, 0, 15, 75, 10, 20];      // 0 doubles everything and spins again
+const TAGS = [[2, .7], [3, .2], [5, .08], [10, .02]], among = a => a[Math.floor(Math.random() * a.length)];
+function spinShow() {
+  const slot = Math.floor(Math.random() * 48), land = WHEEL[slot]; let r = Math.random(), tag = null;
+  for (let i = 0; i < SPOTS.length && !tag; i++) if ((r -= SPOTS[i].tag) < 0) { let q = Math.random(), m = 2; for (const [v, p] of TAGS) if ((q -= p) < 0) { m = v; break; } tag = { i, m }; }
+  const out = { slot, land, tag }; let x = SPOTS[land].back;
+  if (land === 4) x = among(CRATES);
+  if (land === 5) { let k = 0; while (k < RUNGS.length - 1 && Math.random() < .5) k++; out.rung = k; x = RUNGS[k]; }
+  if (land === 6) { out.spins = []; let d = 1; for (;;) { const s = Math.floor(Math.random() * 16); if (BIG[s] === 0 && d >= 64) continue; out.spins.push(s); if (BIG[s]) { x = BIG[s] * d; break; } d *= 2; } }
+  out.x = x; out.boost = tag && tag.i === land ? tag.m : 1; out.total = x * out.boost; return out;
+}
+
+const KEY = 'frigate-show', $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2;
+const big = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : a >= 1e8 ? (Math.floor(a / 1e4) / 100).toFixed(2) + 'M' : n(a), tiny = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? +(a / 1e3).toFixed(1) + 'K' : n(a);
+let g = Bank.link({ bets: Array(7).fill(0), sel: 2, hist: [], sound: false, last: '', top: 0 }, 'bal');
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.bets && s.bets.length === 7) g = Bank.link(s, 'bal'); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
+let ac;
+const tone = (f, t, d, v = .1, type = 'triangle', to = f) => { if (!g.sound || !ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(a).connect(ac.destination); o.start(s); o.stop(s + d); };
+const swish = () => { if (!g.sound || !ac) return; const len = ac.sampleRate * .09, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 2600; a.gain.value = .35; s.buffer = b; s.connect(f).connect(a).connect(ac.destination); s.start(); };
+const audio = () => { if (g.sound) { try { ac = ac || new AudioContext(); ac.resume(); } catch {} } };
+
+
+const sfx = { chip: () => { tone(2400, 0, .05, .07); tone(3100, .05, .06, .06); }, tick: () => tone(1100, 0, .025, .05, 'square', 700), tag: () => { tone(880, 0, .1, .09); tone(1320, .1, .2, .09); }, open: () => tone(200, 0, .18, .14, 'triangle', 420), up: k => { tone(440 * 2 ** (k * 2 / 12), 0, .12, .09); tone(660 * 2 ** (k * 2 / 12), .08, .2, .09); }, win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .3)), huge: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * .1, .45, .11)), lose: () => { tone(300, 0, .22, .1); tone(220, .18, .35, .1); } };
+const COL = ['#3f7fc4', '#2f9e68', '#8a56d0', '#d6529a', '#e07a2c', '#17a3a3', '#d3263f'], BCOL = ['#3f7fc4', '#8a56d0', '#2f9e68', '#d6529a'];
+
+// ---- The stage
+const cv = $('tv'), cx = cv.getContext('2d'); let W = 1000, H = 420, S = 1, geo, dirty = true, now = 0, last = 0, bits = [];
+const text = (t, x, y, size, fill, edge = '#180b22', w = size * .16, c = cx) => { c.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (w) { c.strokeStyle = edge; c.lineWidth = w; c.strokeText(t, x, y); } c.fillStyle = fill; c.fillText(t, x, y); };
+const box = (x, y, w, h, q, f, c = cx) => { c.beginPath(); c.roundRect(x, y, w, h, q); c.fillStyle = f; c.fill(); };
+let wheelA, wheelB, bg; const spin = { a: 0, b: 0, dbl: 1 }; let mode = 'wheel', host = { mood: 'idle', line: '', t: 0 }, tagUp = null, crates = null, ladder = null, sign = null;
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w * S; c.height = h * S; const x = c.getContext('2d'); x.scale(S, S); return [c, x]; };
+function drawWheel(R, count, colour, label, size) {
+  const [c, x] = canvas(R * 2, R * 2); x.translate(R, R); for (let i = 0; i < count; i++) { const a0 = (i - .5) / count * TAU - Math.PI / 2, a1 = (i + .5) / count * TAU - Math.PI / 2; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R - 9, a0, a1); x.closePath(); x.fillStyle = colour(i); x.fill(); x.strokeStyle = 'rgba(20,8,30,.55)'; x.lineWidth = 1.5; x.stroke(); }
+  for (let i = 0; i < count; i++) { x.save(); x.rotate(i / count * TAU); const t = label(i); x.translate(0, -(R - 13)); x.rotate(Math.PI / 2); x.font = `800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(t, 3, 1); x.restore(); }
+  x.beginPath(); x.arc(0, 0, R - 5, 0, TAU); x.strokeStyle = '#ffcf4a'; x.lineWidth = 9; x.stroke(); x.beginPath(); x.arc(0, 0, R - 10, 0, TAU); x.strokeStyle = '#8f5a10'; x.lineWidth = 2; x.stroke(); return c;
+}
+function size() {
+  const phone = innerWidth < 700, w0 = cv.parentElement.clientWidth - (phone ? 19 : 29); W = phone ? 620 : 1000; H = phone ? 560 : 420; const w = phone ? w0 : Math.min(w0, Math.max(620, (innerHeight - cv.getBoundingClientRect().top - scrollY - 300) * W / H));
+  document.querySelector('main').style.maxWidth = phone ? '' : Math.max(980, Math.min(1180, w)) + 29 + 'px'; cv.style.width = phone ? '100%' : w + 'px'; cv.style.margin = '0 auto'; S = Math.min(3, devicePixelRatio || 1) * w / W; cv.width = W * S; cv.height = H * S;
+  geo = phone ? { R: 226, x: 246, y: 262, hx: 512, hy: 560, hs: .92, tx: 540, ty: 92, phone } : { R: 190, x: 500, y: 222, hx: 822, hy: 420, hs: 1.1, tx: 165, ty: 128, phone };
+  wheelA = drawWheel(geo.R, 48, i => COL[WHEEL[i]], i => SPOTS[WHEEL[i]].k.toUpperCase(), phone ? 23 : 19); paintBig();
+  let x; [bg, x] = canvas(W, H); const l = x.createLinearGradient(0, 0, 0, H); l.addColorStop(0, '#3a1650'); l.addColorStop(1, '#1d0c2c'); x.fillStyle = l; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < W / 40; i++) { const q = x.createLinearGradient(i * 40, 0, i * 40 + 40, 0); q.addColorStop(0, 'rgba(160,30,70,.75)'); q.addColorStop(.5, 'rgba(214,52,96,.85)'); q.addColorStop(1, 'rgba(110,16,50,.8)'); x.fillStyle = q; x.fillRect(i * 40, 0, 40, H * .82); }
+  const rg = x.createRadialGradient(geo.x, geo.y, 40, geo.x, geo.y, W * .55); rg.addColorStop(0, 'rgba(255,214,130,.42)'); rg.addColorStop(1, 'rgba(20,6,34,.78)'); x.fillStyle = rg; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#5a3a1c'; x.beginPath(); x.moveTo(0, H * .86); x.quadraticCurveTo(W / 2, H * .8, W, H * .86); x.lineTo(W, H); x.lineTo(0, H); x.fill(); x.fillStyle = 'rgba(255,220,150,.18)'; x.fillRect(0, H * .86, W, 3); dirty = true;
+}
+function paintBig() { wheelB = drawWheel(geo.R, 16, i => BIG[i] ? BIG[i] >= 50 ? '#d3263f' : BCOL[i % 4] : '#e0a21c', i => BIG[i] ? BIG[i] * spin.dbl + 'x' : 'DOUBLE', geo.phone ? 38 : 32); }
+function raccoon() {
+  const c = cx, m = host.mood, talk = now - host.t < 1.6 ? Math.abs(Math.sin(now * 14)) : 0, bob = calm ? 0 : Math.sin(now * 2.2) * 2.5, E = (x, y, a, b, f, r0 = 0) => { c.beginPath(); c.ellipse(x, y, a, b, r0, 0, TAU); c.fillStyle = f; c.fill(); };
+  c.save(); c.translate(geo.hx, geo.hy); c.scale(geo.hs, geo.hs); c.translate(0, bob);
+  c.lineCap = 'butt'; for (let i = 0; i < 7; i++) { c.strokeStyle = i % 2 ? '#2f2c33' : '#8d8a93'; c.lineWidth = 30 - i * .8; c.beginPath(); c.arc(62, -62, 62, 1.25 - i * .3, 1.25 - (i + 1.06) * .3, true); c.stroke(); }
+  c.fillStyle = '#e8ab22'; c.beginPath(); c.moveTo(-62, 20); c.bezierCurveTo(-70, -70, -50, -104, 0, -106); c.bezierCurveTo(50, -104, 70, -70, 62, 20); c.fill(); for (let i = 0; i < 46; i++) { const x = -54 + (i * 37) % 108, y = -84 + (i * 23) % 100; c.fillStyle = `rgba(255,246,200,${.25 + .6 * Math.abs(Math.sin(now * 2.4 + i * 1.7))})`; c.fillRect(x, y, 4, 4); }
+  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-20, -104); c.lineTo(20, -104); c.lineTo(0, -38); c.fill(); c.fillStyle = '#a86f0c'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 19, -106); c.lineTo(s * 42, -78); c.lineTo(s * 24, -66); c.lineTo(0, -36); c.fill(); }
+  c.fillStyle = '#d3263f'; c.beginPath(); c.moveTo(0, -92); c.lineTo(-20, -103); c.lineTo(-20, -81); c.lineTo(0, -92); c.lineTo(20, -103); c.lineTo(20, -81); c.fill();
+  for (const s of [-1, 1]) { E(s * 42, -196, 20, 22, '#77747d', s * .4); E(s * 42, -194, 11, 13, '#2f2c33', s * .4); }
+  E(0, -150, 64, 52, '#8d8a93'); c.fillStyle = '#f6f3ee'; c.beginPath(); c.moveTo(0, -186); c.bezierCurveTo(-30, -192, -62, -176, -64, -146); c.bezierCurveTo(-60, -118, -30, -98, 0, -98); c.bezierCurveTo(30, -98, 60, -118, 64, -146); c.bezierCurveTo(62, -176, 30, -192, 0, -186); c.fill();
+  c.fillStyle = '#8d8a93'; c.beginPath(); c.moveTo(-9, -200); c.lineTo(9, -200); c.lineTo(5, -140); c.lineTo(-5, -140); c.fill(); for (const s of [-1, 1]) E(s * 30, -152, 27, 17, '#2f2c33', s * .42);
+  for (const s of [-1, 1]) { if (m === 'win') { c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(s * 27, -148, 9, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } else { E(s * 27, -153, 10.5, m === 'wow' ? 13 : 10.5, '#fff'); E(s * 27 + (mode === 'wheel' ? -3 : -2), -152, m === 'wow' ? 4 : 6, m === 'wow' ? 4 : 6, '#17131b'); E(s * 27, -155, 2, 2, '#fff'); if (m === 'smug') { c.fillStyle = '#2f2c33'; c.fillRect(s * 27 - 12, -167, 24, 10); } } }
+  E(0, -124, 25, 19, '#fff'); E(0, -133, 10, 7.500, '#17131b'); const o = m === 'wow' ? 12 : m === 'win' ? 10 : 2 + talk * 9; if (o > 3) E(0, -114, 11, o * .8, '#5a1526'); else { c.strokeStyle = '#3a3037'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.arc(0, -124, 13, .4, Math.PI - .4); c.stroke(); }
+  c.strokeStyle = '#e8ab22'; c.lineWidth = 25; c.lineCap = 'round'; c.beginPath(); c.moveTo(-50, -72); c.quadraticCurveTo(-72, -40, -44, -58); c.stroke(); E(-38, -66, 14, 13, '#2f2c33'); c.save(); c.translate(-34, -78); c.rotate(.5); box(-5, -8, 10, 38, 4, '#2a2d33'); E(0, -14, 12, 13, '#aeb6be'); E(-3, -18, 4, 4, '#e3e9ee'); c.restore();
+  const up = m === 'win' || m === 'wow'; c.strokeStyle = '#e8ab22'; c.lineWidth = 25; c.beginPath(); c.moveTo(50, -72); c.quadraticCurveTo(up ? 96 : 84, up ? -96 : -44, up ? 88 : 74, up ? -134 : -20); c.stroke(); E(up ? 88 : 74, up ? -146 : -10, 14, 14, '#2f2c33'); c.restore();
+  if (host.line) { const fs = 21, wmax = geo.phone ? 190 : 168; c.font = `700 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; const L = ['']; for (const w of host.line.split(' ')) { const t = (L[L.length - 1] + ' ' + w).trim(); if (c.measureText(t).width > wmax) L.push(w); else L[L.length - 1] = t; } const bw = Math.max(...L.map(t => c.measureText(t).width)) + 26, bh = L.length * 24 + 16, bx = Math.min(W - bw - 8, geo.hx - bw / 2 + 20), by = geo.hy - 236 * geo.hs - bh; box(bx, by, bw, bh, 12, '#fdf8ec'); c.beginPath(); c.moveTo(geo.hx + 4, by + bh - 1); c.lineTo(geo.hx + 26, by + bh - 1); c.lineTo(geo.hx + 8, by + bh + 14); c.fillStyle = '#fdf8ec'; c.fill(); L.forEach((t, i) => { c.fillStyle = '#25182f'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `700 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; c.fillText(t, bx + 13, by + 20 + i * 24); }); }
+}
+function wheelAt(img, a, count) { const { x, y, R } = geo; cx.save(); cx.translate(x, y + 8); cx.beginPath(); cx.arc(0, 0, R + 2, 0, TAU); cx.fillStyle = 'rgba(0,0,0,.4)'; cx.fill(); cx.translate(0, -8); cx.rotate(a); cx.drawImage(img, -R, -R, R * 2, R * 2); cx.restore(); for (let i = 0; i < 24; i++) { const q = i / 24 * TAU, on = (Math.floor(now * (busy ? 7 : 2)) + i) % 3 === 0; cx.beginPath(); cx.arc(x + Math.cos(q) * (R - 5), y + Math.sin(q) * (R - 5), 3.300, 0, TAU); cx.fillStyle = on ? '#fff' : '#a8690f'; cx.fill(); }
+  cx.beginPath(); cx.arc(x, y, 42, 0, TAU); cx.fillStyle = '#ffcf4a'; cx.fill(); cx.beginPath(); cx.arc(x, y, 36, 0, TAU); cx.fillStyle = '#3a1650'; cx.fill(); box(x - 15, y - 12, 30, 30, 4, '#9aa7b0'); box(x - 19, y - 19, 38, 7, 3, '#c8d2d8'); box(x - 6, y - 24, 12, 5, 2, '#c8d2d8'); cx.fillStyle = '#69767f'; for (const q of [-8, -1, 6]) cx.fillRect(x + q, y - 7, 3, 20);
+  const f = Math.max(0, Math.sin(a * count)) * (busy ? .16 : 0); cx.save(); cx.translate(x, y - geo.R - 4); cx.rotate(-f); cx.beginPath(); cx.moveTo(-15, -12); cx.lineTo(15, -12); cx.lineTo(0, 26); cx.closePath(); cx.fillStyle = '#fff'; cx.fill(); cx.strokeStyle = '#180b22'; cx.lineWidth = 3; cx.stroke(); cx.restore(); }
+const cell = i => { const cols = 4, w = geo.phone ? 88 : 96, h = geo.phone ? 88 : 88, x0 = geo.x - cols * (w + 14) / 2 + (geo.phone ? 0 : -40), y0 = geo.phone ? 78 : 84; return { x: x0 + (i % cols) * (w + 14) + 7, y: y0 + Math.floor(i / cols) * (h + 14), w, h }; };
+function drawCrates() { text('PICK A CRATE', cell(1).x + cell(1).w + 7, 44, 44, '#ffd77a'); for (let i = 0; i < 12; i++) { const { x, y, w, h } = cell(i), o = crates.open[i], mine = i === crates.mine; if (o === undefined) { const hv = crates.hover === i; box(x, y + 5, w, h, 8, 'rgba(0,0,0,.4)'); box(x, y - (hv ? 4 : 0), w, h, 8, hv ? '#dd9c52' : '#c58a45'); cx.strokeStyle = '#7a4e20'; cx.lineWidth = 7; cx.strokeRect(x + 6, y + 6 - (hv ? 4 : 0), w - 12, h - 12); cx.beginPath(); cx.moveTo(x + 9, y + h - 9); cx.lineTo(x + w - 9, y + 9); cx.stroke(); text(i + 1, x + w / 2, y + h / 2, 34, '#fff'); } else { cx.globalAlpha = mine ? 1 : .5; box(x, y, w, h, 8, mine ? '#ffcf4a' : '#4a2c62'); text(o + 'x', x + w / 2, y + h / 2, mine ? 44 : 34, mine ? '#3a1650' : '#e2d8ec', '', 0); cx.globalAlpha = 1; } } }
+function drawLadder() { const w = 190, h = geo.phone ? 47 : 40, x = geo.phone ? 60 : 260, y0 = geo.phone ? 510 : 366; cx.fillStyle = '#b27a35'; cx.fillRect(x - 16, y0 - 8 * h - 6, 12, 8 * h + 16); cx.fillRect(x + w + 4, y0 - 8 * h - 6, 12, 8 * h + 16); RUNGS.forEach((v, i) => { const y = y0 - (i + 1) * h, at = ladder.k === i, past = i < ladder.k; box(x, y + 4, w, h - 8, 6, at ? '#ffcf4a' : past ? '#17a3a3' : '#4a2c62'); text(v + 'x', x + w / 2, y + h / 2 + 1, at ? 32 : 26, at ? '#3a1650' : '#fff', '', 0); });
+  const X = geo.phone ? 390 : 590, Y = geo.phone ? 250 : 190, q = Math.cos(ladder.flip * Math.PI), front = q > 0 ? ladder.face : ladder.face === 'H' ? 'T' : 'H', r = 74; cx.save(); cx.translate(X, Y - Math.sin(Math.min(1, ladder.u) * Math.PI) * 60); cx.scale(1, Math.max(.04, Math.abs(q))); cx.beginPath(); cx.arc(0, 0, r, 0, TAU); cx.fillStyle = '#b97a12'; cx.fill(); cx.beginPath(); cx.arc(0, 0, r - 9, 0, TAU); cx.fillStyle = front === 'H' ? '#ffcb52' : '#c9d2d9'; cx.fill(); text(front === 'H' ? 'UP' : 'STOP', 0, 2, front === 'H' ? 56 : 46, '#3a1650', '', 0); cx.restore(); }
+function frame(ts) {
+  requestAnimationFrame(frame); const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; now += dt; if (calm && !dirty && !busy) return; dirty = false;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bg, 0, 0); cx.setTransform(S, 0, 0, S, 0, 0);
+  if (mode === 'wheel') wheelAt(wheelA, spin.a, 48); else if (mode === 'big') { wheelAt(wheelB, spin.b, 16); } else if (mode === 'crates') drawCrates(); else drawLadder();
+  if (mode === 'wheel') { const { tx, ty } = geo; const s = geo.phone ? .8 : 1; cx.save(); cx.translate(tx, ty); cx.scale(s, s); cx.rotate(geo.phone ? .05 : -.05); const on = tagUp && tagUp.t !== 'spin', t = tagUp && tagUp.t; box(-92, -62, 184, 128, 14, on ? '#d3263f' : '#40204f'); cx.strokeStyle = '#ffcf4a'; cx.lineWidth = 4; cx.stroke(); text('HOT TAG', 0, -38, 25, '#ffd77a', '', 0); if (t === 'spin') { const i = Math.floor(now * 14) % 7; text(SPOTS[i].k, 0, 2, 40, '#fff', '', 0); text('prize × ' + [2, 3, 5, 10][Math.floor(now * 11) % 4], 0, 42, 30, '#ffd77a', '', 0); } else if (t === 'none') { text('NOPE', 0, 6, 46, '#fff', '', 0); text('not this time', 0, 44, 22, '#ffd77a', '', 0); } else if (t) { text(SPOTS[tagUp.i].k, 0, 2, 42, '#fff', '', 0); text('prize × ' + tagUp.m, 0, 42, 30, '#ffd77a', '', 0); } else text('?', 0, 14, 62, '#8d6aa5', '', 0); cx.restore(); }
+  if (mode === 'big' && spin.dbl > 1) text(`EVERYTHING x${spin.dbl}`, geo.phone ? 246 : 165, geo.phone ? 526 : 120, 36, '#ffd77a');
+  raccoon(); if (sign) { const y = geo.phone ? 262 : 206; cx.fillStyle = 'rgba(20,8,30,.78)'; cx.fillRect(0, y - 74, W, 148); text(sign[0], W / 2, y - (sign[1] ? 24 : 0), sign[0].length > 14 ? 58 : 78, '#ffd77a'); if (sign[1]) text(sign[1], W / 2, y + 40, 36, '#fff'); }
+  bits = bits.filter(b => (b.t -= dt) > 0); for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 380 * dt; cx.save(); cx.translate(b.x, b.y); cx.rotate(b.t * 7); cx.fillStyle = b.c; cx.fillRect(-5, -3, 10, 6); cx.restore(); } if (bits.length) dirty = true;
+}
+
+// ---- The show
+const pick = a => a[Math.floor(Math.random() * a.length)], say = t => $('msg').textContent = t; let lastLine = ''; const talk = (l, m = 'idle') => { const o = [].concat(l).filter(x => x !== lastLine); host = { mood: m, line: lastLine = pick(o.length ? o : [].concat(l)), t: now }; dirty = true; };
+const LINES = { idle: ['Welcome to Spin the Bin!', 'Gus works for me. Barely.', 'Every prize gently used.', 'One raccoon\'s trash...'], spin: ['Round and round she goes!', 'I found this wheel in an alley.', 'No whammies! Wait, wrong show.', 'Paws off the wheel, please.'], lose: ['Ooh. Into the bin.', 'That\'s going in my dumpster fund.', 'So sad. Anyway!', 'Gus, take his chips.'], win: ['We have a winner!', 'Fresh out the bin!', 'Security, watch this one.'], miss: ['A bonus! And you... didn\'t bet it.', 'Ouch. That could have been you.'], huge: ['WHO LET THIS HAPPEN?!', 'That\'s my whole dumpster!', 'GUS! CALL ACCOUNTING!'] };
+let busy = false, quick = false, lock = 0, hold = 0, view = null, ask = null; const wait = ms => new Promise(f => setTimeout(f, calm || quick ? ms * .3 : ms));
+const tween = (ms, f) => new Promise(done => { let t = 0, p = performance.now(); (function go(q) { t += (q - p) * (quick ? 4 : calm ? 3 : 1); p = q; const k = Math.min(1, Math.max(0, t / ms)); f(k); dirty = true; k < 1 ? requestAnimationFrame(go) : done(); })(p); });
+const button = label => new Promise(f => { ask = { label, go: v => { ask = null; ui(); f(v); } }; quick = false; ui(); });
+async function turn(key, count, slot, turns, ms) { const from = spin[key] % TAU, target = -slot / count * TAU + (Math.random() - .5) * .7 / count * TAU, to = from + ((target - from) % TAU + TAU) % TAU + turns * TAU; let tick = Math.floor(from / TAU * count); await tween(ms, k => { spin[key] = from + (to - from) * (1 - (1 - k) ** 3.2); const q = Math.floor(spin[key] / TAU * count); if (q !== tick) { tick = q; sfx.tick(); } }); }
+const sum = () => g.bets.reduce((a, b) => a + b, 0);
+async function crateRound(o) {
+  mode = 'crates'; crates = { open: {}, mine: -1, hover: -1 }; cv.classList.add('pick'); talk('Twelve crates. One\'s a 60!'); say('Pick a crate, any crate.'); const got = await button('Pick for me'); const mine = Number.isInteger(got) ? got : Math.floor(Math.random() * 12); cv.classList.remove('pick');
+  crates.mine = mine; await wait(250); crates.open[mine] = o.x; sfx.open(); say(`Crate ${mine + 1}: ${o.x}x!`); talk(o.x >= 25 ? LINES.huge : o.x >= 8 ? LINES.win : 'Smells like a ' + o.x + 'x.', o.x >= 25 ? 'wow' : o.x >= 8 ? 'win' : 'smug'); await wait(1100);
+  const rest = [...CRATES]; rest.splice(rest.indexOf(o.x), 1); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } for (let i = 0; i < 12; i++) if (i !== mine) { crates.open[i] = rest.pop(); dirty = true; await wait(55); } await wait(1100);
+}
+async function ladderRound(o) {
+  mode = 'ladder'; ladder = { k: 0, flip: 0, u: 0, face: 'H' }; talk('Heads you climb. Tails you\'re done.'); say(`You start at ${RUNGS[0]}x. Flip to climb.`);
+  for (let i = 0; i < RUNGS.length - 1; i++) { await button('Flip'); const up = i < o.rung; ladder.face = up ? 'H' : 'T'; sfx.chip(); await tween(850, k => { ladder.u = k; ladder.flip = (1 - k) * 8; }); if (!up) { sfx.lose(); say(`Tails. You keep ${RUNGS[i]}x.`); talk(i ? 'And that\'s where the ladder ends.' : 'One rung. Wow. Brave.', 'smug'); break; } ladder.k = i + 1; sfx.up(i + 1); say(i + 1 === RUNGS.length - 1 ? 'THE TOP! 300x!' : `Up to ${RUNGS[i + 1]}x!`); talk(i > 3 ? LINES.huge : ['Up he goes!', 'Mind the wobble.', 'I stole that ladder.'], i > 3 ? 'wow' : 'win'); }
+  await wait(1300);
+}
+async function bigRound(o) {
+  spin.dbl = 1; spin.b = 0; paintBig(); mode = 'big'; talk('THE BIG BIN! Nobody move!', 'wow'); say('One wheel, big numbers. DOUBLE doubles everything.');
+  for (const s of o.spins) { await button('Spin the Big Bin'); await turn('b', 16, s, 5, 4600); if (!BIG[s]) { spin.dbl *= 2; paintBig(); sfx.huge(); say(`DOUBLE! The whole wheel is now multiplied by ${spin.dbl}.`); talk(LINES.huge, 'wow'); await wait(1100); } else { say(`${BIG[s] * spin.dbl}x!`); sfx.win(); } } await wait(900);
+}
+async function play() {
+  if (ask) return ask.go(); if (busy) { quick = true; return ui(); } if (performance.now() < lock) return;
+  if (g.bal < Bank.LOW && !sum()) { Bank.refill(); say('Fresh 5,000, straight from the bin.'); talk('Don\'t ask where it\'s been.'); return ui(); }
+  const bets = [...g.bets], bet = sum(); if (!bet || bet > g.bal) return; audio(); view = null; const o = spinShow(), prize = bets[o.land] * o.total;
+  g.bal += prize - bet; hold = prize; const name = SPOTS[o.land].k; g.hist = [name, ...g.hist].slice(0, 9); if (prize && o.total > g.top) g.top = o.total;      // banked before the wheel moves
+  g.last = `The wheel stopped on ${name}. ` + (prize > bet ? `You win ${n(prize - bet)}.` : prize === bet ? 'You break even.' : prize ? `You get ${n(prize)} back, down ${n(bet - prize)}.` : `You lose ${n(bet)}.`); if (sum() > g.bal) g.bets = g.bets.map(() => 0); save();
+  busy = true; quick = false; view = { bets, hit: -1, tag: null, done: false }; sign = null; mode = 'wheel'; if (innerWidth < 700) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  tagUp = { t: 'spin' }; say('Who gets the hot tag?'); talk(LINES.spin); ui(); await wait(1000); if (o.tag) { tagUp = { t: 'on', ...o.tag }; view.tag = o.tag; sfx.tag(); say(`Hot tag! ${SPOTS[o.tag.i].k} prizes are multiplied by ${o.tag.m}.`); } else { tagUp = { t: 'none' }; say('No tag this time.'); } ui(); await wait(650);
+  await turn('a', 48, o.slot, 4, 5200); view.hit = o.land; ui(); const bonus = o.land > 3, mine = bets[o.land] > 0;
+  if (bonus && mine) { sfx.huge(); talk(LINES.huge, 'wow'); sign = [name.toUpperCase() + '!', o.boost > 1 ? `Hot tag: prize × ${o.boost}` : 'Bonus round']; await wait(1700); sign = null; await [crateRound, ladderRound, bigRound][o.land - 4](o); if (o.boost > 1) { sfx.tag(); sign = [`${o.x}x × ${o.boost} = ${n(o.total)}x`, 'Hot tag!']; await wait(1700); sign = null; } }
+  hold = 0; view.done = true; say(g.last); const huge = prize && o.total >= 50, up = prize > bet; sfx[huge ? 'huge' : up ? 'win' : prize ? 'chip' : 'lose'](); talk(bonus && !mine ? LINES.miss : huge ? LINES.huge : up ? LINES.win : prize ? 'Some of it came back!' : LINES.lose, huge ? 'wow' : up ? 'win' : 'smug');
+  if (up) { for (let i = 0; i < (huge ? 170 : 60); i++) bits.push({ x: W / 2 + (Math.random() - .5) * 260, y: H * .55, vx: (Math.random() - .5) * 700, vy: -160 - Math.random() * 330, t: 1.2 + Math.random() * 1.3, c: pick(COL) }); sign = [`+${big(prize - bet)}`, o.boost > 1 && !bonus ? `${SPOTS[o.land].back}x × ${o.boost} hot tag` : `${name} paid ${n(o.total)}x`]; }
+  ui(); await wait(up ? 1900 : 900); sign = null; mode = 'wheel'; busy = false; quick = false; lock = performance.now() + 250; ui();
+}
+
+// ---- Bets
+const DENOMS = [[1e6, '#c8921a', '1M'], [1e5, '#2f7fb8', '100K'], [25000, '#1f8a5b', '25K'], [5000, '#c23a2e', '5K'], [1000, '#b8791b', '1K'], [500, '#7b4fc4', '500'], [100, '#33383d', '100'], [1, '#8d979c', '']];
+DENOMS[0][1] = '#d1476f'; const CHIPS = [...DENOMS].reverse().slice(1).map(([v, c, t]) => ({ v, c, t })).concat({ v: Infinity, c: '#17191c', t: 'All' });
+const WHAT = ['22 of 48', '11 of 48', '5 of 48', '3 of 48', 'up to 60x', 'up to 300x', '1 of 48, huge'];
+function ui() {
+  if (!busy && sum() > g.bal) g.bets = g.bets.map(() => 0); const b = busy ? view.bets : g.bets, total = b.reduce((x, y) => x + y, 0), broke = !busy && g.bal < Bank.LOW && !sum();
+  document.querySelectorAll('.spot').forEach((e, i) => { const s = e.querySelector('small'); s.hidden = !b[i]; s.textContent = tiny(b[i]); e.disabled = busy; e.className = 'spot' + (b[i] ? ' on' : '') + (view && view.hit === i ? ' hit' : '') + (view && view.tag && view.tag.i === i ? ' tag' : ''); e.dataset.tag = view && view.tag ? 'x' + view.tag.m : ''; e.setAttribute('aria-label', `${SPOTS[i].k}, ${WHAT[i]}` + (b[i] ? `, ${n(b[i])} bet` : '')); });
+  $('bal').textContent = big(g.bal - hold); $('bet').textContent = big(total); $('go').textContent = ask ? ask.label : busy ? 'Faster' : broke ? 'Refill 5,000' : 'Spin'; $('go').disabled = ask ? false : busy ? quick : !broke && !sum(); $('clear').disabled = busy || !sum(); $('double').disabled = busy || !sum() || sum() * 2 > g.bal;
+  document.querySelectorAll('.chip').forEach((c, i) => { c.setAttribute('aria-pressed', g.sel === i); c.hidden = CHIPS[i].v >= 25000 && CHIPS[i].v < Infinity && CHIPS[i].v > g.bal - hold && g.sel !== i; });
+  const past = busy && view.hit < 0 ? g.hist.slice(1) : g.hist; $('hist').textContent = past.length ? 'Last: ' + past.join(', ') : 'Three bonus rounds. One raccoon.'; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound); dirty = true; save();
+}
+SPOTS.forEach((s, i) => { const e = document.createElement('button'); e.className = 'spot'; e.style.setProperty('--c', COL[i]); e.innerHTML = `<b>${s.k}</b><span>${WHAT[i]}</span><small hidden></small>`; $('board').append(e); e.onclick = () => { if (busy) return; audio(); view = null; const add = Math.min(CHIPS[g.sel].v, g.bal - sum()); if (add > 0) { g.bets[i] += add; sfx.chip(); say(`${n(sum())} on the board. Spin when ready.`); } else say(g.bal ? 'That\'s everything you\'ve got.' : 'Your pockets are empty.'); ui(); }; });
+CHIPS.forEach((c, i) => { const e = document.createElement('button'); e.className = 'chip'; e.style.setProperty('--c', c.c); e.textContent = c.t; e.setAttribute('aria-label', c.v === Infinity ? 'All in chip' : 'Chip worth ' + n(c.v)); e.onclick = () => { g.sel = i; ui(); }; $('chiprow').append(e); });
+$('go').onclick = play; $('clear').onclick = () => { g.bets = g.bets.map(() => 0); ui(); }; $('double').onclick = () => { if (sum() * 2 <= g.bal) { g.bets = g.bets.map(b => b * 2); audio(); sfx.chip(); ui(); } }; $('sound').onclick = () => { g.sound = !g.sound; audio(); sfx.chip(); ui(); };
+const spotAt = e => { const q = cv.getBoundingClientRect(), x = (e.clientX - q.left) / q.width * W, y = (e.clientY - q.top) / q.height * H; for (let i = 0; i < 12; i++) { const c = cell(i); if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return i; } return -1; };
+cv.onclick = e => { if (mode === 'crates' && ask) { const i = spotAt(e); if (i >= 0) ask.go(i); } }; cv.onpointermove = e => { if (mode === 'crates' && ask) crates.hover = spotAt(e); };
+Bank.watch(() => { if (!busy) ui(); }); addEventListener('resize', size); size(); talk(LINES.idle); say(g.last || 'Tap a chip, then tap where you think it stops.'); ui(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(size);
+
+// Frigate light, so nobody misses one mid-hand.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+</body>
+</html>
