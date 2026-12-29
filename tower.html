@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>mall stack (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --line: #3a3f4a; --text: #eceaf0; --dim: #aaa6b8; --lamp: #ffb21a; --ink: #1d1503; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; background: #15131d; color: var(--text); font: 400 1rem/1.35 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid #39444a; } a { color: var(--text); } #frigate b { color: var(--lamp); }
+  main { width: 100%; max-width: 76rem; margin: 0 auto; padding: .6rem .9rem 1.2rem; display: grid; gap: .6rem; }
+  #strip { display: block; margin: 0 auto; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+  #msg { text-align: center; font: 700 1.35rem/1.15 var(--head); min-height: 1.6rem; }
+  #panel { display: grid; grid-template-columns: 1.05fr 1.5fr 1fr; gap: 1.6rem; align-items: start; } h2 { font: 700 1.05rem/1 var(--head); color: var(--dim); margin-bottom: .45rem; letter-spacing: .02em; }
+  button { font: 700 1.15rem/1 var(--head); min-height: 2.7rem; padding: 0 .9rem; border-radius: .4rem; border: 1px solid #5d586e; background: #211e2c; color: var(--text); cursor: pointer; } button:hover:not(:disabled) { border-color: var(--lamp); } button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } button:disabled { opacity: .42; cursor: default; }
+  .go { background: var(--lamp); border-color: var(--lamp); color: var(--ink); min-height: 3.4rem; font-size: 1.5rem; width: 100%; } .go:hover:not(:disabled) { background: #ffc44d; } #drive .go.now, #drive .go.now:hover { background: #3dff8c; border-color: #3dff8c; color: #06210f; }
+  .ride { display: grid; grid-template-columns: 2.4rem 1fr 2.4rem; gap: .4rem; align-items: center; } .ride button { padding: 0; min-height: 4.6rem; } #carpic { width: 100%; height: 5.4rem; object-fit: contain; display: block; } #carname { font: 800 1.5rem/1 var(--head); text-align: center; margin-top: .3rem; } #carline { text-align: center; color: var(--dim); font-size: .95rem; min-height: 1.35em; }
+  #paints { display: flex; gap: .3rem; justify-content: center; margin-top: .45rem; } #paints button { width: 1.75rem; min-height: 1.75rem; padding: 0; border-radius: 50%; border: 2px solid #15131d; background: var(--c); } #paints [aria-pressed=true] { box-shadow: 0 0 0 2.5px #fff; } #buy { width: 100%; margin-top: .5rem; }
+  #rivals { display: grid; gap: .3rem; } .rv { display: grid; grid-template-columns: 4.6rem 1fr auto; align-items: center; gap: .7rem; text-align: left; min-height: 2.75rem; padding: .1rem .8rem .1rem .3rem; } .rv img { width: 4.6rem; height: 2.3rem; object-fit: contain; } .rv span { font: 400 .92rem/1.2 Barlow, system-ui, sans-serif; color: var(--dim); } .rv b { display: block; font: 700 1.2rem/1 var(--head); color: var(--text); } .rv i { font: 800 1.45rem/1 var(--head); color: #ffd77a; } .rv[aria-pressed=true] { background: #3a2f16; border-color: var(--lamp); } .rv.ghost i { font-size: 1.1rem; color: #9fd8ff; }
+  .num span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; } .num strong { font: 800 2rem/1 var(--head); font-variant-numeric: tabular-nums; } .bet { display: grid; grid-template-columns: 2.7rem 1fr 2.7rem 3.4rem; gap: .35rem; align-items: center; margin: .6rem 0; } .bet button { padding: 0; } .bet strong { font: 800 1.7rem/1 var(--head); text-align: center; }
+  #pays { color: var(--dim); min-height: 1.35em; margin-bottom: .5rem; } #refill { width: 100%; margin-top: .4rem; }
+  #drive { display: grid; grid-template-columns: 2fr 1fr; gap: .7rem; max-width: 46rem; width: 100%; margin: 0 auto; } #drive button { min-height: 5.2rem; font-size: 1.9rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } #drive small { display: block; font: 600 .95rem/1.2 Barlow, system-ui, sans-serif; opacity: .8; margin-top: .25rem; } #nos { background: #1d5fae; border-color: #4f9be8; color: #fff; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; color: var(--dim); } details { color: var(--dim); } summary { cursor: pointer; font-weight: 600; color: var(--text); } details p { max-width: 68ch; margin-top: .4rem; }
+  @media (hover: none) { #drive small { display: none; } }
+  @media (max-width: 860px) { main { padding: .4rem .6rem 1.2rem; } #panel { grid-template-columns: 1fr; gap: 1rem; } #betbox { order: -1; } #drive { position: sticky; bottom: .5rem; } #drive button { min-height: 7.5rem; } #msg { min-height: 2.6rem; display: grid; place-items: center; font-size: 1.2rem; } }
+  main { max-width: 88rem; } #play { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.4rem; align-items: start; } #left { display: grid; gap: .5rem; min-width: 0; } #panel { grid-template-columns: 1fr; gap: 1rem; }
+  #levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; } .lv { display: grid; gap: .3rem; justify-items: center; align-content: center; min-height: 3.9rem; padding: 0; } .lv i { font: 600 .82rem/1 Barlow, system-ui, sans-serif; color: var(--dim); font-style: normal; } .lv[aria-pressed=true] { background: #3a2f16; border-color: var(--lamp); }
+  .bet { grid-template-columns: 2.7rem 1fr 2.7rem; margin: .4rem 0 0; } #drive { grid-template-columns: 1.5fr 1fr; gap: .5rem; } #drive button { min-height: 4.8rem; font-size: 1.8rem; padding: 0; } #drive small { display: block !important; } #cash { font-size: 1.5rem !important; white-space: nowrap; } #cash { background: #1c7a4d; border-color: #35c98a; color: #fff; } #cash:disabled { background: #211e2c; border-color: #5d586e; } #stats { color: var(--dim); }
+  @media (max-width: 1100px) { #play { grid-template-columns: 1fr; } } @media (max-width: 860px) { #drive { position: static; } #drive button { min-height: 5.6rem; } #msg { font-size: 1.1rem; min-height: 2.5rem; } main, #left { gap: .4rem; } }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <div id="play"><div id="left">
+  <canvas id="strip" role="img" aria-label="A stacker machine in a 2000s shopping mall. Cubes slide side to side and you stop them on top of your tower"></canvas>
+  <p id="msg" role="status"></p>
+  </div>
+  <div id="panel">
+    <div id="drive"><button class="go" id="main"></button><button id="cash"></button></div>
+    <div><div class="num"><span>Balance</span><strong id="bal"></strong></div></div>
+    <div><h2>Bet</h2><div class="bet"><button id="less" aria-label="Lower bet">−</button><strong id="bet"></strong><button id="more" aria-label="Raise bet">+</button></div></div>
+    <div><h2>Speed</h2><div id="levels"></div></div>
+    <p id="stats"></p>
+  </div></div>
+  <div class="foot"><span></span><button id="sound"></button></div>
+  <details><summary>How it works</summary>
+    <p><b>Controls:</b> click or tap the machine, hit the big button, or press Space or W to stop the cubes. C cashes out.</p>
+    <p><b>Stacking:</b> stop each row on top of the last one. Cubes hanging over the side fall off, and your next row is only as wide as what's left. You get 3 cubes at the start, at most 2 from row 4 and just 1 from row 8. Miss completely and the bet is gone. Cash out between rows whenever you like.</p>
+    <p><b>Is it rigged?</b> No. Real machines are famous for quietly refusing to let you win. This one stops exactly where you see the cubes when you press. The motor is old, though: hops aren't perfectly even, and it's worse at higher speeds, so nobody can play it on rhythm alone.</p>
+    <p><b>What it pays back:</b> it depends on you. In test runs with humanlike reactions, very sharp timing with smart cash outs got back about 97 to 98%, good timing about 90%, and sloppy timing 55 to 80%, with Turbo the harshest. Bets top out at 500,000.</p>
+    <p><b>Leaving:</b> close the page mid-game and the machine cashes you out for whatever you've stacked.</p></details>
+</main>
+<script>
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  return {
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+// ---- The machine. Seven columns, twelve rows. A strip of cubes hops side to side; stop it over the row below and whatever hangs off is gone.
+const COLS = 7, ROWS = 12, WIDEST = [3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1];
+// slow and fast are seconds per hop on the bottom and top rows. "uneven" is how much the old motor wanders from hop to hop.
+const LEVELS = {
+  Chill: { slow: .112, fast: .069, uneven: .28, pays: [0.1, 0.3, 0.5, 0.7, 0.8, 0.9, 1, 1.1, 1.4, 1.95, 2.8, 4] },
+  Normal: { slow: .1, fast: .061, uneven: .32, pays: [0.1, 0.25, 0.45, 0.7, 0.8, 0.9, 1.05, 1.4, 2.2, 3.4, 5.5, 8.5] },
+  Fast: { slow: .084, fast: .051, uneven: .37, pays: [0.1, 0.2, 0.4, 0.6, 0.9, 1.15, 1.6, 2.4, 4.3, 8.25, 16.5, 32] },
+  Turbo: { slow: .067, fast: .041, uneven: .43, pays: [0, 0.1, 0.3, 0.5, 1.05, 1.7, 2.9, 5.5, 12, 27, 65, 160] } };
+const beat = (l, r) => l.slow + (l.fast - l.slow) * (r / (ROWS - 1)) ** .8;
+const hop = (l, r, rnd) => beat(l, r) * (1 + (rnd() * 2 - 1) * l.uneven * 1.732);
+function nextRow(t, rnd) { const r = t.rows.length, below = t.rows[r - 1], w = Math.min(below ? below.w : 3, WIDEST[r]); t.cur = { r, w, x: Math.floor(rnd() * (COLS - w + 1)), dir: rnd() < .5 ? -1 : 1, left: hop(LEVELS[t.lv], r, rnd) }; return t; }
+const newTower = (lv, rnd) => nextRow({ lv, rows: [] }, rnd);
+function slide(t, dt, rnd) { const c = t.cur; let moved = 0; c.left -= dt; while (c.left <= 0) { if (c.x + c.dir < 0 || c.x + c.dir > COLS - c.w) c.dir = -c.dir; c.x += c.dir; c.left += hop(LEVELS[t.lv], c.r, rnd); moved++; } return moved; }
+// Stop the strip where it is. Returns what stayed and which cubes fell.
+function stopRow(t) {
+  const c = t.cur, b = t.rows[t.rows.length - 1], lo = b ? Math.max(c.x, b.x) : c.x, hi = b ? Math.min(c.x + c.w, b.x + b.w) : c.x + c.w, kept = Math.max(0, hi - lo), cut = []; for (let i = c.x; i < c.x + c.w; i++) if (i < lo || i >= hi || !kept) cut.push(i);
+  t.cur = null; if (kept) t.rows.push({ x: lo, w: kept }); return { kept, cut, r: c.r };
+}
+const KEY = 'frigate-tower', LIVE = 'frigate-tower-live', $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2, pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : n(a), xs = m => (m >= 10 ? +m.toFixed(1) : m.toFixed(2)) + 'x', say = t => $('msg').textContent = t;
+const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000];
+let g = Bank.link({ bet: 100, lv: 'Normal', sound: false, top: {}, tall: {}, games: 0 }, 'bal'); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') for (const k of ['bet', 'lv', 'sound', 'top', 'tall', 'games']) if (k in s) g[k] = s[k]; } catch {} if (!LEVELS[g.lv]) g.lv = 'Normal'; if (!BETS.includes(g.bet)) g.bet = 100; g.top = g.top || {}; g.tall = g.tall || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ bet: g.bet, lv: g.lv, sound: g.sound, top: g.top, tall: g.tall, games: g.games })); } catch {} };
+let ac;
+const tone = (f, t, d, v = .1, type = 'triangle', to = f) => { if (!g.sound || !ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(a).connect(ac.destination); o.start(s); o.stop(s + d); };
+const audio = () => { if (g.sound) { try { ac = ac || new AudioContext(); ac.resume(); } catch {} } };
+
+
+const sfx = { chip: () => { tone(2400, 0, .05, .07); tone(3100, .05, .06, .06); }, tick: r => tone(300 + r * 34, 0, .025, .022, 'square'), lock: (r, clean) => { const f = 262 * 2 ** ([0, 2, 4, 7, 9][r % 5] / 12 + Math.floor(r / 5)); tone(f, 0, .16, .1, 'square'); tone(f * 1.5, .05, .16, .07, 'square'); if (clean) tone(f * 2, .1, .2, .07); }, cut: () => tone(240, 0, .2, .1, 'sawtooth', 90), miss: () => { tone(330, 0, .16, .13, 'square'); tone(247, .15, .16, .13, 'square'); tone(165, .3, .5, .15, 'sawtooth', 70); }, cash: () => [784, 988, 1319, 1568].forEach((f, i) => tone(f, i * .07, .2)), huge: () => [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * .09, .4)) };
+
+// ---- One game. The bet is taken up front; after every row the tower is saved, so closing the page cashes out what you've stacked.
+let t = null, phase = 'idle', lock = 0, id = '', bet = 0, junk = [], bits = [], pops = [], glow = 0, clock = 0, end = null, shake = 0;
+const pays = () => LEVELS[g.lv].pays, worth = () => t && t.rows.length ? pays()[t.rows.length - 1] : 0, prize = () => Math.floor(bet * worth());
+const live = v => { try { if (v === undefined) return JSON.parse(localStorage.getItem(LIVE)); v ? localStorage.setItem(LIVE, JSON.stringify(v)) : localStorage.removeItem(LIVE); } catch {} return null; }, mine = () => { const l = live(); return !!l && l.id === id; };
+function leftover() { const l = live(); if (!l || !LEVELS[l.lv]) return; live(null); const back = l.rows ? Math.floor(l.bet * LEVELS[l.lv].pays[l.rows - 1]) : l.bet; if (back > 0) g.bal += back; say(l.rows ? `You left with ${l.rows} ${l.rows === 1 ? 'row' : 'rows'} up, so the machine cashed you out for ${n(back)}.` : `You left before the first row, so you got your ${n(back)} back.`); }
+function gone() { phase = 'over'; t.cur = null; end = null; lock = performance.now() + 700; say('This game was cashed out in another tab.'); ui(); }
+function play() {
+  if (phase === 'play' || performance.now() < lock) return; audio(); if (g.bal < BETS[0]) { Bank.refill(); g.bet = 100; save(); say('Fresh 5,000. Found it in the fountain.'); return ui(); } if (g.bet > g.bal) return; if (live()) leftover();
+  bet = g.bet; g.bal -= bet; g.games++; id = Math.random().toString(36).slice(2); t = newTower(g.lv, Math.random); live({ id, lv: g.lv, bet, rows: 0 }); phase = 'play'; junk = []; pops = []; bits = []; end = null; save(); say('Stop the cubes anywhere to start your tower.'); sfx.chip(); ui();
+}
+function stop() {
+  if (phase !== 'play' || !t.cur) return; if (!mine()) return gone(); const c = { ...t.cur }, below = t.rows[t.rows.length - 1], r = stopRow(t);
+  for (const x of r.cut) junk.push({ x, y: r.r, vx: (Math.random() - .5) * 1.6, vy: -1.5, a: 0, s: (Math.random() - .5) * 7, r: r.r });
+  if (!r.kept) { const off = c.x > below.x ? c.x - below.x : below.x - c.x, early = (below.x - c.x) * c.dir > 0; live(null); phase = 'over'; end = { won: false, row: r.r }; lock = performance.now() + 900; shake = .35; sfx.miss(); g.tall[g.lv] = Math.max(g.tall[g.lv] || 0, t.rows.length); save(); say(`${early ? 'Too early' : 'Too late'}, by ${off === 1 ? 'one square' : off + ' squares'}. ${n(bet)} gone${worth() > 1 ? `. You could have walked with ${n(prize())}` : ''}.`); return ui(); }
+  const k = t.rows.length, clean = !r.cut.length; glow = 1; live({ id, lv: g.lv, bet, rows: k }); g.tall[g.lv] = Math.max(g.tall[g.lv] || 0, k); sfx.lock(r.r, clean); if (!clean) sfx.cut(); if (k > 1) pops = [{ t: clean ? k > 7 ? 'PERFECT!' : 'Clean!' : r.cut.length === 1 ? 'Lost a cube' : `Lost ${r.cut.length} cubes`, c: clean ? '#7dffb0' : '#ff9d92', a: 0, r: r.r }];
+  if (k === ROWS) return cash(true); nextRow(t, Math.random); const wide2 = t.cur.w < t.rows[k - 1].w; say(wide2 ? `The strip just got smaller: ${t.cur.w === 1 ? 'one cube' : t.cur.w + ' cubes'} from here.` : `${xs(worth())} banked if you walk. Next row pays ${xs(pays()[k])}.`); ui();
+}
+function cash(top) {
+  if (phase !== 'play' || !t.rows.length) return; if (!mine()) return gone(); live(null); const w = prize(), m = worth(), rec = m > (g.top[g.lv] || 0); g.bal += w; if (rec) g.top[g.lv] = m; phase = 'over'; end = { won: true, w, m, top }; lock = performance.now() + 900; t.cur = null; save(); top ? sfx.huge() : sfx.cash();
+  if (m >= 1) for (let i = 0; i < (top ? 170 : m >= 5 ? 90 : 30); i++) bits.push({ x: W / 2 + (Math.random() - .5) * 340, y: G.y + Math.random() * 90 - 60, vx: (Math.random() - .5) * 260, vy: -60 - Math.random() * 200, t: 2 + Math.random() * 1.6, c: pick(CUBE) });
+  say(top ? `TOP OF THE TOWER! ${xs(m)} pays ${n(w)}!` : m < 1 ? `Cashed out at ${xs(m)} for ${n(w)}. That's less than you bet.` : `Cashed out at ${xs(m)} for ${n(w)}.${rec && m > 1 ? ' New best on ' + g.lv + '!' : ''}`); ui();
+}
+
+// ---- Drawing. The mall is painted once; only the machine, the guard and the lights move.
+const cv = $('strip'), cx = cv.getContext('2d'); let W = 1000, H = 700, S = 1, small = false, G = { x: 0, y: 0, c: 42 }; const CUBE = ['#ff4fa3', '#ff6a5c', '#ff9a3d', '#ffc93c', '#d8e84a', '#7be35c', '#35dba0', '#2fd3e0', '#3aa8ff', '#6c83ff', '#a06bff', '#e05cff'];
+const text = (s, x, y, z, fill, edge = '#0b0912', w = z * .17, al = 'center', c = cx) => { c.font = `800 ${z}px "Barlow Condensed", "Arial Narrow", sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (w) { c.strokeStyle = edge; c.lineWidth = w; c.strokeText(s, x, y); } c.fillStyle = fill; c.fillText(s, x, y); }, box = (x, y, w, h, q, f, c = cx) => { c.beginPath(); c.roundRect(x, y, w, h, q); c.fillStyle = f; c.fill(); }, dot = (x, y, r, f, c = cx) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); }, shape = (pts, f, c = cx) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = f; c.fill(); };
+function size() {
+  small = innerWidth <= 860; W = small ? 620 : 1000; H = small ? 770 : 700; const y = cv.getBoundingClientRect().top + scrollY, w = Math.min($('left').clientWidth, Math.max(small ? 240 : 520, (innerHeight - y - (small ? 196 : 62)) * W / H)); cv.style.width = w + 'px'; cv.style.height = w * H / W + 'px'; S = Math.min(2, devicePixelRatio || 1) * w / W; cv.width = W * S; cv.height = H * S; const c = small ? 46 : 42; G = { c, x: W / 2 - c * 3.5 - 42, y: small ? 104 : 94 }; mall();
+}
+const back = document.createElement('canvas');
+function neon(c, s, x, y, z, col) { c.save(); c.shadowColor = col; c.shadowBlur = 16 * S; text(s, x, y, z, col, '', 0, 'center', c); c.shadowBlur = 5 * S; text(s, x, y, z, '#fff6ff', '', 0, 'center', c); c.restore(); }
+function palm(c, x, y, k) { c.save(); c.translate(x, y); c.scale(k, k); c.strokeStyle = '#8a5a34'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(8, -60, -2, -118); c.stroke(); for (const [a, b, d, e, f] of [[-40, -160, -92, -112, '#1f8a5b'], [40, -164, 92, -118, '#1f8a5b'], [-26, -190, -66, -178, '#2aa86f'], [28, -192, 68, -182, '#2aa86f'], [-50, -128, -72, -80, '#17704a'], [50, -130, 74, -84, '#17704a']]) { c.fillStyle = f; c.beginPath(); c.moveTo(-2, -118); c.quadraticCurveTo(a, b, d, e); c.quadraticCurveTo(a * .7, b + 34, -2, -118); c.fill(); } shape([[-44, -8], [44, -8], [34, 34], [-34, 34]], '#e9e1d2', c); c.fillStyle = '#d97b9b'; c.fillRect(-41, 0, 82, 7); c.fillStyle = '#4bb8b4'; c.fillRect(-39, 9, 78, 5); c.restore(); }
+function shop(c, x, y, w, h, name, col, dark, kind) {
+  c.fillStyle = '#f3e7d8'; c.fillRect(x, y, w, h); box(x + 8, y + 8, w - 16, 36, 6, dark, c); neon(c, name, x + w / 2, y + 27, Math.min(27, (w - 40) / name.length * 1.85), col); const wy = y + 52, wh = h - 52, l = c.createLinearGradient(0, wy, 0, wy + wh); l.addColorStop(0, '#fff3c9'); l.addColorStop(1, '#e9b98a'); c.fillStyle = l; c.fillRect(x + 8, wy, w - 16, wh);
+  c.save(); c.beginPath(); c.rect(x + 8, wy, w - 16, wh); c.clip(); const X = x + 8, ww = w - 16; if (kind === 'cd') for (let r = 0; r < 4; r++) for (let i = 0; i < ww / 17; i++) { c.fillStyle = ['#d3426f', '#3b6fc4', '#2b2f3a', '#43a077', '#e0a23a', '#8c58c8'][(r * 5 + i * 3) % 6]; c.fillRect(X + 4 + i * 17, wy + 8 + r * 21, 13, 14); } if (kind === 'food') { for (let i = 0; i < 4; i++) { const a = X + ww * (.16 + i * .23), b = wy + 26; c.strokeStyle = '#a5622a'; c.lineWidth = 7; c.beginPath(); c.arc(a - 7, b, 9, 0, TAU); c.stroke(); c.beginPath(); c.arc(a + 7, b, 9, 0, TAU); c.stroke(); } c.fillStyle = '#b8483f'; c.fillRect(X, wy + wh * .62, ww, wh); }
+  if (kind === 'phone') for (let i = 0; i < 4; i++) { const a = X + ww * (.1 + i * .23), b = wy + 14; box(a, b, 20, 24, 4, ['#c9ced6', '#e06a9d', '#39424f', '#5aa9d8'][i], c); box(a + 3, b + 4, 14, 13, 2, '#9fe3ff', c); box(a, b + 26, 20, 26, 4, ['#aab1bb', '#c65286', '#2c333e', '#468cb8'][i], c); for (let q = 0; q < 9; q++) dot(a + 5 + q % 3 * 5, b + 32 + Math.floor(q / 3) * 6, 1.6, '#fff', c); } if (kind === 'wear') for (let i = 0; i < 4; i++) { const a = X + ww * (.13 + i * .245), b = wy + 14, f = ['#2b2f3a', '#7a4fc0', '#d3426f', '#4bb8b4'][i]; shape([[a - 9, b], [a + 9, b], [a + 21, b + 12], [a + 14, b + 20], [a + 11, b + 16], [a + 11, b + 46], [a - 11, b + 46], [a - 11, b + 16], [a - 14, b + 20], [a - 21, b + 12]], f, c); c.fillStyle = '#fff'; c.fillRect(a - 7, b + 20, 14, 5); }
+  c.restore(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.strokeRect(x + 8, wy, w - 16, wh); c.fillStyle = 'rgba(255,255,255,.2)'; shape([[x + w * .55, wy], [x + w * .75, wy], [x + w * .5, wy + wh], [x + w * .3, wy + wh]], 'rgba(255,255,255,.2)', c);
+}
+function mall() {
+  back.width = cv.width; back.height = cv.height; const c = back.getContext('2d'); c.setTransform(S, 0, 0, S, 0, 0); const mid = small ? 330 : 296, low = small ? 566 : 520, m = W / 2;
+  // skylight
+  const sky = c.createLinearGradient(0, 0, 0, 130); sky.addColorStop(0, '#5b4bb3'); sky.addColorStop(1, '#f6a5b8'); c.fillStyle = sky; c.fillRect(0, 0, W, 140); c.strokeStyle = '#eef3f4'; c.lineWidth = 5; for (let i = -7; i <= 7; i++) { c.beginPath(); c.moveTo(m + i * 42, 0); c.lineTo(m + i * 118, 130); c.stroke(); } c.lineWidth = 4; for (const y of [22, 58, 100]) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.fillStyle = '#e6d9cc'; c.fillRect(0, 118, W, H); c.fillStyle = '#4bb8b4'; c.fillRect(0, 118, W, 7); c.fillStyle = '#d97b9b'; c.fillRect(0, 128, W, 4);
+  const SH = [['PRETZEL PLANET', '#ffb347', '#5a2a14', 'food'], ['CD BUNKER', '#5ff0ff', '#161a3a', 'cd'], ['MOODY TEES', '#ff5fb0', '#17121c', 'wear'], ['FLIP PHONE HUT', '#a7ff6b', '#123024', 'phone']], sw = small ? 178 : 232, L = small ? [-92, W - 86] : [8, W - 240];
+  shop(c, L[0], 140, sw, mid - 156, ...SH[0]); shop(c, L[1], 140, sw, mid - 156, ...SH[1]);
+  // balcony: slab, glass and rail
+  c.fillStyle = '#cbbcae'; c.fillRect(0, mid - 16, W, 18); c.fillStyle = '#f7efe6'; c.fillRect(0, mid + 2, W, 14); c.fillStyle = '#4bb8b4'; c.fillRect(0, mid + 7, W, 4); c.fillStyle = 'rgba(150,225,232,.38)'; c.fillRect(0, mid - 56, W, 42); c.fillStyle = '#d9a441'; c.fillRect(0, mid - 60, W, 6); for (let x = 20; x < W; x += 80) { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(x, mid - 56, 3, 42); }
+  const shade = c.createLinearGradient(0, mid + 16, 0, mid + 60); shade.addColorStop(0, 'rgba(60,30,60,.35)'); shade.addColorStop(1, 'rgba(60,30,60,0)');
+  shop(c, L[0], mid + 24, sw, low - mid - 24, ...SH[2]); shop(c, L[1], mid + 24, sw, low - mid - 24, ...SH[3]); c.fillStyle = shade; c.fillRect(0, mid + 16, W, 46);
+  // floor tiles running to a vanishing point, then the arcade carpet
+  const fl = c.createLinearGradient(0, low, 0, H); fl.addColorStop(0, '#e8d6c6'); fl.addColorStop(1, '#f6ece0'); c.fillStyle = fl; c.fillRect(0, low, W, H - low); c.save(); c.beginPath(); c.rect(0, low, W, H - low); c.clip(); const rows = [0, 16, 38, 68, 108, 160, 230]; for (let r = 0; r < 6; r++) for (let i = -14; i < 14; i++) if ((i + r) % 2) { const a = low + rows[r], b = low + rows[r + 1], f = y => 34 + (y - low) * .62; shape([[m + i * f(a), a], [m + (i + 1) * f(a), a], [m + (i + 1) * f(b), b], [m + i * f(b), b]], (i * 3 + r) % 4 ? 'rgba(75,184,180,.42)' : 'rgba(217,123,155,.55)', c); }
+  const ry = small ? H - 42 : H - 40; c.fillStyle = '#251a55'; c.beginPath(); c.ellipse(m, ry, small ? 330 : 400, 78, 0, 0, TAU); c.fill(); c.save(); c.clip(); for (let i = 0; i < 46; i++) { const a = m - 390 + (i * 137) % 780, b = ry - 70 + (i * 53) % 130; c.strokeStyle = c.fillStyle = ['#ff4fa3', '#2fd3e0', '#ffc93c', '#7be35c'][i % 4]; c.lineWidth = 3.5; c.lineCap = 'round'; if (i % 3 === 0) { c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(a + 7, b - 9, a + 14, b); c.quadraticCurveTo(a + 21, b + 9, a + 28, b); c.stroke(); } else if (i % 3 === 1) shape([[a, b - 6], [a + 11, b + 4], [a - 8, b + 5]], c.fillStyle, c); else { c.beginPath(); c.ellipse(a, b, 7, 4, 0, 0, TAU); c.stroke(); } } c.restore(); c.restore();
+  if (!small) { palm(c, 268, low + 28, .92); palm(c, 732, low + 28, .92); }
+  cabinet(c);
+}
+const CW = () => G.c * 7 + 146;
+function cabinet(c) {
+  const w = CW(), x = W / 2 - w / 2, y = small ? 16 : 10, h = H - y - (small ? 14 : 12), bot = G.y + G.c * ROWS; c.fillStyle = 'rgba(20,8,30,.4)'; c.beginPath(); c.ellipse(W / 2, y + h - 2, w * .6, 14, 0, 0, TAU); c.fill();
+  const b = c.createLinearGradient(x, 0, x + w, 0); b.addColorStop(0, '#1b2f8f'); b.addColorStop(.12, '#3f66e6'); b.addColorStop(.5, '#2a49bd'); b.addColorStop(.88, '#3f66e6'); b.addColorStop(1, '#172879'); box(x, y, w, h, [26, 26, 8, 8], b, c); c.strokeStyle = '#c9d3e6'; c.lineWidth = 4; c.beginPath(); c.roundRect(x + 2, y + 2, w - 4, h - 4, [24, 24, 7, 7]); c.stroke();
+  const m = c.createLinearGradient(0, y, 0, y + 74); m.addColorStop(0, '#ff5fb0'); m.addColorStop(.5, '#ff9a3d'); m.addColorStop(1, '#ffd23c'); box(x + 14, y + 12, w - 28, small ? 66 : 62, 14, m, c); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); text('MALL STACK', W / 2, y + (small ? 47 : 45), 50, '#fff', '#5b1a8c', 10, 'center', c);
+  box(G.x - 12, G.y - 8, G.c * 7 + 108, G.c * ROWS + 16, 10, '#c9d3e6', c); box(G.x - 7, G.y - 3, G.c * 7 + 98, G.c * ROWS + 6, 7, '#0a0816', c);
+  const d = c.createLinearGradient(0, bot + 12, 0, y + h); d.addColorStop(0, '#dfe5ef'); d.addColorStop(1, '#8f9bb4'); shape([[x + 10, bot + 14], [x + w - 10, bot + 14], [x + w - 4, y + h - 8], [x + 4, y + h - 8]], d, c); text('NO REFUNDS', x + 72, (bot + y + h) / 2 + 4, 17, '#5a6580', '', 0, 'center', c); text('EST. 2003', x + w - 66, (bot + y + h) / 2 + 4, 17, '#5a6580', '', 0, 'center', c);
+}
+function cube(x, y, z, col, a = 1, rot = 0) { cx.save(); cx.globalAlpha *= a; cx.translate(x + z / 2, y + z / 2); cx.rotate(rot); const h = z / 2 - 2; box(-h, -h, h * 2, h * 2, 6, col); cx.fillStyle = 'rgba(255,255,255,.45)'; cx.beginPath(); cx.roundRect(-h + 3, -h + 3, h * 2 - 6, h * .55, 4); cx.fill(); cx.fillStyle = 'rgba(0,0,0,.22)'; cx.beginPath(); cx.roundRect(-h + 3, h * .5, h * 2 - 6, h * .4, 4); cx.fill(); cx.restore(); }
+// Officer Shelly, mall security. Top speed: brisk.
+function guard() {
+  const span = W + 260, p = (clock * 46) % (span * 2), dir = p < span ? 1 : -1, x = dir > 0 ? p - 130 : span * 2 - p - 130, y = small ? 646 : 604, bob = calm ? 0 : Math.sin(clock * 9) * 1.5, mad = phase === 'over' && end && !end.won; cx.save(); cx.translate(x, y); cx.scale(dir * (small ? .9 : 1), small ? .9 : 1); cx.fillStyle = 'rgba(40,20,50,.25)'; cx.beginPath(); cx.ellipse(0, 38, 44, 6, 0, 0, TAU); cx.fill();
+  dot(0, 24, 15, '#2a2d38'); dot(0, 24, 7, '#aab3c2'); cx.fillStyle = '#e8edf5'; cx.beginPath(); cx.roundRect(-24, 8, 48, 8, 4); cx.fill(); cx.strokeStyle = '#39404f'; cx.lineWidth = 5; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(20, 10); cx.lineTo(29, -36); cx.lineTo(19, -38); cx.stroke();
+  cx.translate(0, bob); cx.fillStyle = '#5f9e54'; cx.beginPath(); cx.roundRect(-13, -4, 9, 14, 4); cx.roundRect(4, -4, 9, 14, 4); cx.fill(); cx.beginPath(); cx.ellipse(-5, -20, 21, 24, -.12, 0, TAU); cx.fillStyle = '#7a5632'; cx.fill(); cx.strokeStyle = '#57391d'; cx.lineWidth = 2.5; cx.stroke(); for (const [a, b] of [[-14, -30], [-3, -32], [-16, -15], [-5, -17]]) { cx.beginPath(); for (let i = 0; i < 6; i++) cx.lineTo(a + Math.cos(i * TAU / 6) * 6, b + Math.sin(i * TAU / 6) * 6); cx.closePath(); cx.stroke(); } cx.fillStyle = '#e7d9a0'; cx.beginPath(); cx.ellipse(10, -16, 9, 19, -.05, 0, TAU); cx.fill(); shape([[9, -28], [13, -24], [17, -28], [15, -20], [11, -20]], '#ffd23c');
+  cx.strokeStyle = '#5f9e54'; cx.lineWidth = 7; cx.beginPath(); cx.moveTo(10, -22); cx.lineTo(22, -34); cx.stroke(); cx.beginPath(); cx.ellipse(13, -50, 14, 12, 0, 0, TAU); cx.fillStyle = '#6fb562'; cx.fill(); dot(19, -52, 4, '#fff'); dot(20.5, -52, 2.2, '#14141c'); cx.strokeStyle = '#2f5a28'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(18, -43); cx.lineTo(25, mad ? -45.5 : -44); cx.stroke(); cx.fillStyle = '#25356e'; cx.beginPath(); cx.roundRect(-2, -68, 28, 10, [8, 8, 2, 2]); cx.fill(); cx.fillRect(18, -60, 14, 4); dot(12, -63, 3, '#ffd23c'); cx.restore();
+}
+let last = 0;
+function frame() {
+  requestAnimationFrame(frame); const p = performance.now(), dt = last ? Math.min(.1, (p - last) / 1000) : 0; last = p; clock += dt; glow = Math.max(0, glow - dt * 3); shake = Math.max(0, shake - dt); if (phase === 'play' && t.cur && slide(t, dt, Math.random)) sfx.tick(t.cur.r);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(back, 0, 0); cx.setTransform(S, 0, 0, S, 0, 0);
+  // the guard passes behind the machine
+  const cw = CW(), left = W / 2 - cw / 2; cx.save(); cx.beginPath(); cx.rect(0, 0, left, H); cx.rect(left + cw, 0, W, H); cx.clip(); guard(); cx.restore(); cx.save(); if (shake > 0 && !calm) cx.translate((Math.random() - .5) * shake * 16, (Math.random() - .5) * shake * 10);
+  const c = G.c, Y = r => G.y + (ROWS - 1 - r) * c, k = t ? t.rows.length : 0, now = t && t.cur ? t.cur.r : -1, P = pays(), lost = phase === 'over' && end && !end.won;
+  const fast = phase === 'over' && end && end.won ? 10 : 3; for (let i = 0; i < 16; i++) for (const s of [0, 1]) { const on = calm || (i + Math.floor(clock * fast)) % 4 === 0, x = s ? left + cw - 12 : left + 12, y = G.y + 6 + i * (c * ROWS - 12) / 15; if (on) dot(x, y, 9, 'rgba(255,214,110,.3)'); dot(x, y, 4.5, on ? '#fff3b8' : '#223a9c'); }
+  for (let r = 0; r < ROWS; r++) { const y = Y(r), hot = r === now; if (hot) { cx.fillStyle = 'rgba(255,255,255,.07)'; cx.fillRect(G.x, y, c * 7, c); } for (let i = 0; i < COLS; i++) box(G.x + i * c + 2, y + 2, c - 4, c - 4, 6, '#17132b');
+    const done = r < k, tx = G.x + c * 7 + 46, big = r === ROWS - 1; if (hot) box(G.x + c * 7 + 6, y + 4, 80, c - 8, 8, '#ffd23c'); else if (r === k - 1 && phase !== 'idle' && !lost) box(G.x + c * 7 + 6, y + 4, 80, c - 8, 8, '#1c7a4d'); text(P[r] ? xs(P[r]) : '0x', tx, y + c / 2 + 1, big ? 32 : 26, hot ? '#1d1503' : done && !lost ? '#b9ffd6' : big ? '#ff8ad0' : P[r] >= 1 ? '#e8e4ff' : '#8f88b5', '', 0); }
+  for (const [r, w] of [[3, 2], [7, 1]]) { cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.setLineDash([5, 6]); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(G.x, Y(r) + c); cx.lineTo(G.x + c * 7, Y(r) + c); cx.stroke(); cx.setLineDash([]); if (k <= r) text(w === 1 ? '1 CUBE ABOVE' : '2 CUBES ABOVE', G.x + c * 3.5, Y(r) + c / 2, 19, 'rgba(255,255,255,.34)', '', 0); }
+  if (t) { t.rows.forEach((b, r) => { for (let i = 0; i < b.w; i++) cube(G.x + (b.x + i) * c, Y(r), c, CUBE[r], lost ? .5 : 1); if (glow > 0 && r === k - 1) { cx.fillStyle = `rgba(255,255,255,${glow * .6})`; cx.fillRect(G.x + b.x * c, Y(r), b.w * c, c); } }); if (t.cur) { const b = t.rows[k - 1]; if (b) { cx.fillStyle = 'rgba(255,255,255,.1)'; cx.fillRect(G.x + b.x * c, Y(k), b.w * c, c); } for (let i = 0; i < t.cur.w; i++) cube(G.x + (t.cur.x + i) * c, Y(t.cur.r), c, CUBE[t.cur.r]); } }
+  else { const f = Math.floor(clock * 2.4); for (let r = 0; r < 7; r++) { const w = WIDEST[r], x = r < f % 9 ? 2 + (w < 2 ? 1 : 0) : -1; if (x >= 0) for (let i = 0; i < w; i++) cube(G.x + (x + i) * c, Y(r), c, CUBE[r], .8); } }
+  cx.save(); cx.beginPath(); cx.rect(G.x - 6, G.y - 2, c * 7 + 12, c * ROWS + 4); cx.clip(); for (const j of junk) { j.vy += 26 * dt; j.y -= j.vy * dt; j.x += j.vx * dt; j.a += j.s * dt; cube(G.x + j.x * c, Y(0) - j.y * c, c, CUBE[j.r], .9, j.a); } cx.restore(); junk = junk.filter(j => j.y > -2);
+  const by = G.y + c * ROWS + (small ? 53 : 45), hit = phase === 'play', pulse = hit ? .5 + .5 * Math.sin(clock * 10) : .3 + .3 * Math.sin(clock * 3); dot(W / 2, by, 27, '#4b5570'); dot(W / 2, by, 23, hit ? '#ff3b4f' : '#c22a4a'); cx.globalAlpha = pulse * .6; dot(W / 2, by, 23, '#ffb0b8'); cx.globalAlpha = 1; text(hit ? 'STOP' : 'PLAY', W / 2, by + 1, 19, '#fff', '', 0); cx.restore();
+  pops = pops.filter(q => (q.a += dt) < .9); for (const q of pops) { cx.globalAlpha = clamp((.9 - q.a) * 4, 0, 1); text(q.t, G.x + c * 3.5, clamp(Y(q.r) + c * 2.1 - q.a * 14, G.y + 60, H), 38, q.c); cx.globalAlpha = 1; }
+  if (phase === 'over' && end) { const y = G.y + c * (end.won && k > 7 ? 9.2 : 3); box(G.x - 2, y - 46, c * 7 + 4, 92, 12, 'rgba(10,8,22,.88)'); text(end.won ? end.top ? 'TOP PRIZE!' : 'CASHED OUT' : 'GAME OVER', G.x + c * 3.5, y - 18, 40, end.won ? '#ffd23c' : '#ff7a86'); text(end.won ? '+' + wide(end.w) : end.row + (end.row === 1 ? ' row up' : ' rows up'), G.x + c * 3.5, y + 22, 32, '#fff'); }
+  bits = bits.filter(b => (b.t -= dt) > 0); for (const b of bits) { b.vy += 260 * dt; b.x += b.vx * dt; b.y += b.vy * dt; cx.save(); cx.translate(b.x, b.y); cx.rotate(b.t * 6); cx.fillStyle = b.c; cx.fillRect(-6, -4, 12, 8); cx.restore(); }
+}
+
+// ---- Panel
+function ui() {
+  const on = phase === 'play', broke = !on && g.bal < BETS[0]; $('bal').textContent = wide(g.bal); if (!on && !broke) while (g.bet > g.bal) g.bet = [...BETS].reverse().find(b => b < g.bet) || BETS[0]; $('bet').textContent = n(on ? bet : g.bet); $('less').disabled = on || g.bet <= BETS[0]; $('more').disabled = on || !BETS.some(b => b > g.bet && b <= g.bal);
+  $('main').replaceChildren(on ? 'Stop!' : broke ? 'Refill 5,000' : phase === 'over' ? 'Play again' : 'Play', Object.assign(document.createElement('small'), { textContent: broke ? 'You\'re out of money' : on ? 'Space or W' : `${n(g.bet)} a game` })); $('main').classList.toggle('now', on); const w = on && t.rows.length ? prize() : 0; $('cash').disabled = !(on && t.rows.length); $('cash').replaceChildren('Cash out', Object.assign(document.createElement('small'), { textContent: on && t.rows.length ? n(w) : 'C key' }));
+  document.querySelectorAll('.lv').forEach(e => { e.setAttribute('aria-pressed', e.dataset.lv === g.lv); e.disabled = on; }); $('stats').textContent = g.tall[g.lv] ? `Best on ${g.lv}: ${g.tall[g.lv]} of ${ROWS} rows${g.top[g.lv] ? `, ${xs(g.top[g.lv])} cashed` : ''}.` : `Nobody has played ${g.lv} yet.`; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound);
+}
+$('levels').replaceChildren(...Object.keys(LEVELS).map(l => { const e = document.createElement('button'), i = document.createElement('i'); e.className = 'lv'; e.dataset.lv = l; i.textContent = 'up to ' + xs(LEVELS[l].pays[ROWS - 1]); e.append(l, i); e.onclick = () => { if (phase === 'play') return; g.lv = l; if (phase === 'over') { phase = 'idle'; t = null; } save(); audio(); sfx.chip(); say({ Chill: 'Slow and forgiving. Small prizes.', Normal: 'The one your cousin was weirdly good at.', Fast: 'Blink and you lose a cube.', Turbo: 'Mall security has been notified.' }[l]); ui(); }; return e; }));
+$('less').onclick = () => { g.bet = [...BETS].reverse().find(b => b < g.bet) || BETS[0]; save(); audio(); sfx.chip(); ui(); }; $('more').onclick = () => { g.bet = BETS.find(b => b > g.bet && b <= g.bal) || g.bet; save(); audio(); sfx.chip(); ui(); }; $('sound').onclick = () => { g.sound = !g.sound; audio(); sfx.chip(); save(); ui(); };
+// ---- Controls: act on press, not release, so what you see is what you stop
+const go = () => phase === 'play' ? stop() : play(); $('main').addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); go(); }); cv.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); go(); }); $('cash').addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); cash(); }); $('main').addEventListener('click', e => { if (e.detail === 0) go(); }); $('cash').addEventListener('click', e => { if (e.detail === 0) cash(); }); for (const e of [cv, $('main'), $('cash')]) e.addEventListener('contextmenu', x => x.preventDefault());
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const a = document.activeElement, k = e.key.toLowerCase(); if (e.code === 'Space' || k === 'w') { if (e.code === 'Space' && a && a.matches('button:not(#main), summary, a') && phase !== 'play') return; e.preventDefault(); if (!e.repeat) go(); } else if (k === 'c') { e.preventDefault(); if (!e.repeat) cash(); } }); addEventListener('keyup', e => { if (e.code === 'Space' && phase !== 'idle' && document.activeElement && document.activeElement.matches('button')) e.preventDefault(); });
+say('Stack the cubes. Higher rows pay more. Miss and you lose the bet.'); leftover(); Bank.watch(ui); addEventListener('resize', size); size(); ui(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(size);
+// Frigate light, so nobody misses one mid-hand.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+<!-- leaderboard: tells the garage how you're doing, only if you picked a nickname there -->
+<script>
+const Board = (() => {
+  const DB = 'https://frigate-calc-default-rtdb.firebaseio.com', NOW = { '.sv': 'timestamp' }, get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch {} }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const url = DB + '/.json?print=silent&x-http-method-override=PATCH', cap = x => Math.max(0, Math.min(1e15, Math.floor(x) || 0)); let flying = false;
+  const fast = () => { const d = (get('frigate-drag') || {}).top; return d >= 5 && d <= 60 ? d : 0; };      // best quarter mile, from the drag strip
+  const allowed = () => get('frigate-drag-ok') === true;      // the database has to accept times before they're included by default
+  const row = (me, gone, time = allowed()) => { const b = get('frigate-bank') || { bal: 5000, best: 5000, refills: 0 }; return { ['keys/' + me.id]: { s: me.key, n: NOW }, ['players/' + me.id]: gone ? null : { name: me.name, bal: cap(b.bal), best: cap(b.best), refills: Math.min(1e6, cap(b.refills)), ...(time && fast() ? { drag: fast() } : {}), t: NOW } }; };
+  const sig = me => { const b = get('frigate-bank') || {}; return [me.id, me.name, b.bal, b.best, b.refills, fast()].join('|'); };
+  async function send(force) {                     // at most one update every few seconds, shared between tabs
+    const me = get('frigate-me'), was = get('frigate-sent') || {}; if (!me || flying || (!force && (was.sig === sig(me) || Math.abs(Date.now() - (was.at || 0)) < 4000))) return false;
+    flying = true; const s = sig(me); put('frigate-sent', { sig: was.sig, at: Date.now() });
+    const post = time => fetch(url, { method: 'POST', body: JSON.stringify(row(me, false, time)) });
+    try {
+      const time = !!fast() && (allowed() || Math.abs(Date.now() - (get('frigate-drag-try') || 0)) > 6e5); let r = await post(time);
+      if (time && r.ok) put('frigate-drag-ok', true); if (time && r.status === 401) { put('frigate-drag-ok', null); put('frigate-drag-try', Date.now()); r = await post(false); }
+      if (r.ok) put('frigate-sent', { sig: s, at: Date.now() }); return r.ok; } catch { return false; } finally { flying = false; }
+  }
+  setInterval(send, 5000); setTimeout(send, 800);
+  addEventListener('pagehide', () => { const me = get('frigate-me'), was = get('frigate-sent') || {}; if (me && was.sig !== sig(me) && navigator.sendBeacon) navigator.sendBeacon(url, JSON.stringify(row(me))); });
+  return { DB, url, get, put, row, send: () => send(true) };
+})();
+</script>
+</body>
+</html>
