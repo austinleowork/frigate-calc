@@ -82,7 +82,7 @@ const CARS = [
   { id: 'muscle', name: 'Loud Uncle', price: 1e6, line: 'Has opinions about your car.', grip: 8.2, power: 235, top: [18, 31, 45, 60, 78], nos: 1.3 },
   { id: 'wedge', name: 'Door Stop', price: 1e7, line: 'Very low. Very rude to speed bumps.', grip: 10.6, power: 322, top: [19, 32, 45, 58, 72, 90], nos: 1.28 },
   { id: 'hyper', name: 'Tax Write-Off', price: 1e8, line: 'Technically a business expense.', grip: 13.4, power: 455, top: [23, 38, 53, 68, 84, 106], nos: 1.26 },
-  { id: 'ellis', name: 'Ellis X', line: 'Eight cylinders. Zero indoor voice.', ...BILLION },
+  { id: 'ellis', name: 'Brandon\'s Goop Mobile', line: 'Eight cylinders. Zero indoor voice.', ...BILLION },
   { id: 'flat', name: 'Austin\'s Flat Six', line: 'The engine is in the wrong place. On purpose.', ...BILLION }];
 const LAUNCH = [.6, .8], SWEET = [.91, .985], REV = t => t <= 0 ? .14 : t < .3 ? .14 + .47 * (t / .3) ** .8 : t < 1 ? .61 + .19 * (t - .3) / .7 : t < 1.6 ? .8 + .2 * (t - 1) / .6 : .97 + .03 * Math.sin(t * 60);      // how the needle climbs while you hold
 const pull = r => r < .3 ? .5 : r < .86 ? lerp(.5, 1, (r - .3) / .56) : r < .985 ? 1 : lerp(1, .05, clamp((r - .985) / .015, 0, 1));
@@ -104,12 +104,13 @@ function step(s, dt) {
 const RIVALS = [{ id: 'nugget', name: 'Nugget', ride: 'the family hatchback', gap: 1.1, sd: .4, pays: 1.2, odds: [.6, 1] }, { id: 'chip', name: 'Chip', ride: 'a loaded log truck', gap: .6, sd: .3, pays: 1.5, odds: [.45, .95] }, { id: 'dizzy', name: 'Dizzy', ride: 'a hamster-powered micro', gap: .34, sd: .24, pays: 2, odds: [.25, .75] }, { id: 'gus', name: 'Gus', ride: 'a hearse. He brought his own', gap: .14, sd: .16, pays: 3, odds: [.12, .5] }, { id: 'boss', name: 'The Boss', ride: 'a gold garbage truck with a rocket', gap: 0, sd: .13, pays: 6, odds: [.04, .25] }];
 // How well you've driven so far, 0 to 1: leaving quickly 25, a clean launch 15, nitro in 2nd 20, shifts 40.
 function points(run, react, launched, nos) {
-  const each = 40 / (run.car.top.length - 1), k = { perfect: 1, good: .6, late: .15, early: .1 };
-  return { react: 25 * clamp((.5 - react) / .3, 0, 1), launch: launched === 'perfect' ? 15 : 0, nos: { 2: 20, 3: 14, 4: 8, 5: 4, 6: 2 }[nos] || 0, shift: run.shifts.reduce((t, q) => t + each * k[q], 0) };
+  const each = 40 / SHIFTS[run.car.id], k = { perfect: 1, good: .6, late: .15, early: .1 };
+  return { react: 25 * clamp((.5 - react) / .3, 0, 1), launch: launched === 'perfect' ? 15 : 0, nos: { 2: 20, 3: 14, 4: 8, 5: 4, 6: 2 }[nos] || 0, shift: Math.min(40, run.shifts.reduce((t, q) => t + each * k[q], 0)) };
 }
 const scoreOf = p => { const q = (p.react + p.launch + p.nos + p.shift) / 100; return q > .995 ? 1 : q; }, chanceOf = (r, q) => lerp(r.odds[0], r.odds[1], q);
 const bell = () => { let t = 0; for (let i = 0; i < 6; i++) t += Math.random(); return (t - 3) * 1.414; };
-const PERFECT = {}; for (const c of CARS) { const s = newRun(c); launch(s, .7); while (!s.et) { if (s.g < c.top.length - 1 && s.v / c.top[s.g] >= .955) shift(s); if (s.g === 1 && s.cut <= 0) nitro(s); step(s, 1 / 240); } PERFECT[c.id] = s.et; }
+const PERFECT = {}, SHIFTS = {};      // SHIFTS: how many a flawless run has time for before the line
+for (const c of CARS) { const s = newRun(c); launch(s, .7); while (!s.et) { if (s.d < QUARTER - 10) SHIFTS[c.id] = s.shifts.length; if (s.g < c.top.length - 1 && s.v / c.top[s.g] >= .955) shift(s); if (s.g === 1 && s.cut <= 0) nitro(s); step(s, 1 / 240); } PERFECT[c.id] = s.et; }
 const rivalTime = (car, r) => Math.max(PERFECT[car.id] + .05, PERFECT[car.id] + .18 + r.gap + bell() * r.sd);      // reaction included
 
 // ---- Garage. Every car faces right in a 220 by 96 box; wheels are drawn separately so they can spin.
@@ -221,7 +222,7 @@ function relative() {
 }
 // After a loss: the one thing that would have helped the odds most
 function coach() {
-  const s = R.me, p = points(s, R.react, R.launch, R.nos), poor = s.shifts.filter(x => x !== 'perfect').length, skipped = s.car.top.length - 1 - s.shifts.length;
+  const s = R.me, p = points(s, R.react, R.launch, R.nos), poor = s.shifts.filter(x => x !== 'perfect').length, skipped = Math.max(0, SHIFTS[s.car.id] - s.shifts.length);
   const lost = [[25 - p.react, `your ${R.react.toFixed(2)}s start. Aim for 0.2`], [15 - p.launch, R.launch === 'spin' ? 'wheelspin at launch' : 'too few revs at launch'], [20 - p.nos, !R.nos ? 'never using the nitro' : R.nos === 1 ? 'using nitro in 1st' : 'late nitro. Hit it as soon as you\'re in 2nd'], [40 - p.shift, poor ? `${poor} missed ${poor === 1 ? 'shift' : 'shifts'}` : `${skipped} ${skipped === 1 ? 'shift' : 'shifts'} you never made`]].sort((a, b) => b[0] - a[0])[0];
   return R.q > .97 ? ' You drove it perfectly. Blame the wheel.' : ` What cost you the most: ${lost[1]}.`;
 }
@@ -326,7 +327,7 @@ function frame(ts) {
   } else if (lock0) text(CARS[seen].price ? 'For sale: ' + n(CARS[seen].price) : '', Math.max(x0 + 110 * L.zn, 190), L.near + 50, 34, '#ffd77a');
   if (bubble && racing && clock < bubble.until && !(small && slip)) { cx.font = '700 21px "Barlow Condensed", "Arial Narrow", sans-serif'; const w = cx.measureText(bubble.t).width + 26, bx = clamp(rx + 70, 8, W - w - 8), by = L.far - 34; box(bx, by - 18, w, 36, 11, '#fdf8ec'); cx.beginPath(); cx.moveTo(bx + 24, by + 17); cx.lineTo(bx + 42, by + 17); cx.lineTo(bx + 28, by + 31); cx.fillStyle = '#fdf8ec'; cx.fill(); text(bubble.t, bx + 13, by + 1, 21, '#25182f', '', 0, 'left'); }
   pops.forEach((p, i) => { cx.globalAlpha = clamp((1.1 - p.a) * 3, 0, 1); text(p.t, W * (small ? .5 : .46), (small ? 226 : 128) - p.a * 26 - (pops.length - 1 - i) * 40, Math.min(p.z * (1 + Math.max(0, .15 - p.a) * 2), W / Math.max(8, p.t.length) * 1.9), p.c); cx.globalAlpha = 1; });
-  if (slip && (over > .25 || phase === 'done')) { const w = 300, x = small ? W / 2 - w / 2 : 34, y = small ? 60 : 40, row = (k, val, i, c = '#25182f') => { text(k, x + 18, y + 92 + i * 27, 21, '#6a6076', '', 0, 'left'); text(val, x + w - 18, y + 92 + i * 27, 24, c, '', 0, 'right'); }; box(x, y, w, slip.c !== null ? 231 : 204, 10, '#fdf8ec'); text(slip.won ? 'WINNER' : 'TIME SLIP', x + w / 2, y + 26, 27, slip.won ? '#15803d' : '#6a6076', '', 0); text(slip.et.toFixed(3) + 's', x + w / 2, y + 60, 46, '#25182f', '', 0); row('Reaction', slip.react.toFixed(3), 0); row('Trap speed', slip.mph.toFixed(1) + ' mph', 1); if (slip.c !== null) row('Win odds', pct(slip.c), 3); row('Perfect shifts', slip.grades.filter(q => q === 'perfect').length + ' of ' + (car().top.length - 1), 2); row(slip.top ? 'Your fastest ever!' : slip.rec ? 'Best in this car!' : 'Car best', slip.rec ? '★' : g.times[g.car].toFixed(3), slip.c !== null ? 4 : 3, slip.rec ? '#d08a00' : undefined); }
+  if (slip && (over > .25 || phase === 'done')) { const w = 300, x = small ? W / 2 - w / 2 : 34, y = small ? 60 : 40, row = (k, val, i, c = '#25182f') => { text(k, x + 18, y + 92 + i * 27, 21, '#6a6076', '', 0, 'left'); text(val, x + w - 18, y + 92 + i * 27, 24, c, '', 0, 'right'); }; box(x, y, w, slip.c !== null ? 231 : 204, 10, '#fdf8ec'); text(slip.won ? 'WINNER' : 'TIME SLIP', x + w / 2, y + 26, 27, slip.won ? '#15803d' : '#6a6076', '', 0); text(slip.et.toFixed(3) + 's', x + w / 2, y + 60, 46, '#25182f', '', 0); row('Reaction', slip.react.toFixed(3), 0); row('Trap speed', slip.mph.toFixed(1) + ' mph', 1); if (slip.c !== null) row('Win odds', pct(slip.c), 3); row('Perfect shifts', slip.grades.filter(q => q === 'perfect').length + ' of ' + Math.max(SHIFTS[g.car], slip.grades.length), 2); row(slip.top ? 'Your fastest ever!' : slip.rec ? 'Best in this car!' : 'Car best', slip.rec ? '★' : g.times[g.car].toFixed(3), slip.c !== null ? 4 : 3, slip.rec ? '#d08a00' : undefined); }
   bits = bits.filter(b => (b.t -= real) > 0); for (const b of bits) { b.x += b.vx * real; b.y += b.vy * real; cx.save(); cx.translate(b.x, b.y); cx.rotate(b.t * 6); cx.fillStyle = b.c; cx.fillRect(-5, -3, 10, 6); cx.restore(); }
   if (racing && !R.f.ghost && !R.foul && R.react !== null && !slip && R.chance !== undefined && !(R.won !== null && !R.photo)) pie(real);
 }
