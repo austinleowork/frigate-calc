@@ -1,13 +1,8 @@
 {
-  "updated": 1798533869959,
+  "updated": 1798534761374,
   "na": {
     "through": 1798682400000,
     "frigate": [
-      {
-        "map": "Buried City",
-        "start": 1798527600000,
-        "end": 1798531200000
-      },
       {
         "map": "Blue Gate",
         "start": 1798549200000,
@@ -43,11 +38,6 @@
   "eu": {
     "through": 1798657200000,
     "frigate": [
-      {
-        "map": "Buried City",
-        "start": 1798502400000,
-        "end": 1798506000000
-      },
       {
         "map": "Blue Gate",
         "start": 1798524000000,
