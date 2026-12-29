@@ -62,7 +62,7 @@
   <p id="msg" role="status"></p>
   <div class="bar">
     <div class="meter balance"><span>Balance</span><strong id="bal"></strong></div>
-    <div class="field betbox"><span>Bet</span><div class="row"><button id="less" aria-label="Lower bet">−</button><span id="bet"></span><button id="more" aria-label="Raise bet">+</button><button id="allin">All in</button></div></div>
+    <div class="field betbox"><span>Bet</span><div class="row"><button id="less" aria-label="Lower bet">−</button><span id="bet"></span><button id="more" aria-label="Raise bet">+</button></div></div>
     <button id="go"></button>
   </div>
   <div class="foot"><span id="stats"></span><button id="sound"></button></div>
@@ -129,7 +129,7 @@ const Bank = (() => {
   };
 })();
 const $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), KEY = 'frigate-race';
-const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+const BETS = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000];
 const x2 = m => (m >= 100 ? Math.floor(m).toLocaleString('en-US') : m.toFixed(2)) + 'x', mph = v => Math.round(v / 6 + 10);
 let g = { bet: 100, top: {}, level: 'Medium', sound: false, racing: 0 };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') g = { ...g, ...s }; } catch {} Bank.link(g, 'bal'); if (!LEVELS[g.level]) g.level = 'Medium';
@@ -139,7 +139,7 @@ let phase = 'idle', lock = 0, w = newWorld(g.level), paused = false, wreck = nul
 
 function start() {
   if (g.bal < BETS[0]) { Bank.refill(); g.bet = 100; save(); say('Fresh 5,000. Insurance paid out.'); return draw(); }
-  g.bet = Math.min(g.bet, g.bal); g.bal -= g.bet; g.racing = g.bet; save();
+  g.bet = Math.min(g.bet, g.bal, BETS.at(-1)); g.bal -= g.bet; g.racing = g.bet; save();
   w = newWorld(g.level); phase = 'race'; paused = false; wreck = null; away = 0; bits = []; pops = []; lock = 0; say(touch ? 'Tap left or right of your car to change lanes.' : 'Arrows or A/D to change lanes. Space or W to cash out.'); engineOn(true); $('go').blur(); draw();
 }
 function cash() {
@@ -257,16 +257,16 @@ function frame(t) {
 // ---- Controls
 function draw() {
   const racing = phase === 'race', broke = !racing && g.bal < BETS[0], held = performance.now() < lock, busy = racing || held;
-  $('bal').textContent = n(g.bal); if (!racing && !broke) g.bet = Math.min(g.bet, g.bal); $('bet').textContent = n(racing ? g.racing : g.bet);
+  $('bal').textContent = n(g.bal); if (!racing && !broke) g.bet = Math.min(g.bet, g.bal, BETS.at(-1)); $('bet').textContent = n(racing ? g.racing : g.bet);
   $('go').className = racing ? 'cash' : ''; if (!racing) $('go').textContent = broke ? 'Refill' : phase === 'idle' ? 'Race' : 'Race again'; $('go').disabled = held;
-  $('less').disabled = busy || g.bet <= BETS[0]; $('more').disabled = busy || !BETS.some(b => b > g.bet && b <= g.bal); $('allin').disabled = busy || broke || g.bet === g.bal;
+  $('less').disabled = busy || g.bet <= BETS[0]; $('more').disabled = busy || !BETS.some(b => b > g.bet && b <= g.bal);
   document.querySelectorAll('#levels button').forEach(b => { b.disabled = busy; b.setAttribute('aria-pressed', b.textContent === g.level); });
   $('stats').textContent = `Highest balance ${n(g.best)}.` + (g.top[g.level] ? ` Best on ${g.level} ${x2(g.top[g.level])}.` : '') + (g.refills ? ` Refills ${g.refills}.` : '');
   $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', g.sound);
 }
 for (const l in LEVELS) { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { g.level = l; phase = 'idle'; w = newWorld(l); wreck = null; away = 0; b.blur(); save(); say(`${l}: starts at ${mph(LEVELS[l].v)} mph. ${LEVELS[l].T} seconds to break even, then it climbs ${{ Easy: 'gently', Medium: 'nicely', Hard: 'fast', Insane: 'stupidly fast' }[l]}.`); draw(); }; $('levels').append(b); }
 $('go').onclick = press;
-$('less').onclick = () => { g.bet = [...BETS].reverse().find(b => b < g.bet) || BETS[0]; save(); draw(); }; $('more').onclick = () => { g.bet = BETS.find(b => b > g.bet && b <= g.bal) || g.bet; save(); draw(); }; $('allin').onclick = () => { g.bet = g.bal; save(); draw(); };
+$('less').onclick = () => { g.bet = [...BETS].reverse().find(b => b < g.bet) || BETS[0]; save(); draw(); }; $('more').onclick = () => { g.bet = BETS.find(b => b > g.bet && b <= g.bal) || g.bet; save(); draw(); };
 $('sound').onclick = () => { g.sound = !g.sound; save(); if (g.sound) { audio(); sfx.cash(); if (phase === 'race' && !paused) engineOn(true); } else if (ac) { engineOn(false); ac.suspend(); } $('sound').blur(); draw(); };
 addEventListener('keydown', e => {
   const k = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }[e.key];
