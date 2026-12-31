@@ -1,0 +1,107 @@
+{
+  "rules": {
+    "players": {
+      ".read": "query.orderByChild === 'bal' && query.limitToLast <= 50",
+      ".indexOn": [
+        "bal"
+      ],
+      "$id": {
+        ".write": "newData.parent().parent().child('keys').child($id).child('n').val() === now && (!data.exists() || !newData.exists() || now - data.child('t').val() >= 2000)",
+        ".validate": "$id.matches(/^[a-z0-9]{16}$/) && newData.hasChildren(['name', 'bal', 'best', 'refills', 't'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9 _.-]{1,14}$/)"
+        },
+        "bal": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000000"
+        },
+        "best": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000000"
+        },
+        "refills": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "drag": {
+          ".validate": "newData.isNumber() && newData.val() >= 5 && newData.val() <= 60"
+        },
+        "t": {
+          ".validate": "newData.val() === now"
+        },
+        "lvl": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 12 && newData.val() % 1 === 0"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "keys": {
+      "$id": {
+        ".write": "newData.exists() && (!data.exists() || data.child('s').val() === newData.child('s').val())",
+        ".validate": "$id.matches(/^[a-z0-9]{16}$/) && newData.hasChildren(['s', 'n'])",
+        "s": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{24}$/)"
+        },
+        "n": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "tables": {
+      "$c": {
+        ".validate": "$c.matches(/^[A-Z2-9]{5}$/)",
+        "own": {
+          ".write": "newData.exists() && (!data.exists() || data.child('s').val() === newData.child('s').val() || data.parent().child('pub').child('x').val() === true || now - data.parent().child('pub').child('t').val() > 15000)",
+          ".validate": "newData.hasChildren(['s', 'n'])",
+          "s": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z2-7]{24}$/)"
+          },
+          "n": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "pub": {
+          ".read": true,
+          ".write": "newData.exists() && newData.parent().child('own').child('n').val() === now",
+          ".validate": "newData.hasChildren(['s', 't'])",
+          "s": {
+            ".validate": "newData.isString() && newData.val().length < 20000"
+          },
+          "t": {
+            ".validate": "newData.val() === now"
+          },
+          "x": {
+            ".validate": "newData.val() === true"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "in": {
+          ".read": true,
+          "$p": {
+            ".write": "newData.exists()",
+            ".validate": "$p.matches(/^[0-9a-f]{16}$/) && newData.hasChildren(['p', 'q', 't'])",
+            "p": {
+              ".validate": "newData.isString() && newData.val().length < 120"
+            },
+            "q": {
+              ".validate": "newData.isString() && newData.val().length < 6000"
+            },
+            "t": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

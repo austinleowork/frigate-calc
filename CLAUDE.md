@@ -1,0 +1,74 @@
+# austin and brandons frigate calc (calc is short for calculator)
+
+A joke site for a few friends. The front page says whether the ARC Raiders Frigate is on in NA and EU. Behind the words are 22 hidden mini games, most sharing one fake-chip balance. No real money, ever.
+
+Live: https://austinleowork.github.io/frigate-calc/
+
+## Working with Austin
+
+- Keep replies short, casual and in plain words. Say what changed for the player, not how the code works.
+- Tell him before you start if a request is big or could break something. Otherwise build it.
+- **Never limit bets by level.** He turned that down. Levels only add things.
+- **Never touch anyone's balance or cars** unless he asks for a wipe.
+- **Ask before changing the Firebase rules.** He publishes them himself in the Firebase console.
+- Original characters, cars, names and art only. No real brands, songs or game characters.
+- Stay inside this repo. It has nothing to do with his other work.
+
+## How it is built
+
+- Plain HTML, CSS and JavaScript. No framework, no build step, no packages. **Each page is one self-contained file, and the HTML files are the source: edit them directly.** Pictures are drawn in code (SVG or canvas) and sounds are made with WebAudio, off by default.
+- `.github/workflows/update.yml` publishes on every push to `main` (about a minute) and refreshes `schedule.json` from MetaForge every 2 hours. That job commits to `main` too, so pull before you push. Only `*.html` and `schedule.json` get published.
+- `index.html` is the front page. Every easter egg is a link on a word there. `garage.html` is the menu of all games plus the hourly claim, levels, looks and leaderboard. A new game needs a link in both.
+- `calc.html` is a real calculator, and 0 ÷ 0 opens the chicken game. `goose.html` (behind Canada) does not use chips.
+
+## Shared code
+
+Two blocks are copied word for word into the game pages. Change one copy, then run `python3 tools/sync_shared.py`.
+
+| Block | Edit it in | Copied to |
+|---|---|---|
+| `const Bank` (balance, levels, looks, one-tab lock) | `garage.html` | all 22 pages that use chips |
+| `const Board` script (sends your score) | `blackjack.html` | the games, except poker, which has its own |
+
+- `Bank.link(g, 'bal')` joins a game's state to the shared balance. It also takes over `g.best` and `g.refills`, so never use those two names for a game's own records.
+- `Bank.solo(KEY)` allows one tab at a time. Any game that saves a bet in progress needs it, or the same bet can pay twice from two tabs. Blackjack, roulette, craps, mines, chicken, crash and race use it.
+
+## What is saved in each browser
+
+- `frigate-bank`: `{bal, best, refills, lvl}`. New players start with 5,000 and can refill when broke. `lvl` is the bought level, 0 to 12.
+- `frigate-look` (felt and card back), `frigate-me` (leaderboard name and key), `frigate-poker` (poker buy-in receipt), `frigate-drag-keep` and `frigate-drag` (cars and drag races), and one `frigate-<game>` key per game.
+- **Don't rename or reshape these.** Friends have billions and cars saved there, and nothing on a server can bring them back.
+
+## Levels
+
+Bought in the garage and kept for good, even when broke. The tables are in `Bank`: `NAMES`, `PRICE`, `GIFTS` (hourly claim), `TOPS` (top bet on the slots and Loot Drop), `BIG` (bigger chips), `FELTS` and `BACKS`. The rank badges are drawn in `garage.html`.
+
+## Firebase
+
+- Realtime Database, free plan, no accounts. `players` is the leaderboard, `keys` stops people overwriting each other, `tables` is poker. Scores are on the honor system. That is fine, it's friends.
+- `firebase-rules.json` is a reference copy. The rules in the Firebase console are the real ones.
+- The database address in the pages is meant to be public. Never commit a private key or a service account.
+- Tests must not write to the real database. The ones here block it or use the fake one in `tests/fake_db.py`.
+
+## Poker
+
+The host's browser deals. Other players send moves through `tables`. Each player's cards are locked with that player's own key, so the database never shows them. If the host leaves, another player's browser takes over. Friends can pass each other chips this way, and Austin is fine with that.
+
+## Testing
+
+`pip install playwright && playwright install chromium`, then:
+
+- `python3 tests/check.py`: every page on desktop and phone, rich and broke. Errors, sideways scrolling, links, and whether the shared code matches.
+- `python3 tests/levels.py`: buying levels and what they unlock.
+- `python3 tests/two_tabs.py`: the same bet can't pay twice.
+- `python3 tests/poker.py`: three players at one table, using the fake database.
+
+The tests save screenshots in a `frigate-shots` folder in the system's temp folder. Set `CHROME` to a browser's path to use that one instead of Playwright's.
+
+Run `check.py` after every change, plus the one that covers what you touched. If you change a payout, simulate it and check the house edge. Then look at a screenshot on desktop (about 1200 px wide, which is Austin's window) and on a phone (390 px). The main button should be on screen without scrolling on desktop.
+
+## Ideas on hold
+
+- **Wipe**, only when Austin asks: everyone back to 5,000, drag strip cars stay, and ask whether levels stay. Clear `frigate-poker` too. It can't be undone, so save a copy of the leaderboard first.
+- **Seasons**: a reset together every month or two, with a trophy for the winner.
+- **Poker tournaments.**
