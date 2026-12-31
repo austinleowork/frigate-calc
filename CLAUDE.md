@@ -46,7 +46,7 @@ Bought in the garage and kept for good, even when broke. The tables are in `Bank
 
 ## Barn Find
 
-`barn.html`. Bid against Gus and The Boss on a car under a tarp. The rules sit between `What can be under the tarp` and `end of rules`. After changing any of them, run `node tests/barn_odds.js`, which works out perfect play exactly. It should stay a little above zero (about 7% of the sale size now), and careless play should lose. Salty the peanut drives the Peanut Mobile there, and shows up in the Highway traffic and the Derby infield just for looks.
+`barn.html`. Bid against Gus and The Boss on a car under a tarp. The rules sit between `What can be under the tarp` and `end of rules`. After changing any of them, run `node tests/barn_odds.js`, which works out perfect play exactly. It should stay a little above zero (about 7% of the sale size now), and careless play should lose. Salty the peanut, in a propeller beanie, drives the Peanut Mobile there. Salty also shows up in the Highway traffic, the Derby infield and the pit crew just for looks. The Peanut Mobile is for sale at the Drag Strip for 2.5 billion, with the same speed as the two 1 billion cars on purpose.
 
 ## Pit Stop
 

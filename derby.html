@@ -186,12 +186,17 @@ function place(s, lane) {                          // one lap: along the front, 
 let run = null, bits = [], hold = 0, busy = false, lock = 0, hurry = false;
 const at = i => { if (!run) return 0; const r = run.legs[i], u = run.t / r.T; return u >= 1 ? 1 + .055 * (1 - Math.exp(-(u - 1) * 9)) : u + r.a.reduce((t, a, k) => t + a * Math.sin(Math.PI * (k + 1) * u), 0); };
 // Salty the peanut watches from the infield, and gets very into it
-const NUT = new Path2D('M0 -46C22 -46 28 -24 19 -10C14 -2 16 2 21 10C30 28 20 46 0 46C-20 46 -30 28 -21 10C-16 2 -14 -2 -19 -10C-28 -24 -22 -46 0 -46Z'), CAP = new Path2D('M-23 -20Q-20 -51 0 -51T23 -20Z');
+const NUT = new Path2D('M0 -46C22 -46 28 -24 19 -10C14 -2 16 2 21 10C30 28 20 46 0 46C-20 46 -30 28 -21 10C-16 2 -14 -2 -19 -10C-28 -24 -22 -46 0 -46Z');
+const BEANIE = [['#e2463a', new Path2D('M-22 -25C-22 -44 -12 -52 0 -52C-7 -46 -11 -38 -11 -25Z')], ['#ffcf3f', new Path2D('M-11 -25C-11 -38 -7 -46 0 -52V-25Z')], ['#2f8fe0', new Path2D('M0 -52C7 -46 11 -38 11 -25H0Z')], ['#35b86b', new Path2D('M0 -52C12 -52 22 -44 22 -25H11C11 -38 7 -46 0 -52Z')]];
+function beanie(c, spin) {                        // spin: how far the propeller has turned
+  for (const [f, p] of BEANIE) { c.fillStyle = f; c.fill(p); } c.strokeStyle = '#d9dee2'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(0, -51); c.lineTo(0, -61); c.stroke();
+  const k = Math.cos(spin); for (const [s, f] of [[-1, '#ff5a4e'], [1, '#4fb4ff']]) { c.fillStyle = f; c.beginPath(); c.ellipse(s * 12 * k, -61, Math.max(2, Math.abs(12 * k)), 4, 0, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#ffcf3f'; c.beginPath(); c.arc(0, -61, 3.5, 0, Math.PI * 2); c.fill();
+}
 function salty(x, y, k, go) {
   const c = cx, t = run ? run.t * 9 : 0, up = go && !calm ? Math.abs(Math.sin(t)) * 9 : 0, wave = go && !calm ? Math.sin(t * 1.3) * .5 : 0, line = (w, f, ...p) => { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(p[0], p[1]); c.quadraticCurveTo(...p.slice(2)); c.stroke(); };
   c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 62, 24, 6, 0, 0, Math.PI * 2); c.fill(); c.translate(0, -up); line(5, '#8a5a24', -8, 42, -9, 52, -10, 60); line(5, '#8a5a24', 8, 42, 9, 52, 10, 60); line(5, '#8a5a24', -20, 14, -36, 16, -34, 30);
   c.save(); c.translate(20, 14); c.rotate(wave); line(5, '#8a5a24', 0, 0, 14, -4, 18, -24); c.strokeStyle = '#d9c9a8'; c.lineWidth = 3; c.beginPath(); c.moveTo(18, -18); c.lineTo(18, -62); c.stroke(); c.fillStyle = '#ffcf4a'; c.beginPath(); c.moveTo(18, -62); c.lineTo(52, -52); c.lineTo(18, -40); c.fill(); c.restore();
-  c.fillStyle = '#e2b06a'; c.fill(NUT); c.strokeStyle = '#a8742f'; c.lineWidth = 3; c.stroke(NUT); c.fillStyle = '#d8352f'; c.beginPath(); c.moveTo(-20, 8); c.quadraticCurveTo(0, 18, 20, 8); c.lineTo(22, 16); c.quadraticCurveTo(0, 27, -22, 16); c.fill(); c.fillStyle = '#6b3f22'; c.fill(CAP);
+  c.fillStyle = '#e2b06a'; c.fill(NUT); c.strokeStyle = '#a8742f'; c.lineWidth = 3; c.stroke(NUT); c.fillStyle = '#d8352f'; c.beginPath(); c.moveTo(-20, 8); c.quadraticCurveTo(0, 18, 20, 8); c.lineTo(22, 16); c.quadraticCurveTo(0, 27, -22, 16); c.fill(); beanie(c, go && !calm ? t * 2.4 : 0);
   for (const s of [-10, 10]) { c.beginPath(); c.arc(s, -18, 9, 0, Math.PI * 2); c.fillStyle = '#dff4fa'; c.fill(); c.strokeStyle = '#3a2212'; c.lineWidth = 3.5; c.stroke(); c.beginPath(); c.arc(s + 2, -16, 3.5, 0, Math.PI * 2); c.fillStyle = '#17131b'; c.fill(); }
   if (go) { c.fillStyle = '#5a1526'; c.beginPath(); c.ellipse(0, -1, 6, 5, 0, 0, Math.PI * 2); c.fill(); } else line(3.5, '#5a2f16', -8, -4, 0, 5, 9, -4); c.restore();
 }
