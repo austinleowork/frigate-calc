@@ -117,6 +117,26 @@ const Bank = (() => {
   const look = () => { const l = keep('frigate-look') || {}, L = level(), ok = (list, k) => list[k] && list[k].at <= L ? k : 0; return { felt: ok(FELTS, l.felt | 0), back: ok(BACKS, l.back | 0) }; };
   function dress() { let e = document.getElementById('look'); if (!e) { e = document.createElement('style'); e.id = 'look'; document.head.append(e); } const l = look(), f = FELTS[l.felt].c, b = BACKS[l.back].c; e.textContent = (f ? f.map((c, i) => `#felt stop:nth-child(${i + 1}) { stop-color: ${c}; }`).join(' ') + ` div#felt { background: radial-gradient(ellipse at 50% 40%, ${f[0]}, ${f[1]} 55%, ${f[2]}); }` : '') + (b ? ` .back, .pc.back { background: ${b}; }` : ''); }
   function buy() { const b = read(), k = level() + 1, cost = PRICE[k]; if (!cost || b.bal < cost) return false; write({ ...b, bal: b.bal - cost, lvl: k }); dress(); return true; }
+  // ---- Frigate multiplier: while the Frigate is up in either region, the profit on a win pays 1.2x. Poker is left out, since friends could pass chips back and forth.
+  // `schedule` is the copy each page already loads. Games call win(profit) at the moment the player sees the result; it pays the extra and says so.
+  const BOOST = 1.2, OFF = /poker/.test(location.pathname); let flag = null, tally = 0, hush = 0;
+  const flight = () => { try { const t = Date.now(); return ['na', 'eu'].flatMap(id => schedule[id].frigate).filter(e => e.start <= t && t < e.end).sort((a, b) => b.end - a.end)[0]; } catch {} };
+  function setUp() {
+    if (!flag) { const s = document.createElement('style'); s.textContent = '#boost { position: fixed; z-index: 70; left: 50%; top: 3.6rem; transform: translate(-50%, -160%); opacity: 0; transition: transform .35s cubic-bezier(.2, .9, .3, 1.25), opacity .2s; pointer-events: none; width: max-content; max-width: calc(100vw - 1.5rem); padding: .55rem 1.2rem .65rem; border-radius: .6rem; background: #1b1430; border: 2px solid #ffb21a; box-shadow: 0 8px 30px rgba(0, 0, 0, .55); color: #fff; text-align: center; font: 600 1.05rem/1.25 Barlow, system-ui, sans-serif; } #boost.on { transform: translate(-50%, 0); opacity: 1; } #boost b { display: block; color: #ffc64d; font: 800 1.5rem/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; } @media (max-width: 640px) { #boost { top: 5rem; } } #frigate.up::after { content: "1.2x wins"; display: inline-block; margin-left: .5rem; padding: 0 .45rem; border-radius: .3rem; background: #ffb21a; color: #1d1503; font-weight: 700; } @media (prefers-reduced-motion: reduce) { #boost { transition: none; } }'; flag = document.createElement('div'); flag.id = 'boost'; flag.setAttribute('role', 'status'); document.head.append(s); document.body.append(flag); void flag.offsetWidth; }
+  }
+  function banner(top, line, ms) {
+    setUp(); const b = document.createElement('b'); b.textContent = top; flag.replaceChildren(b, line); flag.className = 'on'; clearTimeout(hush); hush = setTimeout(() => { flag.className = ''; tally = 0; }, ms);
+  }
+  function win(profit) {
+    const extra = OFF || !(profit > 0) || !flight() || blocked() ? 0 : Math.floor(Math.round(profit * (BOOST - 1) * 100) / 100); if (!extra) return 0;
+    set(read().bal + extra); tally += extra; banner(`Frigate multiplier ${BOOST}x`, `+${tally.toLocaleString('en-US')} extra`, 2600); return extra;      // wins that land close together add up on one banner
+  }
+  function watchSky() {                            // say so once per Frigate, and keep a tag in the header while it's up
+    if (OFF) return; const f = flight(), tag = document.getElementById('frigate'); if (f) setUp(); if (tag) tag.classList.toggle('up', !!f); if (!f || document.hidden || tally) return;
+    try { if (+sessionStorage.getItem('frigate-boost') === f.end) return; sessionStorage.setItem('frigate-boost', f.end); } catch { return; }
+    const m = Math.max(1, Math.ceil((f.end - Date.now()) / 6e4)); banner('The Frigate is up!', `Wins pay ${BOOST}x for the next ${m === 1 ? 'minute' : m + ' minutes'}.`, 5000);
+  }
+  setInterval(watchSky, 1000);
   // Games with a saved bet run in one tab at a time, or the same bet could pay twice.
   function solo(key) {
     let mine = null, dead = false; const raw = Storage.prototype.setItem, now = () => { try { return localStorage.getItem(key); } catch { return mine; } }; mine = now();
@@ -125,7 +145,7 @@ const Bank = (() => {
   }
   let blocked = () => false; dress(); addEventListener('storage', e => { if (e.key === 'frigate-look') dress(); });
   return {
-    NAMES, PRICE, FELTS, BACKS, perks, tiny, look, solo, dress, buy, get level() { return level(); }, get top() { return TOPS[level()]; }, get gift() { return GIFTS[level()]; }, locked: v => BIG[v] > level(),
+    NAMES, PRICE, FELTS, BACKS, perks, tiny, look, solo, dress, buy, win, BOOST, get level() { return level(); }, get top() { return TOPS[level()]; }, get gift() { return GIFTS[level()]; }, locked: v => BIG[v] > level(),
     LOW: 50, get bal() { return read().bal; },
     refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
     link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
@@ -186,6 +206,7 @@ const badge = (() => {
 const party = () => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const r = $('lvbadge').getBoundingClientRect(); for (let i = 0; i < 46; i++) { const e = document.createElement('i'), a = Math.random() * 6.283, d = 90 + Math.random() * 190; e.className = 'spark'; e.style.cssText = `left:${r.left + r.width / 2 + scrollX}px;top:${r.top + r.height / 2 + scrollY}px;background:${['#ffd77a', '#fff', '#ff8d3d', '#8ff3ff'][i % 4]}`; document.body.append(e); e.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 60}px) scale(.2)`, opacity: 0 }], { duration: 900 + Math.random() * 700, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => e.remove(); } };
 let sureLv = 0; $('lvgo').onclick = () => { if (!sureLv) { sureLv = setTimeout(() => { sureLv = 0; levels(); }, 3500); return levels(); } clearTimeout(sureLv); sureLv = 0; if (Bank.buy()) { $('lv').classList.remove('up'); void $('lv').offsetWidth; $('lv').classList.add('up'); party(); Board.send(); } bal(); };
 function levels() {
+  document.querySelector('.stars').hidden = !!(Bank.level || purse.refills || purse.best >= 1e5 || localStorage.getItem('frigate-me'));      // only new players need the tour
   const L = Bank.level, cost = Bank.PRICE[L + 1], l = Bank.look(), short2 = cost && purse.bal < cost; $('lvno').textContent = `Level ${L}`; if ($('lvbadge').v !== L) { $('lvbadge').v = L; $('lvbadge').innerHTML = badge(L, 190); $('lvnb').innerHTML = cost ? badge(L + 1, 96) : ''; } $('lvname').textContent = Bank.NAMES[L]; $('lvnext').textContent = cost ? `Level ${L + 1}, ${Bank.NAMES[L + 1]}: ${Bank.perks(L + 1).join(', ')}.` : 'You own the Frigate. There is nothing left to prove.';
   $('lvgo').hidden = !cost; if (cost) { $('lvgo').disabled = short2; $('lvgo').textContent = short2 ? `Level ${L + 1} costs ${Bank.tiny(cost)}` : sureLv ? `Tap again to pay ${Bank.tiny(cost)}` : `Buy level ${L + 1} for ${Bank.tiny(cost)}`; }
   for (const [id, list, k] of [['felts', Bank.FELTS, 'felt'], ['backs', Bank.BACKS, 'back']]) $(id).replaceChildren(...list.map((x, i) => { const e = document.createElement('button'), shut = x.at > L; e.className = 'sw'; e.type = 'button'; e.disabled = shut; e.dataset.at = 'Lv ' + x.at; e.title = shut ? `${x.name}: level ${x.at}` : x.name; e.setAttribute('aria-label', e.title); e.setAttribute('aria-pressed', l[k] === i); e.style.background = k === 'felt' ? (c => `radial-gradient(${c[0]}, ${c[1]} 55%, ${c[2]})`)(x.c || ['#22895a', '#166443', '#0b3a28']) : x.c || 'repeating-linear-gradient(45deg, #a8323a 0 7px, #8a2530 7px 14px)'; e.onclick = () => { try { localStorage.setItem('frigate-look', JSON.stringify({ ...l, [k]: i })); } catch {} levels(); const n = $(id).children[i]; if (n) n.focus(); }; return e; }));

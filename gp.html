@@ -86,6 +86,26 @@ const Bank = (() => {
   const look = () => { const l = keep('frigate-look') || {}, L = level(), ok = (list, k) => list[k] && list[k].at <= L ? k : 0; return { felt: ok(FELTS, l.felt | 0), back: ok(BACKS, l.back | 0) }; };
   function dress() { let e = document.getElementById('look'); if (!e) { e = document.createElement('style'); e.id = 'look'; document.head.append(e); } const l = look(), f = FELTS[l.felt].c, b = BACKS[l.back].c; e.textContent = (f ? f.map((c, i) => `#felt stop:nth-child(${i + 1}) { stop-color: ${c}; }`).join(' ') + ` div#felt { background: radial-gradient(ellipse at 50% 40%, ${f[0]}, ${f[1]} 55%, ${f[2]}); }` : '') + (b ? ` .back, .pc.back { background: ${b}; }` : ''); }
   function buy() { const b = read(), k = level() + 1, cost = PRICE[k]; if (!cost || b.bal < cost) return false; write({ ...b, bal: b.bal - cost, lvl: k }); dress(); return true; }
+  // ---- Frigate multiplier: while the Frigate is up in either region, the profit on a win pays 1.2x. Poker is left out, since friends could pass chips back and forth.
+  // `schedule` is the copy each page already loads. Games call win(profit) at the moment the player sees the result; it pays the extra and says so.
+  const BOOST = 1.2, OFF = /poker/.test(location.pathname); let flag = null, tally = 0, hush = 0;
+  const flight = () => { try { const t = Date.now(); return ['na', 'eu'].flatMap(id => schedule[id].frigate).filter(e => e.start <= t && t < e.end).sort((a, b) => b.end - a.end)[0]; } catch {} };
+  function setUp() {
+    if (!flag) { const s = document.createElement('style'); s.textContent = '#boost { position: fixed; z-index: 70; left: 50%; top: 3.6rem; transform: translate(-50%, -160%); opacity: 0; transition: transform .35s cubic-bezier(.2, .9, .3, 1.25), opacity .2s; pointer-events: none; width: max-content; max-width: calc(100vw - 1.5rem); padding: .55rem 1.2rem .65rem; border-radius: .6rem; background: #1b1430; border: 2px solid #ffb21a; box-shadow: 0 8px 30px rgba(0, 0, 0, .55); color: #fff; text-align: center; font: 600 1.05rem/1.25 Barlow, system-ui, sans-serif; } #boost.on { transform: translate(-50%, 0); opacity: 1; } #boost b { display: block; color: #ffc64d; font: 800 1.5rem/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; } @media (max-width: 640px) { #boost { top: 5rem; } } #frigate.up::after { content: "1.2x wins"; display: inline-block; margin-left: .5rem; padding: 0 .45rem; border-radius: .3rem; background: #ffb21a; color: #1d1503; font-weight: 700; } @media (prefers-reduced-motion: reduce) { #boost { transition: none; } }'; flag = document.createElement('div'); flag.id = 'boost'; flag.setAttribute('role', 'status'); document.head.append(s); document.body.append(flag); void flag.offsetWidth; }
+  }
+  function banner(top, line, ms) {
+    setUp(); const b = document.createElement('b'); b.textContent = top; flag.replaceChildren(b, line); flag.className = 'on'; clearTimeout(hush); hush = setTimeout(() => { flag.className = ''; tally = 0; }, ms);
+  }
+  function win(profit) {
+    const extra = OFF || !(profit > 0) || !flight() || blocked() ? 0 : Math.floor(Math.round(profit * (BOOST - 1) * 100) / 100); if (!extra) return 0;
+    set(read().bal + extra); tally += extra; banner(`Frigate multiplier ${BOOST}x`, `+${tally.toLocaleString('en-US')} extra`, 2600); return extra;      // wins that land close together add up on one banner
+  }
+  function watchSky() {                            // say so once per Frigate, and keep a tag in the header while it's up
+    if (OFF) return; const f = flight(), tag = document.getElementById('frigate'); if (f) setUp(); if (tag) tag.classList.toggle('up', !!f); if (!f || document.hidden || tally) return;
+    try { if (+sessionStorage.getItem('frigate-boost') === f.end) return; sessionStorage.setItem('frigate-boost', f.end); } catch { return; }
+    const m = Math.max(1, Math.ceil((f.end - Date.now()) / 6e4)); banner('The Frigate is up!', `Wins pay ${BOOST}x for the next ${m === 1 ? 'minute' : m + ' minutes'}.`, 5000);
+  }
+  setInterval(watchSky, 1000);
   // Games with a saved bet run in one tab at a time, or the same bet could pay twice.
   function solo(key) {
     let mine = null, dead = false; const raw = Storage.prototype.setItem, now = () => { try { return localStorage.getItem(key); } catch { return mine; } }; mine = now();
@@ -94,7 +114,7 @@ const Bank = (() => {
   }
   let blocked = () => false; dress(); addEventListener('storage', e => { if (e.key === 'frigate-look') dress(); });
   return {
-    NAMES, PRICE, FELTS, BACKS, perks, tiny, look, solo, dress, buy, get level() { return level(); }, get top() { return TOPS[level()]; }, get gift() { return GIFTS[level()]; }, locked: v => BIG[v] > level(),
+    NAMES, PRICE, FELTS, BACKS, perks, tiny, look, solo, dress, buy, win, BOOST, get level() { return level(); }, get top() { return TOPS[level()]; }, get gift() { return GIFTS[level()]; }, locked: v => BIG[v] > level(),
     LOW: 50, get bal() { return read().bal; },
     refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
     link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
@@ -181,7 +201,7 @@ function start(trial) {
 function finish() {
   const t = s.done, laps = s.laps.map((x, i) => x - (i ? s.laps[i - 1] : 0)), quick = Math.min(...laps), p = placeOf(s), k = g.track; phase = 'done'; lock = performance.now() + 1200; let line; if (!g.lap[k] || quick < g.lap[k]) g.lap[k] = quick;
   if (solo) { const old = g.pb[k], rec = !old || t < old, beat = ghost ? ghost.time - t : null; if (rec) { g.pb[k] = t; g.ghosts[k] = { s: pack(tape), car: me.id }; } end = { solo: true, t, quick, rec, beat, who: ghost && ghost.name }; line = ghost ? beat > 0 ? `${clockOf(t)}. You beat ${ghost.name === 'Your best' ? 'your best' : ghost.name} by ${beat.toFixed(2)}s!` : `${clockOf(t)}. ${ghost.name === 'Your best' ? 'Your best' : ghost.name} was ${(-beat).toFixed(2)}s quicker.` : `${clockOf(t)}. That's the time to beat.`; if (rec && ghost && ghost.name !== 'Your best') line += ' New personal best too.'; rec ? sfx.win() : sfx.lap(); }
-  else { const w = Math.floor(bet * T().pays[p - 1]); g.bal += w; if (p === 1) g.wins++; end = { p, t, quick, w }; line = w > bet ? `${place(p)} place! You win ${n(w)}.` : w ? `${place(p)} place. You get ${n(w)} of your ${n(bet)} back.` : `${place(p)} place. The Boss says thanks for the ${n(bet)}.`; p <= 2 ? sfx.win() : sfx.lose(); if (p === 1) for (let i = 0; i < 140; i++) parts.push({ conf: true, x: Math.random() * W, y: -Math.random() * 200, vx: (Math.random() - .5) * 90, vy: 90 + Math.random() * 180, t: 3 + Math.random() * 1.5, c: pick(PAINT) }); }
+  else { const w = Math.floor(bet * T().pays[p - 1]); g.bal += w; Bank.win(w - bet); if (p === 1) g.wins++; end = { p, t, quick, w }; line = w > bet ? `${place(p)} place! You win ${n(w)}.` : w ? `${place(p)} place. You get ${n(w)} of your ${n(bet)} back.` : `${place(p)} place. The Boss says thanks for the ${n(bet)}.`; p <= 2 ? sfx.win() : sfx.lose(); if (p === 1) for (let i = 0; i < 140; i++) parts.push({ conf: true, x: Math.random() * W, y: -Math.random() * 200, vx: (Math.random() - .5) * 90, vy: 90 + Math.random() * 180, t: 3 + Math.random() * 1.5, c: pick(PAINT) }); }
   save(); say(line); engine(null); on = {}; ui();
 }
 const pop = (t, c = '#fff', z = 54) => { pops.push({ t, c, z, a: 0 }); if (pops.length > 2) pops.shift(); };

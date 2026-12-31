@@ -12,7 +12,7 @@ def bal(p):return p.evaluate("JSON.parse(localStorage['frigate-bank']).bal")
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get("CHROME") or None,args=["--no-sandbox"])
   def two(f):
-    c=b.new_context();c.route("**/*",lambda r:r.continue_() if 'localhost' in r.request.url else r.abort());a=c.new_page();a.goto(U+f);a.evaluate("localStorage['frigate-bank']=JSON.stringify({bal:1000000,best:1e9,refills:0})");a.reload();a.wait_for_timeout(300)
+    c=b.new_context();c.route("**/*",lambda r:r.continue_() if 'localhost' in r.request.url and 'schedule.json' not in r.request.url else r.abort());a=c.new_page();a.goto(U+f);a.evaluate("localStorage['frigate-bank']=JSON.stringify({bal:1000000,best:1e9,refills:0})");a.reload();a.wait_for_timeout(300)
     def b2():
       q=c.new_page();q.goto(U+f);q.wait_for_timeout(300);return q
     return a,b2,c
