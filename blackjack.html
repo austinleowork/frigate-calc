@@ -35,6 +35,9 @@
   .spot b { position: absolute; left: 0; right: 0; top: 6px; font: 800 23px/1 var(--head); } .spot i { position: absolute; left: 0; right: 0; top: 31px; font: 700 16px/1 var(--head); font-style: normal; color: #cfe8d8; } .spot em { position: absolute; left: -3px; right: -3px; bottom: -13px; margin: 0 auto; width: fit-content; padding: 3px 9px 4px; border-radius: 12px; background: #0c1712; color: #ffd77a; font: 800 20px/1 var(--head); font-style: normal; } .spot em:empty { display: none; }
   .spot .pileup svg { position: absolute; left: -37px; bottom: 0; width: 150px; height: 120px; pointer-events: none; overflow: visible; transition: opacity .4s, transform .4s; } .spot.aim { border-color: #ffd77a; box-shadow: 0 0 22px rgba(255,190,80,.8); } .spot.hit { border-color: #fff2b8; background: #b8791b; color: #fff; box-shadow: 0 0 34px #ffb21a; } .spot.hit i { color: #fff; } .spot.gone .pileup svg { opacity: 0; transform: translateY(-60px) scale(.6); } .spot:not(:disabled):hover { background: rgba(20,92,64,.8); }
   #how { width: 100%; max-width: 46rem; margin: 0 auto; padding: .2rem 1rem 1.6rem; order: 4; } #how summary { cursor: pointer; font-weight: 600; } #how p { margin-top: .6rem; } .tables { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .8rem 2.5rem; margin-top: .7rem; } #how caption { text-align: left; font-weight: 600; color: #ffd77a; padding-bottom: .2rem; } #how th { text-align: left; font-weight: 400; padding-right: 1.4rem; } #how td { font-variant-numeric: tabular-nums; }
+  #mode { position: absolute; left: 1rem; top: 1rem; z-index: 6; display: grid; gap: .3rem; padding: .3rem; border-radius: .6rem; background: rgba(16,12,20,.8); } #mode button { min-height: 2.75rem; padding: 0 .9rem; font-size: 1.05rem; border-color: transparent; background: none; } #mode button:disabled { opacity: .55; } #mode button[aria-pressed="true"] { opacity: 1; background: var(--lamp); color: var(--ink); } #mode #mfree[aria-pressed="true"] { background: #6fe0a8; }
+  #room.fb #felt stop:nth-child(1) { stop-color: #2f6fa8; } #room.fb #felt stop:nth-child(2) { stop-color: #1d4a78; } #room.fb #felt stop:nth-child(3) { stop-color: #0d2542; } #room.fb .spot:not(.hit) { background: rgba(10,34,66,.6); } #room.fb #arcline { font-size: 23px; letter-spacing: 1.6px; } button.gift { background: #6fe0a8; border-color: #6fe0a8; color: var(--ink); line-height: 1.05; }
+  .lam { position: absolute; left: -29px; top: -2px; width: 58px; padding: 4px 0 5px; border-radius: 14px; border: 2px solid #eafff4; background: #1f9a63; color: #fff; font: 800 14px/1 var(--head); text-align: center; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,.45); }
   .stack { left: 0; top: 0; width: 0; height: 0; transition: transform .5s cubic-bezier(.4,0,.3,1), opacity .35s; }
   .stack svg { position: absolute; left: -100px; top: -140px; width: 200px; height: 160px; overflow: visible; }
   #bubble { left: 122px; top: 66px; width: 168px; padding: 10px 13px 11px; border-radius: 14px; background: #fbf7ec; color: #1b2023; font: 600 20px/1.2 Barlow, system-ui, sans-serif; }
@@ -74,7 +77,7 @@
   .chip { width: 3.4rem; height: 3.4rem; padding: 0; border-radius: 50%; border: 5px dashed #fff; background: var(--c); background-clip: padding-box; box-shadow: 0 0 0 2px var(--c), inset 0 0 0 2px rgba(255,255,255,.35); color: #fff; font-size: 1.15rem; margin: 2px; }
   .chip:hover:not(:disabled) { border-color: #fff; transform: translateY(-3px); }
   #foot { text-align: center; padding-bottom: 1rem; } #foot button { font-size: 1rem; min-height: 2.6rem; }
-  @media (max-width: 640px) { #bar { grid-template-columns: 1fr 1fr; padding: .6rem .75rem 1rem; } #act { grid-column: 1 / -1; grid-row: 3; } .num strong { font-size: 1.8rem; } .row { gap: .4rem; } .chip { width: 3.1rem; height: 3.1rem; } #playing button { flex: 1; min-width: 0; min-height: 3.5rem; padding: 0 .5rem; } }
+  @media (max-width: 640px) { #mode { left: .4rem; top: .4rem; } #mode button { padding: 0 .55rem; font-size: .95rem; } #bar { grid-template-columns: 1fr 1fr; padding: .6rem .75rem 1rem; } #act { grid-column: 1 / -1; grid-row: 3; } .num strong { font-size: 1.8rem; } .row { gap: .4rem; } .chip { width: 3.1rem; height: 3.1rem; } #playing button { flex: 1; min-width: 0; min-height: 3.5rem; padding: 0 .5rem; } }
   @media (prefers-reduced-motion: reduce) { #gus #breathe, .lid { animation: none; } .lid { transform: scaleY(0); } }
   @media (max-width: 500px) { #betting #clear, #betting #twice, #betting #allin, #betting #deal { padding-inline: .7rem; min-width: 0; } #betting #deal { flex: 1; } }
 </style>
@@ -82,7 +85,7 @@
 <body>
 <header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
 <main>
-<div id="stage"><div id="room"><svg id="scene" viewBox="-1600 0 3200 720" aria-hidden="true">
+<div id="stage"><div id="mode" role="group" aria-label="Table"><button id="mreg">Regular</button><button id="mfree">Free Bet</button></div><div id="room"><svg id="scene" viewBox="-1600 0 3200 720" aria-hidden="true">
 <defs><radialGradient id="felt" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#22895a"/><stop offset=".55" stop-color="#166443"/><stop offset="1" stop-color="#0b3a28"/></radialGradient>
 <radialGradient id="glow" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#ffd98a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
 <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a2c"/><stop offset=".25" stop-color="#56311d"/><stop offset="1" stop-color="#2a170e"/></linearGradient>
@@ -115,7 +118,7 @@
 <path d="M0 -10V14" stroke="#111" stroke-width="6"/><path d="M-66 14H66L118 52H-118Z" fill="#1c6b49"/><rect x="-118" y="50" width="236" height="7" fill="#ffe2a0"/>
 <path d="M-520 282H520L1090 720H-1090Z" fill="#2a170e"/><path d="M-514 274H514L1070 690H-1070Z" fill="#7a4a2c"/><path d="M-488 290H488L960 680H-960Z" fill="url(#felt)"/>
 <path d="M-460 302H460L880 660H-880Z" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="3"/>
-<g fill="#ffd77a" fill-opacity=".72" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" text-anchor="middle"><text font-size="29" letter-spacing="3"><textPath href="#arc" startOffset="50%">BLACKJACK PAYS 3 TO 2</textPath></text></g>
+<g fill="#ffd77a" fill-opacity=".72" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" text-anchor="middle"><text id="arcline" font-size="29" letter-spacing="3"><textPath id="arctext" href="#arc" startOffset="50%">BLACKJACK PAYS 3 TO 2</textPath></text></g>
 <ellipse cx="-222" cy="566" rx="62" ry="42" fill="none" stroke="#ffd77a" stroke-opacity=".75" stroke-width="4"/>
 <g transform="translate(-150 292) scale(1 1)"><path d="M-46 -34C-30 -50 6 -30 18 -4L-10 14C-30 4 -44 -8 -46 -34Z" fill="#f4f0e6"/><path d="M-6 6L20 -10" stroke="#2b282f" stroke-width="7"/><ellipse cx="16" cy="9" rx="22" ry="13" fill="#e3a2a6"/><path d="M22 16l9 7M13 18l5 8M31 9l10 4" stroke="#e3a2a6" stroke-width="8" stroke-linecap="round"/></g><g transform="translate(150 292) scale(-1 1)"><path d="M-46 -34C-30 -50 6 -30 18 -4L-10 14C-30 4 -44 -8 -46 -34Z" fill="#f4f0e6"/><path d="M-6 6L20 -10" stroke="#2b282f" stroke-width="7"/><ellipse cx="16" cy="9" rx="22" ry="13" fill="#e3a2a6"/><path d="M22 16l9 7M13 18l5 8M31 9l10 4" stroke="#e3a2a6" stroke-width="8" stroke-linecap="round"/></g>
 <g id="lily"><path d="M-116 296C-112 262 -104 248 -92 232" stroke="#4f9a56" stroke-width="6" fill="none"/><path d="M-92 236C-124 222 -122 190 -110 178C-102 190 -96 196 -92 200C-88 192 -84 184 -72 176C-62 192 -66 224 -92 236Z" fill="#fff"/><path d="M-92 226V200" stroke="#ffb21a" stroke-width="5" stroke-linecap="round"/></g>
@@ -149,6 +152,8 @@
 </div>
 <div id="foot"><button id="sound"></button></div>
 <details id="how"><summary>Side bets and rules</summary>
+  <p><b>Free Bet table.</b> Switch tables at the top left between hands. Gus pays for your double on a two-card hard 9, 10 or 11, and for splitting any pair except tens. Win and you get paid on his chips too. Lose and you only lose your own. The catch: when Gus busts with exactly 22, everyone still in gets a push, not a win. Blackjack still pays 3 to 2, and any other double or split costs you the usual.</p>
+  <p>With good play Gus keeps about 0.4% on the regular table and about 1.2% on Free Bet. More fun, slightly more expensive.</p>
   <p>Tap <b>Brandon's Bounty</b>, <b>Pairs</b> or <b>21+3</b> on the felt, then add chips. Tap your bet circle to go back to your main bet. Side bets are settled right after the deal, before you play your hand, and they stay up for the next hand until you clear them. Each one tops out at 1,000,000.</p>
   <div class="tables"><table><caption>Brandon's Bounty: your first two cards make 20</caption><tr><th>Any 20</th><td>6 to 1</td></tr><tr><th>Pair of kings</th><td>8 to 1</td></tr><tr><th>Suited 20</th><td>10 to 1</td></tr><tr><th>Matched 20, same 10, J or Q twice</th><td>20 to 1</td></tr><tr><th>Suited kings</th><td>30 to 1</td></tr><tr><th>Kings of spades</th><td>100 to 1</td></tr><tr><th>Kings of spades, Gus has blackjack</th><td>1,000 to 1</td></tr></table><table><caption>Perfect Pairs: your first two cards</caption><tr><th>Mixed pair</th><td>6 to 1</td></tr><tr><th>Same color pair</th><td>12 to 1</td></tr><tr><th>Perfect pair, same card twice</th><td>25 to 1</td></tr></table>
   <table><caption>21+3: your two cards plus Gus's face-up card</caption><tr><th>Flush</th><td>5 to 1</td></tr><tr><th>Straight</th><td>10 to 1</td></tr><tr><th>Three of a kind</th><td>30 to 1</td></tr><tr><th>Straight flush</th><td>40 to 1</td></tr><tr><th>Suited three of a kind</th><td>100 to 1</td></tr></table></div>
@@ -180,9 +185,9 @@ const Bank = (() => {
 })();
 const KEY = 'frigate-blackjack', $ = id => document.getElementById(id), n = x => x.toLocaleString('en-US');
 const HELLO = 'Place your bet. Your balance follows you to every game.';
-const fresh = () => Bank.link({ bet: 0, phase: 'bet', hands: [], at: 0, dealer: [], deck: [], msg: HELLO, sound: false, cstep: 2, hist: '', sb: { kb: 0, pp: 0, tp: 0 }, sres: null }, 'chips');
+const fresh = () => Bank.link({ bet: 0, phase: 'bet', hands: [], at: 0, dealer: [], deck: [], msg: HELLO, sound: false, cstep: 2, hist: '', sb: { kb: 0, pp: 0, tp: 0 }, sres: null, free: false }, 'chips');
 
-const again = () => { const { sound, cstep, hist, bet } = g; g = fresh(); Object.assign(g, { sound, cstep, hist }); };
+const again = () => { const { sound, cstep, hist, free } = g; g = fresh(); Object.assign(g, { sound, cstep, hist, free: !!free }); };
 // While a hand is live, the bet has already left "chips". Results are banked before the cards move, so a refresh can't undo a hand.
 let g = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase) g = Bank.link(s, 'chips'); if (!g.hands) { g.hands = g.player && g.player.length ? [{ c: g.player, stake: g.bet }] : []; g.at = 0; } if (g.cstep == null) { g.cstep = 2; g.hist = ''; } g.sb = { kb: Math.max(0, +(g.sb || {}).kb || 0), pp: Math.max(0, +(g.sb || {}).pp || 0), tp: Math.max(0, +(g.sb || {}).tp || 0) }; } catch {}
@@ -242,29 +247,34 @@ function next() {                                  // this hand is finished: on 
 }
 function hit() { cur().c.push(g.deck.pop()); if (total(cur().c) >= 21) next(); }
 function stand() { next(); }
-function double() { const h = cur(); g.chips -= h.stake; h.stake *= 2; h.c.push(g.deck.pop()); next(); }
+// Free Bet table: h.stake is your own money, h.free is Gus's. You win on both, and only ever lose yours.
+const size = h => h.stake + (h.free || 0);
+const freeDouble = h => !!g.free && h.c.length === 2 && !h.c.some(c => c[0] === 'A') && total(h.c) >= 9 && total(h.c) <= 11;
+const freeSplit = h => !!g.free && h.c[0][0] === h.c[1][0] && worth(h.c[0]) !== 10;
+function double() { const h = cur(), k = size(h); if (freeDouble(h)) h.free = (h.free || 0) + k; else { g.chips -= k; h.stake += k; } h.c.push(g.deck.pop()); next(); }
 const worth = c => c[0] === 'A' ? 11 : +c[0] || 10;
 const canSplit = () => g.phase === 'play' && g.hands.length === 1 && cur().c.length === 2 && worth(cur().c[0]) === worth(cur().c[1]);
 function split() {
-  const h = cur(), aces = h.c[0][0] === 'A'; g.chips -= h.stake;
-  g.hands = h.c.map(c => ({ c: [c], stake: h.stake })); for (const x of g.hands) x.c.push(g.deck.pop());
+  const h = cur(), aces = h.c[0][0] === 'A', gift = freeSplit(h); if (!gift) g.chips -= h.stake;
+  g.hands = h.c.map((c, i) => gift && i ? { c: [c], stake: 0, free: h.stake } : { c: [c], stake: h.stake }); for (const x of g.hands) x.c.push(g.deck.pop());
   g.msg = 'Left hand first.';
   if (aces) { g.at = 2; gusPlays(); } else if (total(cur().c) === 21) next();
 }
 function gusPlays() {
   if (g.hands.some(h => total(h.c) <= 21)) while (total(g.dealer) < 17) g.dealer.push(g.deck.pop());
-  const d = total(g.dealer), one = g.hands.length === 1; let paid = 0; const said = [];
-  for (const h of g.hands) { const p = total(h.c); h.res = p > 21 ? 'busts' : d > 21 || p > d ? 'wins' : p < d ? 'loses' : 'ties'; h.paid = h.res === 'wins' ? h.stake * 2 : h.res === 'ties' ? h.stake : 0; paid += h.paid; }
+  const d = total(g.dealer), one = g.hands.length === 1, p22 = !!g.free && d === 22; let paid = 0; const said = [];
+  for (const h of g.hands) { const p = total(h.c); h.res = p > 21 ? 'busts' : p22 ? 'ties' : d > 21 || p > d ? 'wins' : p < d ? 'loses' : 'ties'; h.paid = h.res === 'wins' ? h.stake + size(h) : h.res === 'ties' ? h.stake : 0; paid += h.paid; }
   if (one) {
-    const h = g.hands[0], p = total(h.c), b = n(h.stake);
+    const h = g.hands[0], p = total(h.c), b = n(h.stake), won = n(size(h)), gift = h.free ? ' Half of that was on Gus.' : '';
     if (h.res === 'busts') finish(0, `Bust with ${p}. You lose ${b}.`, 'bust');
-    else if (d > 21) finish(paid, `Gus busts with ${d}. You win ${b}.`, 'dead');
-    else if (h.res === 'wins') finish(paid, `${p} beats ${d}. You win ${b}.`, 'win');
+    else if (p22) finish(paid, `Gus busts with 22, which is a push at this table. ${n(h.stake)} returned.`, 'p22');
+    else if (d > 21) finish(paid, `Gus busts with ${d}. You win ${won}.${gift}`, 'dead');
+    else if (h.res === 'wins') finish(paid, `${p} beats ${d}. You win ${won}.${gift}`, 'win');
     else if (h.res === 'loses') finish(0, `Gus's ${d} beats ${p}. You lose ${b}.`, 'lose');
     else finish(paid, `Tie at ${p}. Bet returned.`, 'push');
   } else {
     const up = paid - staked(), [a, b] = g.hands.map(h => h.res), end = up > 0 ? `You win ${n(up)}.` : up < 0 ? `You lose ${n(-up)}.` : 'You break even.';
-    finish(paid, (d > 21 ? `Gus busts with ${d}. ` : '') + (a === b ? `Both hands ${{ busts: 'bust', wins: 'win', loses: 'lose', ties: 'tie' }[a]}. ` : `Left ${a}, right ${b}. `) + end, d > 21 ? 'dead' : up > 0 ? 'win' : up < 0 ? 'lose' : 'push');
+    finish(paid, (p22 ? 'Gus busts with 22, so it\'s a push. ' : d > 21 ? `Gus busts with ${d}. ` : '') + (a === b ? `Both hands ${{ busts: 'bust', wins: 'win', loses: 'lose', ties: 'tie' }[a]}. ` : `Left ${a}, right ${b}. `) + end, p22 ? up < 0 ? 'lose' : 'p22' : d > 21 ? 'dead' : up > 0 ? 'win' : up < 0 ? 'lose' : 'push');
   }
 }
 
@@ -287,10 +297,12 @@ const QUIPS = {
   split: ['Two hands. Twice the regret.', 'Ooh, multitasking.', 'Double the donations.'],
   coin: ['Gambling while you gamble. Beautiful.', 'That\'s my face on there, you know.', 'The tail is mine too.', 'I\'m not legally responsible for the coin.'],
   push: ['Let\'s call it a draw.', 'Nobody wins. Classic.'],
+  p22: ['Twenty-two. My favorite number.', 'Read the felt, friend.', 'And THAT is how I pay for the free ones.'],
+  gift: ['On the house. Don\'t tell the raccoon.', 'That one\'s on me.', 'Free chips. What could go wrong.'],
   dead: ['...', '(playing dead)', '(definitely dead)', '(do not check pulse)'],
   lost: ['There\'s a dumpster out back. I\'ll share.', 'Need a loan? I have half a bagel.']
 };
-const MOOD = { bj: 'shock', win: 'sad', dead: 'dead', lose: 'smug', bust: 'smug', push: 'idle' };
+const MOOD = { bj: 'shock', win: 'sad', dead: 'dead', lose: 'smug', bust: 'smug', push: 'idle', p22: 'smug' };
 let lastQ; const quip = k => { const l = QUIPS[k].filter(q => q !== lastQ); $('bubble').textContent = lastQ = l[Math.floor(Math.random() * l.length)]; };
 const mood = m => { $('gus').dataset.mood = m; $('scene').classList.toggle('rip', m === 'dead'); };
 const react = () => { mood(MOOD[g.out] || 'idle'); quip(g.phase === 'lost' ? 'lost' : { win: 'sad', lose: 'smug' }[g.out] || g.out || 'bet'); };
@@ -333,7 +345,8 @@ function sideSpots() {
   const betting = (g.phase === 'bet' || g.phase === 'done') && !busy, live = busy || g.phase === 'play', done = live && shownSides; if (!betting) aim = 'main'; $('room').classList.toggle('pick', betting && aim !== 'main' || betting && sideTotal() > 0); $('spot-main').classList.toggle('aim', aim === 'main'); $('spot-main').disabled = !betting;
   for (const k in SPOTS) { const e = $('spot-' + k), a = g.sb[k], w = done && g.sres && g.sres[k]; e.disabled = !betting; e.classList.toggle('aim', betting && aim === k); e.classList.toggle('hit', !!w); e.classList.toggle('gone', !!(done && a && !w)); const v = a ? `<svg viewBox="0 0 200 160">${pile(breakdown(a).flatMap(([c, k]) => Array(Math.min(k, 3)).fill(c)).slice(0, k === 'kb' ? 1 : 2), 100)}</svg>` : ''; if (e.dataset.v !== String(a)) { e.dataset.v = a; e.querySelector('.pileup').innerHTML = v; } e.querySelector('i').textContent = a ? '' : { kb: 'to 1000x', pp: 'to 25x', tp: 'to 100x' }[k]; e.querySelector('em').textContent = done && a ? w ? '+' + brief(w - a) : '' : a ? brief(a) : ''; e.setAttribute('aria-label', `${SPOTS[k]} side bet, ${a ? n(a) + ' on it' : 'empty'}`); }
 }
-function stakes(list) { $('betstack').innerHTML = one(list[0] || 0); $('betstack2').innerHTML = one(list[1] || 0); $('bet').textContent = n(list.reduce((a, b) => a + b, 0) + (g.phase === 'play' || busy ? 0 : sideTotal())); }
+const lammer = h => h && h.free ? `<b class="lam"${h.free > g.bet ? ' style="font-size:12px;padding:5px 0 6px">FREE x2' : '>FREE'}</b>` : '';
+function stakes(list) { const hs = g.phase === 'play' || busy ? g.hands : []; $('betstack').innerHTML = (list[0] ? one(list[0]) : '') + lammer(hs[0]); $('betstack2').innerHTML = (list[1] ? one(list[1]) : '') + lammer(hs[1]); $('bet').textContent = n(list.reduce((a, b) => a + b, 0) + (g.phase === 'play' || busy ? 0 : sideTotal())); }
 async function give(w, i, down, h = 0) {
   const e = make((w === 'p' ? g.hands[h].c : g.dealer)[i], down); e.style.transition = 'none'; e.style.transform = 'translate(250px, 290px) rotate(28deg) scale(.7)'; $('cards').append(e); e.offsetWidth; e.style.transition = '';
   (w === 'p' ? el.p[h] : el.d).push(e); sfx.card(); arrange(); await wait(250);
@@ -349,7 +362,11 @@ function ui() {
   if (!busy) { $('msg').textContent = g.msg; stakes(live ? g.hands.map(h => h.stake) : [g.bet]); const at = live ? spots() : [SPOT]; jump('betstack', at[0]); jump('betstack2', at[1] || SPOT, 1, at[1] ? 1 : 0); }
   meters();
   $('betting').hidden = !(betting && !busy); $('over').hidden = !(g.phase === 'lost' && !busy); $('playing').hidden = !(busy || live);
-  $('hit').disabled = $('stand').disabled = busy; const h = live && cur(); $('double').disabled = busy || !h || h.c.length !== 2 || have < h.stake; $('split').hidden = busy || !canSplit(); $('split').disabled = have < (h ? h.stake : 0);
+  $('hit').disabled = $('stand').disabled = busy; const h = live && cur(); const fd = !busy && h && freeDouble(h), fs = !busy && canSplit() && freeSplit(h);
+  $('double').disabled = busy || !h || h.c.length !== 2 || (!fd && have < size(h)); $('double').textContent = fd ? 'Free double' : 'Double'; $('double').classList.toggle('gift', !!fd);
+  $('split').hidden = busy || !canSplit(); $('split').disabled = !fs && have < (h ? h.stake : 0); $('split').textContent = fs ? 'Free split' : 'Split'; $('split').classList.toggle('gift', !!fs);
+  $('room').classList.toggle('fb', !!g.free); $('arctext').textContent = g.free ? 'BLACKJACK 3 TO 2 \u00b7 22 PUSHES' : 'BLACKJACK PAYS 3 TO 2';
+  for (const [id, f] of [['mreg', false], ['mfree', true]]) { $(id).disabled = !(betting && !busy); $(id).setAttribute('aria-pressed', !!g.free === f); }
   document.querySelectorAll('[data-add]').forEach(b => { const v = +b.dataset.add; b.disabled = all + v > have || (aim !== 'main' && g.sb[aim] + v > SIDEMAX); b.hidden = v >= 5000 && v > have || (aim !== 'main' && v > SIDEMAX); });
   const room = have - all; $('allin').textContent = aim === 'main' ? 'All in' : 'Max'; $('allin').disabled = room <= 0 || (aim !== 'main' && g.sb[aim] >= SIDEMAX); $('clear').disabled = !all; $('twice').disabled = !all || twice().sum > have || twice().sum === all; $('deal').disabled = !g.bet || all > have;
   coinUi();
@@ -362,8 +379,8 @@ function still() {                                 // put everything where it be
   jump('bank', RAIL); jump('paystack', HOUSE, .6, 0); if (live) { mood('idle'); quip('play'); } else react(); ui();
 }
 async function settle() {
-  const up = g.paid - g.staked, win = up > 0; react(); sfx[g.out === 'bj' ? 'bj' : g.out === 'dead' ? 'dead' : win ? 'win' : g.out === 'push' ? 'chip' : 'lose']();
-  $('msg').textContent = g.msg; $('pop').className = 'on' + (win ? '' : up ? ' bad' : ' meh'); $('pop').textContent = g.out === 'bj' ? 'BLACKJACK! +' + n(up) : win ? '+' + n(up) : up ? '\u2212' + n(-up) : g.hands.length > 1 ? 'EVEN' : 'PUSH';
+  const up = g.paid - g.staked, win = up > 0; react(); sfx[g.out === 'bj' ? 'bj' : g.out === 'dead' ? 'dead' : win ? 'win' : g.out === 'push' || g.out === 'p22' ? 'chip' : 'lose']();
+  $('msg').textContent = g.msg; $('pop').className = 'on' + (win ? '' : up ? ' bad' : ' meh'); $('pop').textContent = g.out === 'bj' ? 'BLACKJACK! +' + n(up) : win ? '+' + n(up) : up ? '\u2212' + n(-up) : g.out === 'p22' ? 'PUSH 22' : g.hands.length > 1 ? 'EVEN' : 'PUSH';
   const wins = g.hands.length > 1 ? g.hands.reduce((t, h) => t + Math.max(0, h.paid - h.stake), 0) : up;
   if (wins > 0) { $('paystack').innerHTML = one(wins); jump('paystack', HOUSE, .6, 0); await wait(120); put('paystack', [SPOT[0] - 74, SPOT[1] - 4]); await wait(650); sfx.chip(); }
   else await wait(500);
@@ -378,12 +395,12 @@ async function sideShow() {
 }
 async function act(fn) {
   if (busy || performance.now() < lock) return;
-  busy = true; audio(); const newHand = fn === deal, was = g.hands.map(h => h.stake).join();
+  busy = true; audio(); const newHand = fn === deal, chipsNow = () => g.hands.map(h => h.stake + '+' + (h.free || 0)).join(), was = chipsNow(), gifts = () => g.hands.reduce((t, h) => t + (h.free || 0), 0), hadGift = newHand ? 0 : gifts();
   if (newHand) { sweep(); mood('idle'); }
   fn(); if (newHand) { sideHold = g.sres.pay; shownSides = false; } save(); handHold = g.phase === 'play' ? 0 : g.paid;
   if (fn === split) { const [a, b] = el.p[0]; el.p = [[a], [b]]; arrange(); $('pt').hidden = true; quip('split'); jump('betstack2', SPOT, 1, 1); }
-  if (newHand || was !== g.hands.map(h => h.stake).join()) { stakes(g.hands.map(h => h.stake)); spots().forEach((at, i) => put(i ? 'betstack2' : 'betstack', at)); if (newHand) jump('betstack2', SPOT, 1, 0); sfx.chip(); }
-  ui();
+  if (newHand || was !== chipsNow()) { stakes(g.hands.map(h => h.stake)); spots().forEach((at, i) => put(i ? 'betstack2' : 'betstack', at)); if (newHand) jump('betstack2', SPOT, 1, 0); sfx.chip(); }
+  ui(); if (gifts() > hadGift && !newHand) quip('gift');
   if (newHand) { $('msg').textContent = 'Cards are coming.'; $('bubble').textContent = 'Good luck.'; await wait(200); await give('p', 0); await give('d', 0); await give('p', 1); await give('d', 1, true); totals(true); await sideShow(); }
   if (fn === split) await wait(380);
   for (let h = 0; h < g.hands.length; h++) while (el.p[h].length < g.hands[h].c.length) { await give('p', el.p[h].length, false, h); totals(true); }
@@ -400,6 +417,8 @@ on('allin', () => { audio(); const left = g.chips - coinHold - g.bet - sideTotal
 const point = k => { if (busy || !(g.phase === 'bet' || g.phase === 'done')) return; aim = aim === k ? 'main' : k; g.msg = aim === 'main' ? 'Chips go on your main bet.' : `Chips go on ${SPOTS[k]} now. Tap your bet circle to switch back.`; audio(); sfx.chip(); ui(); }; on('spot-kb', () => point('kb')); on('spot-pp', () => point('pp')); on('spot-tp', () => point('tp')); on('spot-main', () => { if (aim !== 'main') point(aim); });
 on('twice', () => { const t = twice(); if (t.sum && t.sum <= g.chips - coinHold) { g.bet = t.bet; g.sb.kb = t.kb; g.sb.pp = t.pp; g.sb.tp = t.tp; g.msg = `${n(t.sum)} on the table. Deal when ready.`; audio(); sfx.chip(); ui(); } });
 on('deal', () => act(deal)); on('hit', () => act(hit)); on('stand', () => act(stand)); on('double', () => act(double)); on('split', () => act(split));
+const table = f => { if (busy || flipping || !(g.phase === 'bet' || g.phase === 'done') || !!g.free === f) return; g.free = f; g.msg = f ? 'Free Bet table: doubles on 9, 10, 11 and most splits are on Gus. His 22 is a push.' : 'Regular blackjack. Your own money, his own problem.'; audio(); sfx.chip(); ui(); };
+on('mreg', () => table(false)); on('mfree', () => table(true));
 on('restart', () => { if (flipping) return; Bank.refill(); again(); still(); });
 on('sound', () => { g.sound = !g.sound; audio(); sfx.chip(); ui(); });
 
