@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>pit stop (while you wait for the frigate)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='%23ffb21a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --road: #1b2023; --text: #eceff0; --dim: #aab5b8; --lamp: #ffb21a; --ink: #1d1503; --head: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; margin: 0; } [hidden] { display: none !important; }
+  body { min-height: 100vh; min-height: 100dvh; background: #14181b; color: var(--text); font: 400 1rem/1.35 Barlow, system-ui, sans-serif; }
+  header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .6rem clamp(1rem, 4vw, 3rem); background: var(--road); color: #a3afb0; border-bottom: 1px solid #39444a; } a { color: var(--text); } #frigate b { color: var(--lamp); }
+  main { width: 100%; max-width: 72rem; margin: 0 auto; padding: .6rem .9rem 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  #stage { display: grid; justify-items: center; } #strip { display: block; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+  #msg { text-align: center; font: 700 1.35rem/1.15 var(--head); min-height: 1.6rem; }
+  button { font: 700 1.15rem/1 var(--head); min-height: 2.7rem; padding: 0 .9rem; border-radius: .4rem; border: 1px solid #59666c; background: #20262a; color: var(--text); cursor: pointer; } button:hover:not(:disabled) { border-color: var(--lamp); } button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } button:disabled { opacity: .45; cursor: default; }
+  #main { display: block; width: 100%; max-width: 40rem; margin: 0 auto; min-height: 4.2rem; font-size: 1.8rem; background: var(--lamp); border-color: var(--lamp); color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } #main:hover { background: #ffc44d; } #main.green { background: #36e07f; border-color: #36e07f; }
+  #panel { display: grid; grid-template-columns: 1.35fr 1fr; gap: .8rem 1.6rem; max-width: 60rem; width: 100%; margin: 0 auto; align-items: start; } #races { display: grid; gap: .35rem; } .rc { display: flex; justify-content: space-between; align-items: center; gap: .8rem; text-align: left; min-height: 3rem; padding: .3rem .8rem; } .rc b { display: block; font-size: 1.2rem; } .rc small { font: 400 .92rem/1.2 Barlow, system-ui, sans-serif; color: var(--dim); } .rc i { font: 800 1.45rem/1 var(--head); color: #ffd77a; } .rc[aria-pressed=true] { background: #3a2f16; border-color: var(--lamp); }
+  .num span { display: block; color: var(--dim); font-weight: 600; font-size: .9rem; } .num strong { display: block; font: 800 1.9rem/1 var(--head); font-variant-numeric: tabular-nums; } .bet { display: grid; grid-template-columns: 2.7rem 1fr 2.7rem 3.4rem; gap: .35rem; align-items: center; margin: .5rem 0; } .bet button { padding: 0; } .bet strong { font: 800 1.6rem/1 var(--head); text-align: center; } #cap { color: var(--dim); font-size: .95rem; } #refill { width: 100%; margin-top: .4rem; }
+  #pays { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; font: 800 1.2rem/1.15 var(--head); color: #ffd77a; margin-top: .5rem; } #pays b { display: block; font: 600 .85rem/1.2 Barlow, system-ui, sans-serif; color: var(--dim); } #pays li { padding: .2rem 0 .25rem; border-radius: .35rem; } #pays .on { background: #3a2f16; box-shadow: 0 0 0 2px var(--lamp); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; color: var(--dim); } details { color: var(--dim); } summary { cursor: pointer; font-weight: 600; color: var(--text); } details p { max-width: 68ch; margin-top: .4rem; }
+  @media (max-width: 860px) { main { padding: .4rem .6rem 1.2rem; } #panel { grid-template-columns: 1fr; } #betbox { order: -1; } #main { min-height: 6rem; } #msg { min-height: 2.8rem; display: grid; place-items: center; font-size: 1.2rem; } }
+</style>
+</head>
+<body>
+<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<main>
+  <div id="stage"><canvas id="strip" role="img" aria-label="A race car in its pit box seen from above, with a hamster at every wheel and a torque dial"></canvas></div>
+  <p id="msg" role="status"></p>
+  <button id="main"></button>
+  <div id="panel"><div id="races"></div>
+    <div id="betbox"><div class="num"><span>Balance</span><strong id="bal"></strong></div><div class="bet"><button id="less" aria-label="Lower bet">−</button><strong id="bet"></strong><button id="more" aria-label="Raise bet">+</button><button id="max">Max</button></div><p id="cap"></p><ul id="pays"></ul><button id="refill">Refill 5,000</button></div></div>
+  <div class="foot"><span id="rec"></span><button id="sound"></button></div>
+  <details><summary>How to run a pit stop</summary>
+    <p><b>One control:</b> hold the big button, the picture, Space or W. Let go to stop.</p>
+    <p><b>Wheels:</b> hold until the needle is in the green, then let go. Too early and that wheel is loose, so it might come off. Too late and you strip the nut, which costs 0.6 seconds. Every gun runs a little faster or slower than the last.</p>
+    <p><b>Fuel:</b> hold to fill. A full tank is always safe. Leaving early saves time, but you might run dry. "Trouble" is the chance that a wheel or the tank ends your race. Overfill it and you spill, which costs 0.7 seconds.</p>
+    <p><b>Go:</b> your clock stops while traffic goes by. Press the moment it turns green. Leaving on red adds 1.2 seconds.</p>
+    <p><b>Money:</b> the bar at the bottom shows how long everyone else's stop takes. Your place decides what you get back. If a wheel comes off or you run dry, you lose the bet. This is a skill game, so steady hands come out ahead, and that's why each race has a top bet. Leaving mid-stop loses the bet.</p></details>
+</main>
+<script>
+// ---- One bank for every game on the site, kept in this browser.
+const Bank = (() => {
+  const KEY = 'frigate-bank', FRESH = 5000; let mem = null;
+  const read = () => { try { const b = JSON.parse(localStorage.getItem(KEY)); if (b && Number.isFinite(b.bal)) mem = b; } catch {} return mem; };
+  const write = b => { mem = b; try { localStorage.setItem(KEY, JSON.stringify(b)); } catch {} };
+  if (!read()) {                                   // first visit since the games had separate stacks: keep the biggest one
+    const old = ['blackjack', 'roulette', 'craps', 'slot', 'crash', 'chicken', 'race'].map(k => { try { return JSON.parse(localStorage.getItem('frigate-' + k)) || {}; } catch { return {}; } });
+    const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
+    write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
+  }
+  const set = v => { if (blocked()) return; const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const hide = { enumerable: false, configurable: true };
+  // ---- Levels: bought in the garage and kept for good. They only add things: nothing here limits a bet.
+  const NAMES = ['Learner\'s Permit', 'Beater', 'Daily Driver', 'Weekend Car', 'Track Day', 'Supercar', 'Hypercar', 'Private Garage', 'Race Team', 'Own the Track', 'Frigate Crew', 'Frigate Captain', 'Frigate Owner'];
+  const PRICE = [0, 5e4, 25e4, 1e6, 1e7, 5e7, 1e8, 5e8, 1e9, 5e9, 25e9, 1e11, 1e12], GIFTS = [5e4, 6e4, 75e3, 1e5, 25e4, 5e5, 1e6, 25e5, 5e6, 1e7, 25e6, 5e7, 1e8], TOPS = [1e6, 1e6, 1e6, 1e6, 25e5, 5e6, 1e7, 25e6, 5e7, 1e8, 25e7, 5e8, 1e9], BIG = { 1e7: 4, 1e8: 6, 1e9: 8 };
+  const FELTS = [{ name: 'Classic', at: 0 }, { name: 'Burgundy', at: 1, c: ['#a33a4c', '#7a2236', '#3d0f1c'] }, { name: 'Grape', at: 2, c: ['#7a4fb0', '#553184', '#2a1546'] }, { name: 'Charcoal', at: 3, c: ['#565f69', '#3a4149', '#1b1f24'] }, { name: 'Teal', at: 4, c: ['#23918f', '#156766', '#093637'] }, { name: 'Papaya', at: 6, c: ['#b35d1f', '#8a4415', '#43200a'] }, { name: 'Hot pink', at: 8, c: ['#c2478a', '#962b65', '#4c1033'] }, { name: 'Old gold', at: 10, c: ['#8f7424', '#6b5416', '#33270a'] }];
+  const BACKS = [{ name: 'Classic', at: 0 }, { name: 'Blueprint', at: 1, c: 'repeating-linear-gradient(0deg, rgba(255,255,255,.35) 0 1px, transparent 1px 10px), repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 1px, transparent 1px 10px), #1f5a94' }, { name: 'Carbon', at: 3, c: 'repeating-linear-gradient(45deg, #16191c 0 5px, #343a40 5px 10px)' }, { name: 'Racing stripes', at: 5, c: 'linear-gradient(90deg, transparent 32%, #fff 32% 44%, transparent 44% 56%, #fff 56% 68%, transparent 68%), #1c4fb8' }, { name: 'Checkered flag', at: 7, c: 'repeating-conic-gradient(#14171b 0 25%, #f2f2ee 0 50%) 0 0 / 18px 18px' }, { name: 'Gold bar', at: 9, c: 'linear-gradient(135deg, #8a6414, #ffe08a 30%, #b8861f 50%, #ffe9a8 70%, #8a6414)' }, { name: 'Frigate', at: 11, c: 'radial-gradient(circle at 50% 50%, #ffd27a 0 16%, #ff7b2e 17% 30%, transparent 31%), repeating-radial-gradient(circle at 50% 50%, #241a45 0 7px, #3b2b70 7px 14px)' }];
+  const level = () => Math.max(0, Math.min(12, read().lvl | 0)), keep = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; }, tiny = a => a >= 1e12 ? a / 1e12 + 'T' : a >= 1e9 ? a / 1e9 + 'B' : a >= 1e6 ? a / 1e6 + 'M' : a / 1e3 + 'K';
+  const perks = i => { const o = [`${tiny(GIFTS[i])} hourly claim`]; for (const v in BIG) if (BIG[v] === i) o.push(`${tiny(+v)} chip`); if (TOPS[i] > (TOPS[i - 1] || 0) && i) o.push(`${tiny(TOPS[i])} top bet on the slots and Loot Drop`); for (const f of FELTS) if (f.at === i && i) o.push(`${f.name} felt`); for (const b of BACKS) if (b.at === i && i) o.push(`${b.name} cards`); return o; };
+  const look = () => { const l = keep('frigate-look') || {}, L = level(), ok = (list, k) => list[k] && list[k].at <= L ? k : 0; return { felt: ok(FELTS, l.felt | 0), back: ok(BACKS, l.back | 0) }; };
+  function dress() { let e = document.getElementById('look'); if (!e) { e = document.createElement('style'); e.id = 'look'; document.head.append(e); } const l = look(), f = FELTS[l.felt].c, b = BACKS[l.back].c; e.textContent = (f ? f.map((c, i) => `#felt stop:nth-child(${i + 1}) { stop-color: ${c}; }`).join(' ') + ` div#felt { background: radial-gradient(ellipse at 50% 40%, ${f[0]}, ${f[1]} 55%, ${f[2]}); }` : '') + (b ? ` .back, .pc.back { background: ${b}; }` : ''); }
+  function buy() { const b = read(), k = level() + 1, cost = PRICE[k]; if (!cost || b.bal < cost) return false; write({ ...b, bal: b.bal - cost, lvl: k }); dress(); return true; }
+  // ---- Frigate multiplier: while the Frigate is up in either region, the profit on a win pays 1.2x. Poker is left out, since friends could pass chips back and forth.
+  // `schedule` is the copy each page already loads. Games call win(profit) at the moment the player sees the result; it pays the extra and says so.
+  const BOOST = 1.2, OFF = /poker/.test(location.pathname); let flag = null, tally = 0, hush = 0;
+  const flight = () => { try { const t = Date.now(); return ['na', 'eu'].flatMap(id => schedule[id].frigate).filter(e => e.start <= t && t < e.end).sort((a, b) => b.end - a.end)[0]; } catch {} };
+  function setUp() {
+    if (!flag) { const s = document.createElement('style'); s.textContent = '#boost { position: fixed; z-index: 70; left: 50%; top: 3.6rem; transform: translate(-50%, -160%); opacity: 0; transition: transform .35s cubic-bezier(.2, .9, .3, 1.25), opacity .2s; pointer-events: none; width: max-content; max-width: calc(100vw - 1.5rem); padding: .55rem 1.2rem .65rem; border-radius: .6rem; background: #1b1430; border: 2px solid #ffb21a; box-shadow: 0 8px 30px rgba(0, 0, 0, .55); color: #fff; text-align: center; font: 600 1.05rem/1.25 Barlow, system-ui, sans-serif; } #boost.on { transform: translate(-50%, 0); opacity: 1; } #boost b { display: block; color: #ffc64d; font: 800 1.5rem/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; } @media (max-width: 640px) { #boost { top: 5rem; } } #frigate.up::after { content: "1.2x wins"; display: inline-block; margin-left: .5rem; padding: 0 .45rem; border-radius: .3rem; background: #ffb21a; color: #1d1503; font-weight: 700; } @media (prefers-reduced-motion: reduce) { #boost { transition: none; } }'; flag = document.createElement('div'); flag.id = 'boost'; flag.setAttribute('role', 'status'); document.head.append(s); document.body.append(flag); void flag.offsetWidth; }
+  }
+  function banner(top, line, ms) {
+    setUp(); const b = document.createElement('b'); b.textContent = top; flag.replaceChildren(b, line); flag.className = 'on'; clearTimeout(hush); hush = setTimeout(() => { flag.className = ''; tally = 0; }, ms);
+  }
+  function win(profit) {
+    const extra = OFF || !(profit > 0) || !flight() || blocked() ? 0 : Math.floor(Math.round(profit * (BOOST - 1) * 100) / 100); if (!extra) return 0;
+    set(read().bal + extra); tally += extra; banner(`Frigate multiplier ${BOOST}x`, `+${tally.toLocaleString('en-US')} extra`, 2600); return extra;      // wins that land close together add up on one banner
+  }
+  function watchSky() {                            // say so once per Frigate, and keep a tag in the header while it's up
+    if (OFF) return; const f = flight(), tag = document.getElementById('frigate'); if (f) setUp(); if (tag) tag.classList.toggle('up', !!f); if (!f || document.hidden || tally) return;
+    try { if (+sessionStorage.getItem('frigate-boost') === f.end) return; sessionStorage.setItem('frigate-boost', f.end); } catch { return; }
+    const m = Math.max(1, Math.ceil((f.end - Date.now()) / 6e4)); banner('The Frigate is up!', `Wins pay ${BOOST}x for the next ${m === 1 ? 'minute' : m + ' minutes'}.`, 5000);
+  }
+  setInterval(watchSky, 1000);
+  // Games with a saved bet run in one tab at a time, or the same bet could pay twice.
+  function solo(key) {
+    let mine = null, dead = false; const raw = Storage.prototype.setItem, now = () => { try { return localStorage.getItem(key); } catch { return mine; } }; mine = now();
+    const check = () => { if (!dead && now() !== mine) { dead = true; const d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button'); d.id = 'elsewhere'; d.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1.5rem;background:rgba(12,14,17,.92);color:#fff;text-align:center;font:600 1.2rem/1.4 Barlow,system-ui,sans-serif'; p.textContent = 'You\'re playing this in another tab.'; b.textContent = 'Play here instead'; b.style.cssText = 'font:700 1.25rem/1 "Barlow Condensed","Arial Narrow",sans-serif;min-height:3rem;padding:0 1.3rem;border:0;border-radius:.4rem;background:#ffb21a;color:#1d1503;cursor:pointer'; b.onclick = () => location.reload(); d.append(p, b); document.body.append(d); } return dead; };
+    Storage.prototype.setItem = function (k, v) { if (k === key) { if (String(v) === mine || check()) return; mine = String(v); } return raw.call(this, k, v); }; blocked = check; addEventListener('storage', e => { if (e.key === key || e.key === null) check(); }); for (const t of ['pointerdown', 'click', 'keydown']) addEventListener(t, e => { if (check() && !(e.target.closest && e.target.closest('#elsewhere'))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
+  let blocked = () => false; dress(); addEventListener('storage', e => { if (e.key === 'frigate-look') dress(); });
+  return {
+    NAMES, PRICE, FELTS, BACKS, perks, tiny, look, solo, dress, buy, win, BOOST, get level() { return level(); }, get top() { return TOPS[level()]; }, get gift() { return GIFTS[level()]; }, locked: v => BIG[v] > level(),
+    LOW: 50, get bal() { return read().bal; },
+    refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
+    link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
+      Object.defineProperty(g, name, { ...hide, get: () => read().bal, set });
+      Object.defineProperty(g, 'best', { ...hide, get: () => read().best, set() {} }); Object.defineProperty(g, 'refills', { ...hide, get: () => read().refills, set() {} }); return g;
+    },
+    watch(fn) { addEventListener('storage', e => { if (e.key === KEY) fn(); }); addEventListener('pageshow', e => { if (e.persisted) fn(); }); }
+  };
+})();
+
+// ---- The rules of a pit stop. Times are in seconds.
+// full: how long the gun takes to hit 100. green: where a wheel is tight. pays: 1st to 6th place, times the bet. par and sd: how quick the rivals are.
+const RACES = {
+  sunday: { name: 'Sunday Cup', line: 'Slow gun, wide green, forgiving crowd.', full: 1.05, green: [.74, .98], pays: [2, 1.5, 1.2, .8, .4, .2], max: 100000, par: [6, 6.4, 6.85, 7.4, 8.1], sd: .22 },
+  night: { name: 'Night Enduro', line: 'Quicker gun, smaller green, more coffee.', full: .9, green: [.76, .98], pays: [2.8, 1.9, 1.4, .8, .3, .1], max: 250000, par: [5.35, 5.75, 6.2, 6.7, 7.4], sd: .22 },
+  final: { name: 'Frigate Final', line: 'Blink and the wheel is stripped.', full: .76, green: [.77, .98], pays: [4, 2.6, 1.7, .9, .3, 0], max: 500000, par: [4.75, 5.1, 5.5, 6, 6.6], sd: .2 } };
+const SWAP = .22, STRIP = .6, PUMP = 1.7, BRIM = 1.07, SPILL = .7, JUMP = 1.2;      // moving to the next wheel, stripping a nut, filling the tank, where it overflows, a spill, leaving on red
+const torque = (full, t) => (t / full) ** 1.35;                    // how far the needle is after holding for t
+const loose = (race, q) => q >= race.green[0] ? 0 : Math.min(.95, .04 + (race.green[0] - q) * 2);      // chance a wheel let go at q comes off
+const dry = f => f >= .995 ? 0 : Math.min(1, 1.6 * (1 - f) ** 1.5);                                    // chance of running out with the tank at f
+const trouble = list => 1 - list.reduce((t, x) => t * (1 - x), 1);
+const rivalTimes = (race, r = Math.random) => race.par.map(p => p + race.sd * (r() + r() + r() - 1.5) * 2).sort((a, b) => a - b);
+const placeOf = (times, t) => 1 + times.filter(x => x < t).length;
+// ---- end of rules
+
+// ---- The game. One press-and-hold control does everything, timed by the clock and not by frames.
+const KEY = 'frigate-pit', $ = id => document.getElementById(id), n = x => Math.round(x).toLocaleString('en-US'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2, pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pct = x => x > 0 && x < .01 ? '1%' : Math.round(x * 100) + '%', secs = t => t.toFixed(2) + 's', place = p => ['1st', '2nd', '3rd', '4th', '5th', '6th'][p - 1];
+const wide = a => a >= 1e9 ? (Math.floor(a / 1e6) / 1000).toFixed(3) + 'B' : a >= 1e7 ? (Math.floor(a / 1e4) / 100).toFixed(2) + 'M' : n(a), tiny = a => a >= 1e6 ? a / 1e6 + 'M' : a >= 1e3 ? a / 1e3 + 'K' : String(a);
+const BETS = [0, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000], IDS = Object.keys(RACES);
+let g = Bank.link({ race: 'sunday', bet: 1000, sound: false, live: null, fast: {}, stops: 0, wins: 0 }, 'bal');
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && RACES[s.race] && BETS.includes(s.bet) && s.fast) g = Bank.link(s, 'bal'); } catch {}
+Bank.solo(KEY);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} }, say = t => $('msg').textContent = t, R = () => RACES[g.race];
+const fit = () => { while (g.bet > Math.min(g.bal, R().max)) g.bet = BETS[BETS.indexOf(g.bet) - 1]; };
+
+let ac, drill = null;
+const tone = (f, t, d, v = .1, type = 'triangle', to = f) => { if (!g.sound || !ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(a).connect(ac.destination); o.start(s); o.stop(s + d); };
+const audio = () => { if (g.sound) { try { ac = ac || new AudioContext(); ac.resume(); } catch {} } };
+const whir = (f, type = 'sawtooth') => { if (!f || !g.sound || !ac) { if (drill) { drill.a.gain.setTargetAtTime(0, ac.currentTime, .015); drill.o.stop(ac.currentTime + .1); drill = null; } return; } if (!drill) { const o = ac.createOscillator(), a = ac.createGain(); a.gain.value = .045; o.type = type; o.connect(a).connect(ac.destination); o.start(); drill = { o, a }; } drill.o.frequency.setTargetAtTime(f, ac.currentTime, .02); };
+const sfx = { tight: () => { tone(880, 0, .07, .12); tone(1320, .06, .12, .12); }, loose: () => tone(300, 0, .16, .12, 'triangle', 190), strip: () => { for (let i = 0; i < 5; i++) tone(520 - i * 60, i * .05, .05, .09, 'square', 200); }, spill: () => tone(500, 0, .5, .12, 'sine', 90), beep: () => tone(440, 0, .12, .1, 'square'), go: () => tone(990, 0, .35, .11, 'square'), zoom: () => tone(90, 0, .9, .13, 'sawtooth', 420), bad: () => tone(220, 0, .3, .13, 'sawtooth', 90), win: () => [523, 659, 784].forEach((f, i) => tone(f, i * .09, .25)), huge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .09, .35)), lose: () => { tone(300, 0, .22, .1); tone(220, .18, .35, .1); }, pass: () => tone(260, 0, .4, .06, 'sawtooth', 120) };
+
+// phase: idle, in (rolling into the box), wheel, fuel, spill, light, out (back on track), done
+const RIVALS = [['Nugget', '#e2622a'], ['Chip', '#8a5a34'], ['Dizzy', '#4fb06a'], ['Gus', '#8f6ba0'], ['The Boss', '#e8ab22']], NUTS = [[118, 84], [118, -84], [-122, -84], [-122, 84]];
+let phase = 'idle', S = null, lock = 0, hold = 0, pops = [], bits = [];
+const now = () => performance.now(), clockAt = t => S.mark === null ? S.clock : S.clock + Math.max(0, t - S.mark) / 1000, needle = t => torque(S.full, Math.max(0, t - Math.max(S.down, S.ready)) / 1000), tank = t => Math.max(0, t - Math.max(S.down, S.ready)) / 1000 / PUMP;
+const pop = (t, c, x, y, z = 40) => pops.push({ t, c, x, y, z, a: 0 });
+const gun = () => R().full * (.9 + Math.random() * .2);
+function start() {
+  if (now() < lock) return; if (g.bal < BETS[1] && g.bet) { g.bet = 0; } fit(); audio(); const bet = g.bet; g.bal -= bet; g.live = bet ? { bet } : null; g.stops++; save();
+  const names = [...RIVALS].sort(() => Math.random() - .5), times = rivalTimes(R()); S = { race: R(), bet, times, rivals: times.map((t, i) => ({ t, name: names[i][0], c: names[i][1] })), clock: 0, mark: null, k: 0, wheels: [], full: gun(), down: null, ready: 0, t0: now(), fuel: 0, jump: false, passed: 0 };
+  phase = 'in'; pops = []; bits = []; say('Box, box, box! Hold to tighten, let go in the green.'); sfx.zoom(); ui(); if (innerWidth <= 860) $('strip').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+}
+function press() {
+  const t = now(); if (phase === 'idle' || phase === 'done') return start();
+  if (phase === 'light') { if (t - S.t0 < 250) return; if (t < S.green) { S.jump = true; S.clock += JUMP; pop('UNSAFE RELEASE', '#ff9d92', 0, -20, 46); sfx.bad(); } return leave(t); }
+  if (['in', 'wheel', 'fuel'].includes(phase)) S.down = t;
+}
+function release() {
+  if (!S || S.down === null) return; const t = now(), held = t - Math.max(S.down, S.ready);
+  if (phase === 'in' || held < 80) { S.down = null; whir(0); return; }      // too short to mean it
+  if (phase === 'wheel') wheelDone(needle(t), t); else if (phase === 'fuel') fuelDone(tank(t), t);
+}
+function wheelDone(q, t) {
+  whir(0); const [x, y] = NUTS[S.k], over = q >= S.race.green[1], risk = over ? 0 : loose(S.race, q); S.wheels.push({ q, risk, over }); S.down = null; S.ready = t + (SWAP + (over ? STRIP : 0)) * 1000;
+  if (over) { pop('STRIPPED', '#ff9d92', x, y); sfx.strip(); say('Too long! That nut is stripped, and it costs you time.'); } else if (risk) { pop('LOOSE ' + pct(risk), '#ffc64d', x, y); sfx.loose(); say(`Too early. There's a ${pct(risk)} chance that wheel comes off.`); } else { pop('TIGHT', '#8df5bd', x, y); sfx.tight(); say('Tight. Next!'); }
+  if (++S.k === 4) { phase = 'fuel'; say(S.wheels.every(w => !w.risk && !w.over) ? 'Four perfect wheels! Now hold to fuel up.' : 'Now hold to fuel up. Full is safe, less is faster.'); } else S.full = gun(); ui();
+}
+function fuelDone(f, t) {
+  whir(0); S.down = null; if (f >= BRIM) { S.fuel = 1; phase = 'spill'; S.ready = t + SPILL * 1000; pop('SPILLED', '#ff9d92', -40, 0); sfx.spill(); say('It\'s overflowing! Somebody get a mop.'); return ui(); }
+  S.fuel = Math.min(1, f); red(t);
+}
+function red(t) { S.clock = clockAt(t); S.mark = null; phase = 'light'; S.t0 = t; S.green = t + 650 + Math.random() * 750; sfx.pass(); say('Hold it, there\'s traffic. Your clock is stopped until it goes green.'); ui(); }
+function leave(t) {                                // decided and paid here; the drive only shows it
+  if (!S.jump) S.clock = clockAt(t); S.mark = null; const T = S.clock, r = S.race; S.place = placeOf(S.times, T); S.lost = S.wheels.findIndex(w => Math.random() < w.risk); S.empty = S.lost < 0 && Math.random() < dry(S.fuel); S.bad = S.lost >= 0 || S.empty;
+  S.prize = S.bad ? 0 : Math.floor(S.bet * r.pays[S.place - 1]); g.bal += S.prize; hold = S.prize; g.live = null; if (!S.bad) { S.rec = !g.fast[g.race] || T < g.fast[g.race]; if (S.rec) g.fast[g.race] = T; if (S.place === 1) g.wins++; } save(); phase = 'out'; S.t0 = t; sfx.zoom(); say(`${secs(T)}! You're out in ${place(S.place)}${trouble([...S.wheels.map(w => w.risk), dry(S.fuel)]) > .005 ? '. Now hope it holds together.' : '.'}`); ui();
+}
+function done() {
+  phase = 'done'; lock = now() + 700; hold = 0; const net = S.prize - S.bet, T = secs(S.clock); Bank.win(net);
+  const money = !S.bet ? '' : net > 0 ? ` You win ${n(net)}.` : net === 0 ? ' You get your bet back.' : S.prize ? ` You get ${n(S.prize)} of your ${n(S.bet)} back.` : ` You lose ${n(S.bet)}.`;
+  say((S.lost >= 0 ? 'Your own wheel just overtook you.' : S.empty ? 'You ran out of fuel. The tank was right there.' : `${place(S.place)} place with a ${T} stop.`) + money + (S.rec && g.stops > 1 ? ' New best stop!' : '')); S.bad || S.place > 3 ? sfx.lose() : S.place === 1 ? sfx.huge() : sfx.win();
+  if (!S.bad && S.place <= 2 && !calm) for (let i = 0; i < (S.place === 1 ? 130 : 50); i++) bits.push({ x: W / 2 + (Math.random() - .5) * 300, y: H * .4, vx: (Math.random() - .5) * 700, vy: -120 - Math.random() * 330, t: 1.2 + Math.random(), c: pick(['#ffd77a', '#fff', '#ff8d3d', '#8ff3ff', '#8df5bd']) }); ui();
+}
+function tick(t, dt) {
+  for (const p of pops) p.a += dt; pops = pops.filter(p => p.a < 1.1); for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 700 * dt; } bits = bits.filter(b => b.t > 0); if (!S) return;
+  if (phase === 'in' && t - S.t0 > 850) { phase = 'wheel'; S.mark = S.ready = t; ui(); }
+  if (phase === 'wheel' && S.down !== null) { const q = needle(t); whir(180 + q * 520); if (q >= S.race.green[1]) wheelDone(q, t); }
+  else if (phase === 'fuel' && S.down !== null) { const f = tank(t); whir(90 + f * 130, 'triangle'); if (f >= BRIM) fuelDone(f, t); }
+  else if (phase === 'spill' && t >= S.ready) red(t);
+  else if (phase === 'light' && S.mark === null && t >= S.green) { S.mark = S.green; sfx.go(); say('GO GO GO!'); ui(); }
+  else if (phase === 'out') { const a = (t - S.t0) / 1000; if (S.bad && a > 1.9 && !S.told) { S.told = true; sfx.bad(); } if (a > 3.9) done(); }
+  if (S.mark !== null) { const c = clockAt(t), k = S.times.filter(x => x < c).length; if (k > S.passed) { S.passed = k; sfx.pass(); } }
+}
+
+// ---- Drawing
+const cv = $('strip'), cx = cv.getContext('2d'); let W = 1000, H = 420, K = 1, small = false, CAR = { x: 390, y: 200, s: 1 }, DIAL = { x: 835, y: 190, r: 112 };
+const text = (s, x, y, z, f = '#fff', al = 'center', edge = '#0d0f12') => { cx.font = `800 ${z}px "Barlow Condensed", "Arial Narrow", sans-serif`; cx.textAlign = al; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; if (edge) { cx.strokeStyle = edge; cx.lineWidth = z * .16; cx.strokeText(s, x, y); } cx.fillStyle = f; cx.fillText(s, x, y); };
+const box = (x, y, w, h, r, f) => { cx.beginPath(); cx.roundRect(x, y, w, h, r); cx.fillStyle = f; cx.fill(); }, dot = (x, y, r, f) => { cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fillStyle = f; cx.fill(); }, egg = (x, y, a, b, f, r = 0) => { cx.beginPath(); cx.ellipse(x, y, a, b, r, 0, TAU); cx.fillStyle = f; cx.fill(); }, line = (c, w, ...p) => { cx.strokeStyle = c; cx.lineWidth = w; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.beginPath(); p.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke(); }, shape = (f, ...p) => { cx.beginPath(); p.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); cx.fillStyle = f; cx.fill(); };
+const at = (x, y, s, r, f) => { cx.save(); cx.translate(x, y); cx.rotate(r); cx.scale(s, s); f(); cx.restore(); };
+function size() { const w = $('stage').clientWidth; small = w < 700; W = small ? 640 : 1000; H = small ? 640 : 420; const show = small ? w : Math.min(w, Math.max(300, innerHeight - 395) * W / H); cv.style.width = show + 'px'; cv.style.height = show * H / W + 'px'; const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(show * d); cv.height = Math.round(show * d * H / W); K = cv.width / W; CAR = small ? { x: 320, y: 194, s: .78 } : { x: 390, y: 186, s: .78 }; DIAL = small ? { x: 320, y: 440, r: 100 } : { x: 838, y: 186, r: 112 }; }
+function tyre(x, y, r = 0) { at(x, y, 1, r, () => { box(-31, -15, 62, 30, 8, '#101215'); box(-25, -11, 50, 4, 2, '#2d3238'); box(-25, 7, 50, 4, 2, '#2d3238'); }); }
+function car(c, trim, num, off = -1) {            // from above, nose to the right
+  egg(0, 8, 205, 92, 'rgba(0,0,0,.28)'); NUTS.forEach(([x, y], i) => { if (i !== off) tyre(x, y * .93); else shape('#8d979c', [x - 8, y * .8 - 6], [x + 8, y * .8 - 6], [x + 8, y * .8 + 6], [x - 8, y * .8 + 6]); });
+  box(-206, -78, 26, 156, 5, trim); line('#1b1e22', 7, [-184, -40], [-160, -40]); line('#1b1e22', 7, [-184, 40], [-160, 40]);
+  cx.beginPath(); cx.moveTo(-176, -58); cx.bezierCurveTo(-120, -80, -90, -58, -40, -62); cx.bezierCurveTo(30, -70, 70, -74, 130, -58); cx.bezierCurveTo(180, -46, 204, -26, 204, 0); cx.bezierCurveTo(204, 26, 180, 46, 130, 58); cx.bezierCurveTo(70, 74, 30, 70, -40, 62); cx.bezierCurveTo(-90, 58, -120, 80, -176, 58); cx.closePath(); cx.fillStyle = c; cx.fill();
+  shape(trim, [-176, -12], [200, -12], [204, 0], [200, 12], [-176, 12]); cx.beginPath(); cx.moveTo(52, -44); cx.quadraticCurveTo(78, 0, 52, 44); cx.lineTo(18, 34); cx.quadraticCurveTo(30, 0, 18, -34); cx.fillStyle = '#16202a'; cx.fill(); box(-64, -36, 78, 72, 16, c); box(-60, -10, 74, 20, 0, trim); cx.beginPath(); cx.moveTo(-74, -34); cx.quadraticCurveTo(-88, 0, -74, 34); cx.lineTo(-104, 40); cx.quadraticCurveTo(-116, 0, -104, -40); cx.fillStyle = '#16202a'; cx.fill();
+  line('rgba(255,255,255,.35)', 5, [40, -30], [48, -8]); for (const s of [-1, 1]) { egg(168, s * 40, 15, 7, '#fff4c8', s * .5); box(-174, s * 44 - 7, 9, 14, 2, '#ff3b30'); } if (num) { dot(108, 0, 21, '#fff'); text(num, 108, 2, 27, '#17191c', 'center', null); }
+}
+// The crew: hamsters in helmets, a hen on fuel, and Salty with the sign
+function hamster(x, y, r, busy) { at(x, y, CAR.s, r, () => { const j = busy && !calm ? Math.sin(now() / 18) * 1.6 : 0; egg(0, 6, 27, 24, 'rgba(0,0,0,.28)'); egg(0, 14, 25, 22, '#c8352e'); line('#d9914a', 11, [-17, 8], [-8, -20 + j]); line('#d9914a', 11, [17, 8], [8, -20 + j]); box(-8, -48 + j, 16, 32, 5, '#8d979c'); box(-5, -56 + j, 10, 12, 3, '#3a4147'); for (const s of [-1, 1]) dot(s * 15, -2, 7, '#a8652c'); dot(0, 5, 19, '#f4f0e2'); box(-4, -13, 8, 36, 3, '#c8352e'); }); }
+function hen(x, y, on) { at(x, y, 1, 0, () => { egg(0, 10, 30, 22, 'rgba(0,0,0,.28)'); egg(0, 2, 28, 24, '#f6f1e4'); shape('#e4dcc6', [-22, -4], [-46, -14], [-44, 14]); dot(17, -7, 15, '#fbf7ec'); shape('#ffb21a', [28, -12], [42, -7], [28, -1]); dot(20, -11, 3, '#17131b'); egg(13, -20, 9, 4, '#d83a2e'); line('#17191c', 9, [0, 10], [-6, -34], [18, -52]); if (on) line('#8df5bd', 3, [0, 10], [-6, -34], [18, -52]); }); }
+function salty(x, y, go) { at(x, y, .82, 0, () => { egg(0, 48, 22, 7, 'rgba(0,0,0,.3)'); line('#8a5a24', 5, [-7, 40], [-9, 50]); line('#8a5a24', 5, [7, 40], [9, 50]); line('#8a5a24', 5, [-19, 12], [-36, 4], [-42, -8]); line('#d9c9a8', 5, [-42, 26], [-42, -34]); dot(-42, -52, 25, '#fff'); dot(-42, -52, 21, go ? '#1fae62' : '#d8352f'); text(go ? 'GO' : 'STOP', -42, -51, go ? 24 : 17, '#fff', 'center', null);
+  cx.fillStyle = '#e2b06a'; cx.fill(NUT); cx.strokeStyle = '#a8742f'; cx.lineWidth = 3; cx.stroke(NUT); shape('#d8352f', [-20, 9], [0, 17], [20, 9], [21, 17], [0, 26], [-21, 17]); cx.fillStyle = '#6b3f22'; cx.fill(CAP); for (const s of [-10, 10]) { dot(s, -18, 10.5, '#3a2212'); dot(s, -18, 7.5, '#dff4fa'); dot(s - 2, -16, 3.2, '#17131b'); } line('#5a2f16', 3.5, [-7, -3], [0, 1], [8, -3]); }); }
+const NUT = new Path2D('M0 -46C22 -46 28 -24 19 -10C14 -2 16 2 21 10C30 28 20 46 0 46C-20 46 -30 28 -21 10C-16 2 -14 -2 -19 -10C-28 -24 -22 -46 0 -46Z'), CAP = new Path2D('M-23 -20Q-20 -51 0 -51T23 -20Z');
+
+function pitlane(t) {
+  const lane = 46; cx.fillStyle = '#3a4046'; cx.fillRect(0, 0, W, H); cx.fillStyle = '#2b3035'; cx.fillRect(0, 0, W, lane); for (let x = 10; x < W; x += 70) box(x, lane - 3, 40, 5, 2, '#e9ecee');
+  for (let x = 0; x < W; x += 36) shape((x / 36) % 2 ? '#f4f0e2' : '#c8352e', [x, H - (small ? 300 : 92)], [x + 36, H - (small ? 300 : 92)], [x + 36, H - (small ? 292 : 84)], [x, H - (small ? 292 : 84)]);
+  const C = CAR; cx.strokeStyle = '#ffcf4a'; cx.lineWidth = 6; cx.strokeRect(C.x - 236 * C.s, C.y - 112 * C.s, 472 * C.s, 224 * C.s); egg(C.x - 60, C.y + 60, 70, 20, 'rgba(0,0,0,.14)');
+  const oncoming = (k, c) => { const x = -240 + k * (W + 480); at(x, 22, .24, 0, () => car(c, '#fff')); }; if (S && phase === 'light') { const u = (t - S.t0) / Math.max(1, S.green - S.t0); if (u < 1) { oncoming(u, S.rivals[0].c); if (S.green - S.t0 > 1000) oncoming(u - .25, S.rivals[3].c); } }
+  let x = C.x, lift = 1; if (!S) x = C.x; else if (phase === 'in') { const u = clamp((t - S.t0) / 850, 0, 1); x = C.x - (1 - u) ** 2 * 760; } else if (phase === 'out') x = C.x + ((t - S.t0) / 1000) ** 2 * 1500;
+  if (phase === 'wheel' || phase === 'fuel' || phase === 'spill' || phase === 'light') lift = 1.02;
+  if (S && phase === 'spill') egg(C.x - 150, C.y + 70, 70, 34, 'rgba(255,196,77,.75)'); at(x, C.y, C.s * lift, 0, () => car('#2f6fd6', '#ffcf4a', '00'));
+  const inBox = ['wheel', 'fuel', 'spill', 'light'].includes(phase); NUTS.forEach(([nx, ny], i) => { const s = Math.sign(ny), busy = phase === 'wheel' && S.k === i, back = busy ? 0 : 10, wx = C.x + nx * C.s, wy = C.y + ny * C.s; hamster(wx, wy + s * (62 + back) * C.s, s < 0 ? Math.PI : 0, busy && S.down !== null); if (busy) { cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.beginPath(); cx.arc(wx, wy - s * 4, 40 + (calm ? 0 : Math.sin(t / 90) * 3), 0, TAU); cx.stroke(); } const w = S && inBox && S.wheels[i]; if (w) { dot(wx, wy - s * 4, 13, w.over ? '#ff7b6b' : w.risk ? '#ffc64d' : '#3fcf86'); text(w.over ? '!' : w.risk ? '?' : '✓', wx, wy - s * 3, 19, '#17131b', 'center', null); } });
+  const fueling = phase === 'fuel' || phase === 'spill'; hen(C.x + (fueling ? -188 : -262) * C.s, C.y + (fueling ? -20 : -40), fueling && S.down !== null); salty(C.x + 262 * C.s, C.y + (small ? 40 : 10), phase === 'out' || phase === 'light' && t >= S.green);
+}
+function dial(t) {
+  const { x, y, r } = DIAL, live = S && phase !== 'out'; if (small) box(0, 348, W, 192, 0, '#20252a'); else box(x - 146, y - 142, 292, 284, 18, 'rgba(16,19,22,.82)');
+  if (phase === 'light') { for (const [i, c, on] of [[0, '#ff4a3d', t < S.green], [1, '#36e07f', t >= S.green]]) { const lx = x + (i ? 58 : -58); dot(lx, y - 14, 50, '#0d0f12'); dot(lx, y - 14, 42, on ? c : '#2b3035'); } text(t < S.green ? 'WAIT FOR IT' : 'GO!', x, y + r - 28, t < S.green ? 32 : 46, t < S.green ? '#ff9d92' : '#8df5bd'); return; }
+  if (phase === 'fuel' || phase === 'spill') {
+    const f = phase === 'spill' ? 1 : S.down === null ? 0 : tank(t), bw = 74, bh = r * 1.7, bx = x - 96, by = y - bh / 2, risk = trouble([...S.wheels.map(w => w.risk), dry(f)]); box(bx - 6, by - 6, bw + 12, bh + 12, 16, '#0d0f12'); cx.save(); cx.beginPath(); cx.roundRect(bx, by, bw, bh, 11); cx.clip(); cx.fillStyle = '#2b3035'; cx.fillRect(bx, by, bw, bh); const full = bh / BRIM, hh = full * Math.min(f, BRIM); cx.fillStyle = f >= .995 ? '#36e07f' : '#ffb21a'; cx.fillRect(bx, by + bh - hh, bw, hh); cx.fillStyle = 'rgba(141,245,189,.45)'; cx.fillRect(bx, by, bw, bh - full); cx.restore();
+    for (const q of [.25, .5, .75, 1]) line(q === 1 ? '#8df5bd' : '#f4f0e2', q === 1 ? 5 : 3, [bx + bw - 20, by + bh - full * q], [bx + bw, by + bh - full * q]); text(phase === 'spill' ? 'OOPS' : S.down === null ? 'HOLD' : pct(Math.min(1, f)), x + 58, y - 52, 38); text('Trouble', x + 58, y - 8, 21, '#c3ccd0'); text(pct(risk), x + 58, y + 26, 46, risk < .05 ? '#8df5bd' : risk < .25 ? '#ffc64d' : '#ff9d92'); return;
+  }
+  const A = q => Math.PI * (.75 + 1.5 * clamp(q, 0, 1.06)), G = (S && phase !== 'done' ? S.race : R()).green, arc = (a, b, c, w) => { cx.strokeStyle = c; cx.lineWidth = w; cx.lineCap = 'butt'; cx.beginPath(); cx.arc(x, y, r - 16, A(a), A(b)); cx.stroke(); }; dot(x, y, r, '#0d0f12'); arc(0, G[0], '#59626a', 22); arc(G[0] - .12, G[0], '#c9912c', 22); arc(...G, '#36e07f', 26); arc(G[1], 1.06, '#e2463a', 22);
+  const q = phase === 'wheel' && S.down !== null ? needle(t) : 0, a = A(q); line('#fff', 7, [x - Math.cos(a) * 16, y - Math.sin(a) * 16], [x + Math.cos(a) * (r - 24), y + Math.sin(a) * (r - 24)]); dot(x, y, 12, '#ffb21a'); text(phase === 'wheel' ? S.down === null ? 'HOLD' : q >= G[0] ? 'LET GO!' : 'HOLD' : live && phase === 'in' ? 'READY' : 'TORQUE', x, y + r * .62, 24, q >= G[0] ? '#8df5bd' : '#fff'); if (phase === 'wheel') text(`Wheel ${S.k + 1} of 4`, x, y - r * .4, 20, '#c3ccd0');
+}
+// The clock against everyone else's stop, so you can watch your place slip away
+function board(t) {
+  const h = small ? 100 : 84, y0 = H - h, r = S ? S.race : R(), list = S ? S.rivals : r.par.map((p, i) => ({ t: p, name: RIVALS[i][0], c: RIVALS[i][1] })), c = S ? clockAt(t) : 0, lo = 0, hi = r.par[4] + .9, L = small ? 118 : 150, X = v => L + clamp((v - lo) / (hi - lo), 0, 1) * (W - L - 34), y = y0 + h * .62; box(0, y0, W, h, 0, '#14181b');
+  const p = placeOf(list.map(q => q.t), c); text(S ? c.toFixed(2) : '0.00', L / 2 - 4, y0 + h * .34, 38, S && S.mark === null && phase === 'light' ? '#9fd8ff' : '#fff'); text(S ? S.bad && phase === 'done' ? 'Out' : `${place(p)} · ${r.pays[p - 1]}x` : `1st pays ${r.pays[0]}x`, L / 2 - 4, y0 + h * .74, 21, '#ffd77a');
+  const z = small ? 20 : 18; cx.font = `800 ${z}px "Barlow Condensed", "Arial Narrow", sans-serif`; const half = list.map(q => cx.measureText(q.name).width / 2 + 5), lx = list.map(q => X(q.t)); for (let i = 2; i < 5; i++) lx[i] = Math.max(lx[i], lx[i - 2] + half[i - 2] + half[i]); for (let i = 4; i >= 0; i--) lx[i] = Math.min(lx[i], i > 2 ? W - half[i] : lx[i + 2] - half[i + 2] - half[i]);      // names never sit on each other
+  line('#4b545b', 6, [L, y], [W - 34, y]); if (c) line('#ffb21a', 6, [L, y], [X(c), y]); list.forEach((q, i) => { const gone = c > q.t; cx.globalAlpha = gone ? .45 : 1; line(q.c, 4, [X(q.t), y], [X(q.t), y - 15]); dot(X(q.t), y, 8, q.c); text(q.name, lx[i], y + (i % 2 ? 21 : -27), z, gone ? '#a3afb0' : '#fff'); cx.globalAlpha = 1; }); if (S) { shape('#fff', [X(c) - 9, y - 13], [X(c) + 9, y - 13], [X(c), y + 3]); }
+}
+// Back on track
+function track(t) {
+  const a = Math.min(3.9, (t - S.t0) / 1000) - .85, top = small ? 60 : 30, bot = small ? 480 : 310, mid = (top + bot) / 2, roll = a * 1500; cx.fillStyle = '#3f6b3c'; cx.fillRect(0, 0, W, H); for (let i = 0; i < 9; i++) { const x = ((i * 260 - roll * .9) % 2340 + 2340) % 2340 - 200; egg(x, i % 2 ? top - 18 : bot + 30, 60, 13, '#35592f'); }
+  cx.fillStyle = '#33383d'; cx.fillRect(0, top, W, bot - top); for (const y of [top, bot]) for (let i = 0; i < 40; i++) { const x = ((i * 60 - roll) % 2400 + 2400) % 2400 - 60; box(x, y - 6, 60, 12, 0, i % 2 ? '#f4f0e2' : '#c8352e'); } for (let i = 0; i < 14; i++) box(((i * 170 - roll) % 2380 + 2380) % 2380 - 120, mid - 3, 90, 6, 3, '#d9dee0');
+  if (!S.bad && a > 1.5) { const fx = W + 60 - (a - 1.5) * 620; for (let r = 0; r < Math.ceil((bot - top) / 18); r++) for (let j = 0; j < 3; j++) { cx.fillStyle = (r + j) % 2 ? '#fff' : '#16181a'; cx.fillRect(fx + j * 18, top + r * 18, 18, Math.min(18, bot - top - r * 18)); } }
+  const bad = S.bad ? clamp((a - 1.05) / 1.9, 0, 1) : 0, s = small ? .46 : .5, mx = W * .46 - bad * bad * W * .75, my = mid + 46, gap = small ? 175 : 215; S.rivals.forEach((q, i) => { const k = i < S.place - 1 ? S.place - 1 - i : S.place - 2 - i, rx = W * .46 + k * gap + bad * (k < 0 ? 900 : 150) + Math.sin(a * 2 + i) * 8; if (rx > -160 && rx < W + 160) at(rx, i % 2 === (S.place % 2) || S.bad && k < 0 ? mid - 62 : my - 8 * (k % 2), s, 0, () => car(q.c, '#f4f0e2')); });
+  const wob = S.bad && a > 1 && !calm ? Math.sin(a * 40) * .04 * (1 - bad) : 0; if (S.lost >= 0 && a > 1.05) for (let i = 0; i < 5; i++) dot(mx - 90 - Math.random() * 80, my + (NUTS[S.lost][1] < 0 ? -36 : 36) + Math.random() * 8, 2 + Math.random() * 3, pick(['#ffe08a', '#fff', '#ff9a2e'])); at(mx, my, s, wob + (S.lost >= 0 ? bad * .22 * Math.sign(NUTS[S.lost][1]) : 0), () => car('#2f6fd6', '#ffcf4a', '00', S.lost >= 0 && a > 1.05 ? S.lost : -1));
+  if (S.lost >= 0 && a > 1.05) { const b = a - 1.05, [nx, ny] = NUTS[S.lost], hop = Math.abs(Math.sin(b * 7)) * 26 * Math.max(0, 1 - b * .4); egg(W * .46 + nx * s + b * 235, my + ny * s + b * 12, 20, 9, 'rgba(0,0,0,.35)'); at(W * .46 + nx * s + b * 235, my + ny * s + b * 12 - hop, .9, b * 9, () => { dot(0, 0, 24, '#101215'); dot(0, 0, 13, '#ffcf4a'); line('#3a4147', 4, [-12, 0], [12, 0]); line('#3a4147', 4, [0, -12], [0, 12]); }); if (b > .35) text('THAT WAS YOUR WHEEL', W / 2, top + 34, small ? 40 : 38, '#ff9d92'); }
+  if (S.empty && a > 1.05) { for (let i = 0; i < 4; i++) dot(mx - 110 - i * 24, my - 8 - Math.sin(a * 8 + i) * 8, 9 - i * 1.6, 'rgba(210,215,220,.5)'); if (a > 1.3) text('OUT OF FUEL', W / 2, top + 34, small ? 44 : 42, '#ff9d92'); }
+  if (!S.bad && a > 1.9) text(place(S.place).toUpperCase() + (S.place === 1 ? '!' : ''), W / 2, mid - (small ? 120 : 70), 92, S.place <= 3 ? '#ffd77a' : '#fff');
+}
+let last = 0; function frame(ts) {
+  const t = now(), dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; tick(t, dt); cx.setTransform(K, 0, 0, K, 0, 0); const away = S && (phase === 'out' && t - S.t0 > 850 || phase === 'done');
+  if (away) track(phase === 'done' ? S.t0 + 3900 : t); else { pitlane(t); dial(t); } if (small && away) { cx.fillStyle = '#20252a'; cx.fillRect(0, 492, W, 50); } board(t);
+  for (const p of pops) { cx.globalAlpha = clamp((1.1 - p.a) * 3, 0, 1); text(p.t, CAR.x + p.x * CAR.s, CAR.y + p.y * CAR.s - p.a * 26, p.z, p.c); cx.globalAlpha = 1; } for (const b of bits) { cx.globalAlpha = clamp(b.t, 0, 1); cx.fillStyle = b.c; cx.fillRect(b.x, b.y, 9, 9); cx.globalAlpha = 1; } requestAnimationFrame(frame);
+}
+
+// ---- Panel
+function ui() {
+  const busy = phase !== 'idle' && phase !== 'done', broke = !busy && g.bal < BETS[1]; if (!busy) fit(); const i = BETS.indexOf(g.bet), r = R();
+  $('bal').textContent = wide(g.bal - hold); $('bet').textContent = g.bet ? n(g.bet) : 'Free'; $('less').disabled = busy || !i; $('more').disabled = $('max').disabled = busy || i === BETS.length - 1 || BETS[i + 1] > Math.min(g.bal, r.max); $('cap').textContent = g.bet ? `Bets top out at ${n(r.max)} here.` : 'A free stop. Nothing to win, nothing to lose.'; $('refill').hidden = !broke;
+  $('main').textContent = phase === 'idle' ? g.bet ? `Race for ${n(g.bet)}` : 'Free practice' : phase === 'done' ? g.bet ? `Race again for ${n(g.bet)}` : 'Practice again' : phase === 'light' ? now() < S.green ? 'Wait...' : 'GO!' : phase === 'out' || phase === 'spill' ? 'Hold on...' : 'Hold'; $('main').classList.toggle('green', phase === 'light' && now() >= S.green);
+  document.querySelectorAll('.rc').forEach(b => { b.disabled = busy; b.setAttribute('aria-pressed', b.dataset.r === g.race); b.querySelector('small').textContent = g.fast[b.dataset.r] ? `${RACES[b.dataset.r].line} Your best: ${secs(g.fast[b.dataset.r])}` : RACES[b.dataset.r].line; });
+  $('pays').replaceChildren(...r.pays.map((x, k) => { const e = document.createElement('li'); e.innerHTML = `<b>${place(k + 1)}</b>${x}x`; if (phase === 'done' && !S.bad && S.place === k + 1) e.className = 'on'; return e; }));
+  $('rec').textContent = g.stops ? `${n(g.stops)} ${g.stops === 1 ? 'stop' : 'stops'}, ${n(g.wins)} ${g.wins === 1 ? 'win' : 'wins'}.` : 'The hamsters are ready. Mostly.'; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound);
+}
+for (const id of IDS) { const b = document.createElement('button'), r = RACES[id]; b.className = 'rc'; b.dataset.r = id; b.innerHTML = `<span><b>${r.name}</b><small></small></span><i>${r.pays[0]}x</i>`; b.onclick = () => { g.race = id; S = null; phase = 'idle'; save(); ui(); }; $('races').append(b); }
+const reset = f => () => { f(); if (phase === 'done') { phase = 'idle'; S = null; } save(); audio(); ui(); }; $('less').onclick = reset(() => g.bet = BETS[BETS.indexOf(g.bet) - 1]); $('more').onclick = reset(() => g.bet = BETS[BETS.indexOf(g.bet) + 1]); $('max').onclick = reset(() => { g.bet = [...BETS].reverse().find(b => b <= Math.min(g.bal, R().max)); }); $('refill').onclick = reset(() => { Bank.refill(); g.bet = 100; say('Fresh 5,000. The hamsters chipped in.'); }); $('sound').onclick = () => { g.sound = !g.sound; if (!g.sound) whir(0); audio(); sfx.tight(); save(); ui(); };
+for (const e of [$('main'), cv]) { e.addEventListener('pointerdown', x => { if (x.button) return; if (e === cv && (phase === 'idle' || phase === 'done')) return; x.preventDefault(); press(); }); e.addEventListener('contextmenu', x => x.preventDefault()); } for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+const isKey = e => ['Space', 'KeyW', 'Enter'].includes(e.code) && !(/BUTTON|A|SUMMARY/.test(document.activeElement.tagName) && document.activeElement !== $('main')); addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || !isKey(e) || e.code === 'Enter' && document.activeElement !== $('main')) return; e.preventDefault(); if (!e.repeat) press(); }); addEventListener('keyup', e => { if (['Space', 'KeyW', 'Enter'].includes(e.code)) { if (isKey(e)) e.preventDefault(); release(); } });
+Bank.watch(() => { if (phase === 'idle' || phase === 'done') ui(); }); addEventListener('resize', size); size();
+if (g.live) { say(`You walked out mid-stop, so that ${n(g.live.bet)} is gone.`); g.live = null; save(); } else say(g.bal < BETS[1] ? 'Out of chips. Hit refill, or practice for free.' : 'Four wheels, one tank, zero patience.'); ui(); requestAnimationFrame(frame);
+
+// Frigate light, so nobody misses one mid-hand.
+let schedule = null;
+const loadSchedule = () => fetch('schedule.json', { cache: 'no-store' }).then(r => r.json()).then(s => { schedule = s; light(); }).catch(() => {});
+function light() {
+  if (!schedule) return;
+  const now = Date.now(), out = ['Frigate: '];
+  for (const [id, name] of [['na', 'NA'], ['eu', 'EU']]) {
+    const r = schedule[id], up = r.frigate.find(e => e.start <= now && now < e.end), b = document.createElement(up ? 'b' : 'span');
+    b.textContent = name + (now >= r.through ? ' unknown' : up ? ' ON at ' + up.map : ' off');
+    if (out.length > 1) out.push(', ');
+    out.push(b);
+  }
+  $('frigate').replaceChildren(...out);
+}
+loadSchedule(); setInterval(light, 5000); setInterval(loadSchedule, 5 * 60e3);
+</script>
+<!-- leaderboard: tells the garage how you're doing, only if you picked a nickname there -->
+<script>
+const Board = (() => {
+  const DB = 'https://frigate-calc-default-rtdb.firebaseio.com', NOW = { '.sv': 'timestamp' }, get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch {} }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const url = DB + '/.json?print=silent&x-http-method-override=PATCH', cap = x => Math.max(0, Math.min(1e15, Math.floor(x) || 0)); let flying = false;
+  const fast = () => { const d = (get('frigate-drag') || {}).top; return d >= 5 && d <= 60 ? d : 0; };      // best quarter mile, from the drag strip
+  const allowed = () => get('frigate-drag-ok') === true;      // the database has to accept times before they're included by default
+  const may = k => k === 'drag' ? allowed() : get('frigate-lvl-ok') === true, due = k => may(k) || Math.abs(Date.now() - (get(`frigate-${k}-try`) || 0)) > 6e5, rank = () => (get('frigate-bank') || {}).lvl | 0;      // the database has to accept levels too
+  const row = (me, gone, x = { drag: may('drag'), lvl: may('lvl') }) => { const b = get('frigate-bank') || { bal: 5000, best: 5000, refills: 0 }; return { ['keys/' + me.id]: { s: me.key, n: NOW }, ['players/' + me.id]: gone ? null : { name: me.name, bal: cap(b.bal), best: cap(b.best), refills: Math.min(1e6, cap(b.refills)), ...(x.drag && fast() ? { drag: fast() } : {}), ...(x.lvl && rank() ? { lvl: rank() } : {}), t: NOW } }; };
+  const sig = me => { const b = get('frigate-bank') || {}; return [me.id, me.name, b.bal, b.best, b.refills, fast(), rank()].join('|'); };
+  async function send(force) {                     // at most one update every few seconds, shared between tabs
+    const me = get('frigate-me'), was = get('frigate-sent') || {}; if (!me || flying || (!force && (was.sig === sig(me) || Math.abs(Date.now() - (was.at || 0)) < 4000))) return false;
+    flying = true; const s = sig(me); put('frigate-sent', { sig: was.sig, at: Date.now() });
+    const post = x => fetch(url, { method: 'POST', body: JSON.stringify(row(me, false, x)) });
+    try {
+      const x = { drag: !!fast() && due('drag'), lvl: !!rank() && due('lvl') }; let r = await post(x);
+      for (const k of ['lvl', 'drag']) if (r.status === 401 && x[k]) { put(`frigate-${k}-ok`, null); put(`frigate-${k}-try`, Date.now()); x[k] = false; r = await post(x); }
+      if (r.ok) { for (const k in x) if (x[k]) put(`frigate-${k}-ok`, true); put('frigate-sent', { sig: s, at: Date.now() }); } return r.ok; } catch { return false; } finally { flying = false; }
+  }
+  setInterval(send, 5000); setTimeout(send, 800);
+  addEventListener('pagehide', () => { const me = get('frigate-me'), was = get('frigate-sent') || {}; if (me && was.sig !== sig(me) && navigator.sendBeacon) navigator.sendBeacon(url, JSON.stringify(row(me))); });
+  return { DB, url, get, put, row, send: () => send(true) };
+})();
+</script>
+</body>
+</html>

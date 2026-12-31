@@ -39,7 +39,7 @@ with sync_playwright() as p:
     for first in('old','new'):                     # the flight survives a second tab, and only the first cash out pays
       a,b2,c=two('crash.html');a.evaluate("g.bet=1000;press();g.round.crash=50;save()");B=b2();a.wait_for_timeout(2000)
       if not B.evaluate("phase=='fly'"):bad.append('crash flight');print('BROKEN crash flight did not survive a second tab')
-      x,y=(a,B) if first=='old' else (B,a);x.evaluate(go);won=bal(a)
+      x,y=(a,B) if first=='old' else (B,a);x.evaluate(go);won=bal(x)      # the tab that cashed out: the other one can see it late on a busy machine
       if won<=1000000:bad.append('crash cash');print('BROKEN crash cash out did not pay',won)
       y.wait_for_timeout(200);y.evaluate(go);y.wait_for_timeout(100);rep('crash cash twice, %s tab first (won %d)'%(first,won-999000),bal(a),won)
       if bal(a)!=won:bad.append('crash balance');print('BROKEN crash balance moved',bal(a))

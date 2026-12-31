@@ -1,6 +1,6 @@
 # austin and brandons frigate calc (calc is short for calculator)
 
-A joke site for a few friends. The front page says whether the ARC Raiders Frigate is on in NA and EU. Behind the words are 23 hidden mini games, most sharing one fake-chip balance. No real money, ever.
+A joke site for a few friends. The front page says whether the ARC Raiders Frigate is on in NA and EU. Behind the words are 24 hidden mini games, most sharing one fake-chip balance. No real money, ever.
 
 Live: https://austinleowork.github.io/frigate-calc/
 
@@ -31,7 +31,7 @@ Two blocks are copied word for word into the game pages. Change one copy, then r
 | `const Board` script (sends your score) | `blackjack.html` | the games, except poker, which has its own |
 
 - `Bank.link(g, 'bal')` joins a game's state to the shared balance. It also takes over `g.best` and `g.refills`, so never use those two names for a game's own records.
-- `Bank.solo(KEY)` allows one tab at a time. Any game that saves a bet in progress needs it, or the same bet can pay twice from two tabs. Blackjack, roulette, craps, mines, chicken, crash, race and Barn Find use it.
+- `Bank.solo(KEY)` allows one tab at a time. Any game that saves a bet in progress needs it, or the same bet can pay twice from two tabs. Blackjack, roulette, craps, mines, chicken, crash, race, Barn Find and Pit Stop use it.
 - `Bank.win(profit)` is the Frigate multiplier: while the Frigate is up in NA or EU, profit pays 1.2x (`BOOST`). Every chip game calls it once, when the player sees the result, with what they won minus what they bet. It does nothing on a loss. Poker is left out on purpose, because friends could pass chips back and forth.
 
 ## What is saved in each browser
@@ -47,6 +47,10 @@ Bought in the garage and kept for good, even when broke. The tables are in `Bank
 ## Barn Find
 
 `barn.html`. Bid against Gus and The Boss on a car under a tarp. The rules sit between `What can be under the tarp` and `end of rules`. After changing any of them, run `node tests/barn_odds.js`, which works out perfect play exactly. It should stay a little above zero (about 7% of the sale size now), and careless play should lose. Salty the peanut drives the Peanut Mobile there, and shows up in the Highway traffic and the Derby infield just for looks.
+
+## Pit Stop
+
+`pit.html`. Hold and let go to tighten four wheels, fuel up, then leave on green. Rival stop times decide your place, and loose wheels or low fuel can end the race. The rules sit between `The rules of a pit stop` and `end of rules`. After changing any of them, run `node tests/pit_odds.js`, which plays it with made-up players from clumsy to very good. A good player should about break even, and only very steady hands should profit. Each race has a top bet because of that. It is the same for every level.
 
 ## Firebase
 
@@ -68,6 +72,7 @@ The host's browser deals. Other players send moves through `tables`. Each player
 - `python3 tests/two_tabs.py`: the same bet can't pay twice.
 - `python3 tests/boost.py`: the Frigate multiplier, and who sees the new player row.
 - `python3 tests/barn.py`: Barn Find's money, refreshes and two tabs.
+- `python3 tests/pit.py`: Pit Stop's money, played with a real mouse, plus refreshes and two tabs.
 - `python3 tests/poker.py`: three players at one table, using the fake database.
 
 Tests that check exact money use a made-up schedule or none, so the real Frigate can't change the result.
