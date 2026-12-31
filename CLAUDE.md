@@ -105,3 +105,4 @@ Run `check.py` after every change, plus the one that covers what you touched. If
 - **Wipe**, only when Austin asks: everyone back to 5,000, drag strip cars stay, and ask whether levels stay. Clear `frigate-poker` too. It can't be undone, so save a copy of the leaderboard first.
 - **Seasons**: a reset together every month or two, with a trophy for the winner.
 - **Poker tournaments.**
+- **Your garage page**: the cars someone owns from the Drag Strip, parked in front of the scene in `art/night-garage.svg`. Austin likes it, for later. The same scene could also be the Drag Strip's showroom.
