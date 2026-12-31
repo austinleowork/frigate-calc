@@ -30,6 +30,11 @@
   .back { transform: rotateY(180deg); border: 6px solid #fbf7ec; background: repeating-linear-gradient(45deg, #a8323a 0 7px, #8a2530 7px 14px); }
   .tot { left: 0; top: 0; min-width: 46px; padding: 5px 10px 6px; border-radius: 22px; background: rgba(10,20,16,.86); color: #fff; font: 800 28px/1 var(--head); text-align: center; transition: transform .3s; }
   .tot.bust { background: #c0261f; }
+  #spot-main { left: -291px; top: 527px; width: 138px; height: 94px; min-height: 0; padding: 0; background: none; border: 0; border-radius: 50%; } #spot-main:disabled, .spot:disabled { opacity: 1; cursor: default; } #room.pick #spot-main.aim { box-shadow: 0 0 0 4px rgba(255,210,122,.85), 0 0 22px rgba(255,190,80,.7); }
+  .spot { top: 376px; width: 82px; height: 82px; min-height: 0; padding: 0; border: 3px solid rgba(216,196,108,.75); border-radius: 14px; background: rgba(6,52,36,.55); color: #e9d98a; } #spot-pp { left: -303px; } #spot-tp { left: 221px; }
+  .spot b { position: absolute; left: 0; right: 0; top: 6px; font: 800 23px/1 var(--head); } .spot i { position: absolute; left: 0; right: 0; top: 31px; font: 700 16px/1 var(--head); font-style: normal; color: #cfe8d8; } .spot em { position: absolute; left: -3px; right: -3px; bottom: -13px; margin: 0 auto; width: fit-content; padding: 3px 9px 4px; border-radius: 12px; background: #0c1712; color: #ffd77a; font: 800 20px/1 var(--head); font-style: normal; } .spot em:empty { display: none; }
+  .spot .pileup svg { position: absolute; left: -37px; bottom: 8px; width: 150px; height: 120px; pointer-events: none; overflow: visible; transition: opacity .4s, transform .4s; } .spot.aim { border-color: #ffd77a; box-shadow: 0 0 22px rgba(255,190,80,.8); } .spot.hit { border-color: #fff2b8; background: #b8791b; color: #fff; box-shadow: 0 0 34px #ffb21a; } .spot.hit i { color: #fff; } .spot.gone .pileup svg { opacity: 0; transform: translateY(-60px) scale(.6); } .spot:not(:disabled):hover { background: rgba(20,92,64,.8); }
+  #how { width: 100%; max-width: 46rem; margin: 0 auto; padding: .2rem 1rem 1.6rem; order: 4; } #how summary { cursor: pointer; font-weight: 600; } #how p { margin-top: .6rem; } .tables { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .8rem 2.5rem; margin-top: .7rem; } #how caption { text-align: left; font-weight: 600; color: #ffd77a; padding-bottom: .2rem; } #how th { text-align: left; font-weight: 400; padding-right: 1.4rem; } #how td { font-variant-numeric: tabular-nums; }
   .stack { left: 0; top: 0; width: 0; height: 0; transition: transform .5s cubic-bezier(.4,0,.3,1), opacity .35s; }
   .stack svg { position: absolute; left: -100px; top: -140px; width: 200px; height: 160px; overflow: visible; }
   #bubble { left: 122px; top: 66px; width: 168px; padding: 10px 13px 11px; border-radius: 14px; background: #fbf7ec; color: #1b2023; font: 600 20px/1.2 Barlow, system-ui, sans-serif; }
@@ -117,7 +122,7 @@
 <g transform="translate(232 262)"><path d="M0 18L74 0L112 30L112 66L36 84L0 56Z" fill="#17131b"/><path d="M0 18L74 0L112 30L36 48Z" fill="#3a3340"/><path d="M4 30L30 50V72L4 54Z" fill="#fbf7ec"/></g>
 <path d="M-1600 668Q0 624 1600 668V720H-1600Z" fill="#1a0e08" opacity=".45"/><path d="M-1600 682Q0 638 1600 682V720H-1600Z" fill="url(#rail)"/><path d="M-1600 690Q0 646 1600 690" fill="none" stroke="#a56a43" stroke-width="3" opacity=".7"/>
 <g transform="translate(-440 672)"><ellipse cy="14" rx="48" ry="14" fill="#120a06"/><path d="M-32 -74H32L26 12Q0 22 -26 12Z" fill="#cfe5ea" opacity=".3"/><path d="M-29 -46H29L25 10Q0 19 -25 10Z" fill="#c9761d" opacity=".88"/><rect x="-18" y="-44" width="22" height="22" rx="4" fill="#fff" opacity=".45" transform="rotate(12 -8 -34)"/><ellipse cy="-74" rx="32" ry="8" fill="none" stroke="#e8f5f8" stroke-width="3" opacity=".8"/></g>
-</svg><div id="bank" class="stack"></div><div id="betstack" class="stack"></div><div id="betstack2" class="stack"></div><div id="paystack" class="stack"></div><div id="cards"></div><div id="dt" class="tot" hidden></div><div id="pt" class="tot" hidden></div><div id="pt2" class="tot" hidden></div><div id="bubble" aria-live="polite"></div><div id="pop" aria-hidden="true"></div></div></div>
+</svg><div id="bank" class="stack"></div><div id="betstack" class="stack"></div><div id="betstack2" class="stack"></div><div id="paystack" class="stack"></div><button id="spot-main" aria-label="Put chips on your main bet"></button><button class="spot" id="spot-pp"><b>PAIRS</b><i></i><span class="pileup"></span><em></em></button><button class="spot" id="spot-tp"><b>21+3</b><i></i><span class="pileup"></span><em></em></button><div id="cards"></div><div id="dt" class="tot" hidden></div><div id="pt" class="tot" hidden></div><div id="pt2" class="tot" hidden></div><div id="bubble" aria-live="polite"></div><div id="pop" aria-hidden="true"></div></div></div>
 <section id="side" aria-label="Coin flip side bet"><h2>Side action</h2><div id="coin"><div id="cflip"><svg class="cf mini" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="#b97a12"/><circle r="86" fill="#ffcb52"/><circle r="86" fill="none" stroke="#e2a126" stroke-width="5" stroke-dasharray="4 9"/><g transform="translate(0 4) scale(.8)">  <g fill="#2b282f"><circle cx="-60" cy="-52" r="29"/><circle cx="60" cy="-52" r="29"/></g><g fill="#e3a2a6"><circle cx="-62" cy="-56" r="15"/><circle cx="62" cy="-56" r="15"/></g>
   <path d="M0 78C-30 78 -34 50 -56 34C-84 12 -82 -62 0 -66C82 -62 84 12 56 34C34 50 30 78 0 78Z" fill="#a5a3ac"/>
   <path d="M0 74C-26 74 -30 46 -48 30C-72 8 -66 -40 -30 -42C-14 -42 -6 -30 0 -18C6 -30 14 -42 30 -42C66 -40 72 8 48 30C30 46 26 74 0 74Z" fill="#fbf7f0"/>
@@ -143,6 +148,12 @@
   <div class="num"><span>Bet</span><strong id="bet"></strong></div>
 </div>
 <div id="foot"><button id="sound"></button></div>
+<details id="how"><summary>Side bets and rules</summary>
+  <p>Tap <b>Pairs</b> or <b>21+3</b> on the felt, then add chips. Tap your bet circle to go back to your main bet. Side bets are settled right after the deal, before you play your hand, and they stay up for the next hand until you clear them. Each one tops out at 500,000.</p>
+  <div class="tables"><table><caption>Perfect Pairs: your first two cards</caption><tr><th>Mixed pair</th><td>6 to 1</td></tr><tr><th>Same color pair</th><td>12 to 1</td></tr><tr><th>Perfect pair, same card twice</th><td>25 to 1</td></tr></table>
+  <table><caption>21+3: your two cards plus Gus's face-up card</caption><tr><th>Flush</th><td>5 to 1</td></tr><tr><th>Straight</th><td>10 to 1</td></tr><tr><th>Three of a kind</th><td>30 to 1</td></tr><tr><th>Straight flush</th><td>40 to 1</td></tr><tr><th>Suited three of a kind</th><td>100 to 1</td></tr></table></div>
+  <p>Perfect Pairs hits about 1 hand in 13 and pays back 93.9% over time. 21+3 hits about 1 in 10 and pays back 95.4%. Regular blackjack is a better bet than either one, as usual.</p>
+  <p>Gus deals from six decks, shuffled fresh every hand, and stands on 17. Ten and king don't count as a pair here, even though you can split them.</p></details>
 </main>
 <script>
 // ---- One bank for every game on the site, kept in this browser.
@@ -169,21 +180,29 @@ const Bank = (() => {
 })();
 const KEY = 'frigate-blackjack', $ = id => document.getElementById(id), n = x => x.toLocaleString('en-US');
 const HELLO = 'Place your bet. Your balance follows you to every game.';
-const fresh = () => Bank.link({ bet: 0, phase: 'bet', hands: [], at: 0, dealer: [], deck: [], msg: HELLO, sound: false, cstep: 2, hist: '' }, 'chips');
+const fresh = () => Bank.link({ bet: 0, phase: 'bet', hands: [], at: 0, dealer: [], deck: [], msg: HELLO, sound: false, cstep: 2, hist: '', sb: { pp: 0, tp: 0 }, sres: null }, 'chips');
 
 const again = () => { const { sound, cstep, hist, bet } = g; g = fresh(); Object.assign(g, { sound, cstep, hist }); };
 // While a hand is live, the bet has already left "chips". Results are banked before the cards move, so a refresh can't undo a hand.
 let g = fresh();
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase) g = Bank.link(s, 'chips'); if (!g.hands) { g.hands = g.player && g.player.length ? [{ c: g.player, stake: g.bet }] : []; g.at = 0; } if (g.cstep == null) { g.cstep = 2; g.hist = ''; } } catch {}
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.phase) g = Bank.link(s, 'chips'); if (!g.hands) { g.hands = g.player && g.player.length ? [{ c: g.player, stake: g.bet }] : []; g.at = 0; } if (g.cstep == null) { g.cstep = 2; g.hist = ''; } g.sb = { pp: Math.max(0, +(g.sb || {}).pp || 0), tp: Math.max(0, +(g.sb || {}).tp || 0) }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch {} };
 
 const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SUITS = ['\u2660','\u2665','\u2666','\u2663'];
 const NAMES = { '\u2660': 'spades', '\u2665': 'hearts', '\u2666': 'diamonds', '\u2663': 'clubs' };
 const shuffled = () => {
-  const d = SUITS.flatMap(s => RANKS.map(r => [r, s]));
+  const d = Array.from({ length: 6 }, () => SUITS.flatMap(s => RANKS.map(r => [r, s]))).flat();
   for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
-  return d;
+  return d.slice(-60);                             // six decks, fresh every hand; only the top of the shoe is ever needed
 };
+// ---- Side bets, decided by the first three cards face up. Each returns [name, what it pays to 1] or null.
+const SIDEMAX = 500000, isRed = c => c[1] === SUITS[1] || c[1] === SUITS[2], SPOTS = { pp: 'Perfect Pairs', tp: '21+3' };
+const pairUp = (a, b) => a[0] !== b[0] ? null : a[1] === b[1] ? ['Perfect pair', 25] : isRed(a) === isRed(b) ? ['Same color pair', 12] : ['Mixed pair', 6];
+function threeUp(...c) {
+  const v = c.map(x => RANKS.indexOf(x[0])).sort((a, b) => a - b), suited = c.every(x => x[1] === c[0][1]), same = v[0] === v[2], run = (v[1] === v[0] + 1 && v[2] === v[1] + 1) || (v[0] === 0 && v[1] === 11 && v[2] === 12);
+  return same && suited ? ['Suited trips', 100] : run && suited ? ['Straight flush', 40] : same ? ['Three of a kind', 30] : run ? ['Straight', 10] : suited ? ['Flush', 5] : null;
+}
+const sideTotal = () => g.sb.pp + g.sb.tp;
 const total = hand => {
   let sum = 0, aces = 0;
   for (const [r] of hand) { if (r === 'A') { aces++; sum += 11; } else sum += +r || 10; }
@@ -198,13 +217,16 @@ function finish(payout, msg, out) {
   if (g.chips < Bank.LOW) { g.phase = 'lost'; g.msg = msg + ' You\'re broke. The house thanks you.'; }
 }
 function deal() {
-  g.bet = Math.min(g.bet, g.chips); g.chips -= g.bet; g.deck = shuffled(); g.out = null; g.at = 0;
+  g.bet = Math.min(g.bet, g.chips); g.chips -= g.bet; for (const k in g.sb) { g.sb[k] = Math.min(g.sb[k], SIDEMAX, g.chips); g.chips -= g.sb[k]; } g.deck = shuffled(); g.out = null; g.at = 0;
   g.hands = [{ c: [g.deck.pop(), g.deck.pop()], stake: g.bet }]; g.dealer = [g.deck.pop(), g.deck.pop()];
   g.phase = 'play'; g.msg = 'Your move.';
+  const [a, b] = g.hands[0].c, got = { pp: g.sb.pp ? pairUp(a, b) : null, tp: g.sb.tp ? threeUp(a, b, g.dealer[0]) : null };
+  g.sres = { pay: 0, lines: [] }; for (const k in got) if (g.sb[k]) { const w = got[k]; g.sres[k] = w ? g.sb[k] * (w[1] + 1) : 0; g.sres.pay += g.sres[k]; if (w) g.sres.lines.push([w[0], g.sb[k] * w[1]]); } g.chips += g.sres.pay;
   const p = natural(g.hands[0].c), d = natural(g.dealer);
   if (p && d) finish(g.bet, 'You both have blackjack. Bet returned.', 'push');
   else if (p) finish(g.bet + Math.floor(g.bet * 1.5), `Blackjack! You win ${n(Math.floor(g.bet * 1.5))}.`, 'bj');
   else if (d) finish(0, `Gus has blackjack. You lose ${n(g.bet)}.`, 'lose');
+  if (g.sres.lines.length) g.msg = g.sres.lines.map(([w, v]) => `${w}! +${n(v)}.`).join(' ') + ' ' + g.msg;
 }
 function next() {                                  // this hand is finished: on to the other one, or over to Gus
   const h = cur(), t = total(h.c); g.at++;
@@ -254,6 +276,7 @@ const QUIPS = {
   smug: ['Dinner\'s on you. It\'s always trash.', 'Mine now.', 'The house always eats.', 'Thank you for your donation.', 'I\'ll take good care of those.'],
   bust: ['Greedy. I respect it.', 'One card too many.', 'Ooh. So close to not that.'],
   sad: ['Fine. Take it.', 'I had plans for that.', 'Beginner\'s luck.', 'My boss is a raccoon. He\'ll be furious.'],
+  side: ['Oh, you found the fun part.', 'Those spots are mostly for me, you know.', 'That one\'s coming out of my tip jar.'],
   bj: ['Were you counting?!', 'Oh, come ON.', 'I want to see your sleeves.'],
   split: ['Two hands. Twice the regret.', 'Ooh, multitasking.', 'Double the donations.'],
   coin: ['Gambling while you gamble. Beautiful.', 'That\'s my face on there, you know.', 'The tail is mine too.', 'I\'m not legally responsible for the coin.'],
@@ -277,8 +300,8 @@ const SPOT = [-222, 578], RAIL = [205, 694], HOUSE = [0, 300];
 const put = (id, [x, y], s = 1, o = 1) => { $(id).style.transform = `translate(${x}px, ${y}px) scale(${s})`; $(id).style.opacity = o; };
 const jump = (id, at, s, o) => { const e = $(id); e.style.transition = 'none'; put(id, at, s, o); e.offsetWidth; e.style.transition = ''; };
 
-let el = { p: [[]], d: [] }, busy = false, lock = 0, flipping = false, handHold = 0, coinHold = 0;      // the holds are money already banked but not revealed yet
-const shown = () => g.chips - handHold - coinHold, cards = () => [...el.p.flat(), ...el.d];
+let el = { p: [[]], d: [] }, busy = false, lock = 0, flipping = false, handHold = 0, coinHold = 0, sideHold = 0, aim = 'main', shownSides = true;      // the holds are money already banked but not revealed yet
+const shown = () => g.chips - handHold - coinHold - sideHold, cards = () => [...el.p.flat(), ...el.d];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, calm ? ms * .35 : ms));
 const label = c => ({ A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }[c[0]] || c[0]) + ' of ' + NAMES[c[1]];
 function make(c, down) {
@@ -299,7 +322,12 @@ function totals(hole) {
   el.p.forEach((es, i) => { const off = live && i !== g.at; es.forEach(e => e.classList.toggle('off', off)); $(i ? 'pt2' : 'pt').classList.toggle('now', live && !off); });
 }
 const spots = () => g.hands.length > 1 ? [[SPOT[0] - 31, SPOT[1]], [SPOT[0] + 31, SPOT[1]]] : [SPOT];
-function stakes(list) { $('betstack').innerHTML = one(list[0] || 0); $('betstack2').innerHTML = one(list[1] || 0); $('bet').textContent = n(list.reduce((a, b) => a + b, 0)); }
+const brief = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 1000 ? +(a / 1000).toFixed(1) + 'K' : String(a);
+function sideSpots() {
+  const betting = (g.phase === 'bet' || g.phase === 'done') && !busy, live = busy || g.phase === 'play', done = live && shownSides; if (!betting) aim = 'main'; $('room').classList.toggle('pick', betting && aim !== 'main' || betting && sideTotal() > 0); $('spot-main').classList.toggle('aim', aim === 'main'); $('spot-main').disabled = !betting;
+  for (const k in SPOTS) { const e = $('spot-' + k), a = g.sb[k], w = done && g.sres && g.sres[k]; e.disabled = !betting; e.classList.toggle('aim', betting && aim === k); e.classList.toggle('hit', !!w); e.classList.toggle('gone', !!(done && a && !w)); const v = a ? `<svg viewBox="0 0 200 160">${pile(breakdown(a).flatMap(([c, k]) => Array(Math.min(k, 3)).fill(c)).slice(0, 3), 100)}</svg>` : ''; if (e.dataset.v !== String(a)) { e.dataset.v = a; e.querySelector('.pileup').innerHTML = v; } e.querySelector('i').textContent = a ? '' : k === 'pp' ? 'to 25x' : 'to 100x'; e.querySelector('em').textContent = done && a ? w ? '+' + brief(w - a) : '' : a ? brief(a) : ''; e.setAttribute('aria-label', `${SPOTS[k]} side bet, ${a ? n(a) + ' on it' : 'empty'}`); }
+}
+function stakes(list) { $('betstack').innerHTML = one(list[0] || 0); $('betstack2').innerHTML = one(list[1] || 0); $('bet').textContent = n(list.reduce((a, b) => a + b, 0) + (g.phase === 'play' || busy ? 0 : sideTotal())); }
 async function give(w, i, down, h = 0) {
   const e = make((w === 'p' ? g.hands[h].c : g.dealer)[i], down); e.style.transition = 'none'; e.style.transform = 'translate(250px, 290px) rotate(28deg) scale(.7)'; $('cards').append(e); e.offsetWidth; e.style.transition = '';
   (w === 'p' ? el.p[h] : el.d).push(e); sfx.card(); arrange(); await wait(250);
@@ -307,16 +335,17 @@ async function give(w, i, down, h = 0) {
 function sweep() { for (const e of cards()) { e.style.transform = 'translate(-330px, 280px) rotate(-30deg) scale(.6)'; e.style.opacity = 0; setTimeout(() => e.remove(), 320); } el = { p: [[]], d: [] }; $('pt').hidden = $('pt2').hidden = $('dt').hidden = true; }
 
 function meters() { $('chips').textContent = n(shown()); $('bank').innerHTML = many(shown()); }
+const twice = () => { const pp = Math.min(SIDEMAX, g.sb.pp * 2), tp = Math.min(SIDEMAX, g.sb.tp * 2); return { bet: g.bet * 2, pp, tp, sum: g.bet * 2 + pp + tp }; };
 function ui() {
   const live = g.phase === 'play', betting = g.phase === 'bet' || g.phase === 'done';
   const have = g.chips - coinHold;
-  if (betting && !flipping) g.bet = Math.min(g.bet, have);
+  if (betting && !flipping) { g.bet = Math.min(g.bet, have); let left = have - g.bet; for (const k in g.sb) { g.sb[k] = Math.min(g.sb[k], SIDEMAX, left); left -= g.sb[k]; } } sideSpots(); const all = g.bet + sideTotal();
   if (!busy) { $('msg').textContent = g.msg; stakes(live ? g.hands.map(h => h.stake) : [g.bet]); const at = live ? spots() : [SPOT]; jump('betstack', at[0]); jump('betstack2', at[1] || SPOT, 1, at[1] ? 1 : 0); }
   meters();
   $('betting').hidden = !(betting && !busy); $('over').hidden = !(g.phase === 'lost' && !busy); $('playing').hidden = !(busy || live);
   $('hit').disabled = $('stand').disabled = busy; const h = live && cur(); $('double').disabled = busy || !h || h.c.length !== 2 || have < h.stake; $('split').hidden = busy || !canSplit(); $('split').disabled = have < (h ? h.stake : 0);
-  document.querySelectorAll('[data-add]').forEach(b => { const v = +b.dataset.add; b.disabled = g.bet + v > have; b.hidden = v >= 5000 && v > have; });
-  $('allin').disabled = g.bet === have; $('clear').disabled = !g.bet; $('twice').disabled = !g.bet || g.bet * 2 > have; $('deal').disabled = !g.bet || g.bet > have;
+  document.querySelectorAll('[data-add]').forEach(b => { const v = +b.dataset.add; b.disabled = all + v > have || (aim !== 'main' && g.sb[aim] + v > SIDEMAX); b.hidden = v >= 5000 && v > have || (aim !== 'main' && v > SIDEMAX); });
+  const room = have - all; $('allin').textContent = aim === 'main' ? 'All in' : 'Max'; $('allin').disabled = room <= 0 || (aim !== 'main' && g.sb[aim] >= SIDEMAX); $('clear').disabled = !all; $('twice').disabled = !all || twice().sum > have || twice().sum === all; $('deal').disabled = !g.bet || all > have;
   coinUi();
   $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound);
   save();
@@ -336,15 +365,20 @@ async function settle() {
   go('betstack', split2 ? g.hands[0].paid : g.paid); if (split2) go('betstack2', g.hands[1].paid); if (wins > 0) put('paystack', RAIL, 1, 0);
   await wait(420); handHold = 0; meters(); await wait(380); $('pop').className = win ? '' : up ? 'bad' : 'meh';
 }
+// Side bets settle as soon as the cards are out, before the hand is played.
+async function sideShow() {
+  shownSides = true; if (!sideTotal()) return; await wait(250); sideHold = 0; sideSpots(); meters(); const L = g.sres.lines; if (!L.length) return wait(300);
+  const top = L.reduce((a, b) => b[1] > a[1] ? b : a), sum = L.reduce((t, x) => t + x[1], 0); $('msg').textContent = L.map(([w, v]) => `${w}! +${n(v)}.`).join(' '); $('pop').className = 'on'; $('pop').textContent = `${top[0].toUpperCase()}! +${n(sum)}`; sfx.bj(); quip('side'); await wait(1500); $('pop').className = '';
+}
 async function act(fn) {
   if (busy || performance.now() < lock) return;
   busy = true; audio(); const newHand = fn === deal, was = g.hands.map(h => h.stake).join();
   if (newHand) { sweep(); mood('idle'); }
-  fn(); save(); handHold = g.phase === 'play' ? 0 : g.paid;
+  fn(); if (newHand) { sideHold = g.sres.pay; shownSides = false; } save(); handHold = g.phase === 'play' ? 0 : g.paid;
   if (fn === split) { const [a, b] = el.p[0]; el.p = [[a], [b]]; arrange(); $('pt').hidden = true; quip('split'); jump('betstack2', SPOT, 1, 1); }
   if (newHand || was !== g.hands.map(h => h.stake).join()) { stakes(g.hands.map(h => h.stake)); spots().forEach((at, i) => put(i ? 'betstack2' : 'betstack', at)); if (newHand) jump('betstack2', SPOT, 1, 0); sfx.chip(); }
   ui();
-  if (newHand) { $('msg').textContent = 'Cards are coming.'; $('bubble').textContent = 'Good luck.'; await wait(200); await give('p', 0); await give('d', 0); await give('p', 1); await give('d', 1, true); totals(true); }
+  if (newHand) { $('msg').textContent = 'Cards are coming.'; $('bubble').textContent = 'Good luck.'; await wait(200); await give('p', 0); await give('d', 0); await give('p', 1); await give('d', 1, true); totals(true); await sideShow(); }
   if (fn === split) await wait(380);
   for (let h = 0; h < g.hands.length; h++) while (el.p[h].length < g.hands[h].c.length) { await give('p', el.p[h].length, false, h); totals(true); }
   if (g.phase !== 'play') {
@@ -355,8 +389,10 @@ async function act(fn) {
   busy = false; ui();
 }
 const on = (id, fn) => $(id).addEventListener('click', fn);
-for (const [v, c, t] of [...DENOMS].reverse().slice(1)) { const b = document.createElement('button'); b.className = 'chip'; b.dataset.add = v; b.style.setProperty('--c', c); b.textContent = t; b.setAttribute('aria-label', 'Add ' + n(v)); b.addEventListener('click', () => { audio(); g.bet += v; sfx.chip(); ui(); }); $('chiprow').append(b); }
-on('allin', () => { audio(); g.bet = g.chips - coinHold; sfx.chip(); ui(); }); on('clear', () => { g.bet = 0; ui(); }); on('twice', () => { if (g.bet && g.bet * 2 <= g.chips - coinHold) { g.bet *= 2; g.msg = `${n(g.bet)} on the table. Deal when ready.`; audio(); sfx.chip(); ui(); } });
+for (const [v, c, t] of [...DENOMS].reverse().slice(1)) { const b = document.createElement('button'); b.className = 'chip'; b.dataset.add = v; b.style.setProperty('--c', c); b.textContent = t; b.setAttribute('aria-label', 'Add ' + n(v)); b.addEventListener('click', () => { audio(); if (aim === 'main') g.bet += v; else g.sb[aim] += v; sfx.chip(); ui(); }); $('chiprow').append(b); }
+on('allin', () => { audio(); const left = g.chips - coinHold - g.bet - sideTotal(); if (left <= 0) return; if (aim === 'main') g.bet += left; else g.sb[aim] = Math.min(SIDEMAX, g.sb[aim] + left); sfx.chip(); ui(); }); on('clear', () => { g.bet = g.sb.pp = g.sb.tp = 0; aim = 'main'; ui(); });
+const point = k => { if (busy || !(g.phase === 'bet' || g.phase === 'done')) return; aim = aim === k ? 'main' : k; g.msg = aim === 'main' ? 'Chips go on your main bet.' : `Chips go on ${SPOTS[k]} now. Tap your bet circle to switch back.`; audio(); sfx.chip(); ui(); }; on('spot-pp', () => point('pp')); on('spot-tp', () => point('tp')); on('spot-main', () => { if (aim !== 'main') point(aim); });
+on('twice', () => { const t = twice(); if (t.sum && t.sum <= g.chips - coinHold) { g.bet = t.bet; g.sb.pp = t.pp; g.sb.tp = t.tp; g.msg = `${n(t.sum)} on the table. Deal when ready.`; audio(); sfx.chip(); ui(); } });
 on('deal', () => act(deal)); on('hit', () => act(hit)); on('stand', () => act(stand)); on('double', () => act(double)); on('split', () => act(split));
 on('restart', () => { if (flipping) return; Bank.refill(); again(); still(); });
 on('sound', () => { g.sound = !g.sound; audio(); sfx.chip(); ui(); });
