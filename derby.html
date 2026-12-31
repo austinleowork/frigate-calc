@@ -34,6 +34,8 @@
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; color: var(--dim); }
   details { color: var(--dim); } summary { cursor: pointer; font-weight: 600; color: var(--text); } details p { max-width: 65ch; margin-top: .4rem; }
   @media (max-width: 700px) { #board { grid-template-columns: 1fr 1fr; } .pair { min-height: 3.1rem; } .pair img { width: 2.6rem; height: 2.6rem; } #bar { grid-template-columns: 1fr 1fr; } #act { grid-column: 1 / -1; grid-row: 1; } .chip { width: 2.55rem; height: 2.55rem; margin: 0; font-size: .92rem; border-width: 4px; } #chiprow { gap: .28rem; flex-wrap: nowrap; } main { padding: .5rem .6rem 1.2rem; } }
+  @media (max-width: 640px) { #chiprow { flex-wrap: wrap !important; justify-content: center; } }
+  .chip.long { font-size: .84rem !important; letter-spacing: -.03em; }
 </style>
 </head>
 <body>
@@ -61,9 +63,27 @@ const Bank = (() => {
     const num = (...k) => old.flatMap(o => k.map(q => o[q])).filter(Number.isFinite), bal = Math.floor(Math.max(FRESH, ...num('bal', 'chips')));
     write({ bal, best: Math.max(bal, ...num('best')), refills: num('refills').reduce((a, b) => a + b, 0) });
   }
-  const set = v => { const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
+  const set = v => { if (blocked()) return; const b = read(); write({ ...b, bal: Math.max(0, Math.round(v)), best: Math.max(b.best, Math.round(v)) }); };
   const hide = { enumerable: false, configurable: true };
+  // ---- Levels: bought in the garage and kept for good. They only add things: nothing here limits a bet.
+  const NAMES = ['Learner\'s Permit', 'Beater', 'Daily Driver', 'Weekend Car', 'Track Day', 'Supercar', 'Hypercar', 'Private Garage', 'Race Team', 'Own the Track', 'Frigate Crew', 'Frigate Captain', 'Frigate Owner'];
+  const PRICE = [0, 5e4, 25e4, 1e6, 1e7, 5e7, 1e8, 5e8, 1e9, 5e9, 25e9, 1e11, 1e12], GIFTS = [5e4, 6e4, 75e3, 1e5, 25e4, 5e5, 1e6, 25e5, 5e6, 1e7, 25e6, 5e7, 1e8], TOPS = [1e6, 1e6, 1e6, 1e6, 25e5, 5e6, 1e7, 25e6, 5e7, 1e8, 25e7, 5e8, 1e9], BIG = { 1e7: 4, 1e8: 6, 1e9: 8 };
+  const FELTS = [{ name: 'Classic', at: 0 }, { name: 'Burgundy', at: 1, c: ['#a33a4c', '#7a2236', '#3d0f1c'] }, { name: 'Grape', at: 2, c: ['#7a4fb0', '#553184', '#2a1546'] }, { name: 'Charcoal', at: 3, c: ['#565f69', '#3a4149', '#1b1f24'] }, { name: 'Teal', at: 4, c: ['#23918f', '#156766', '#093637'] }, { name: 'Papaya', at: 6, c: ['#b35d1f', '#8a4415', '#43200a'] }, { name: 'Hot pink', at: 8, c: ['#c2478a', '#962b65', '#4c1033'] }, { name: 'Old gold', at: 10, c: ['#8f7424', '#6b5416', '#33270a'] }];
+  const BACKS = [{ name: 'Classic', at: 0 }, { name: 'Blueprint', at: 1, c: 'repeating-linear-gradient(0deg, rgba(255,255,255,.35) 0 1px, transparent 1px 10px), repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 1px, transparent 1px 10px), #1f5a94' }, { name: 'Carbon', at: 3, c: 'repeating-linear-gradient(45deg, #16191c 0 5px, #343a40 5px 10px)' }, { name: 'Racing stripes', at: 5, c: 'linear-gradient(90deg, transparent 32%, #fff 32% 44%, transparent 44% 56%, #fff 56% 68%, transparent 68%), #1c4fb8' }, { name: 'Checkered flag', at: 7, c: 'repeating-conic-gradient(#14171b 0 25%, #f2f2ee 0 50%) 0 0 / 18px 18px' }, { name: 'Gold bar', at: 9, c: 'linear-gradient(135deg, #8a6414, #ffe08a 30%, #b8861f 50%, #ffe9a8 70%, #8a6414)' }, { name: 'Frigate', at: 11, c: 'radial-gradient(circle at 50% 50%, #ffd27a 0 16%, #ff7b2e 17% 30%, transparent 31%), repeating-radial-gradient(circle at 50% 50%, #241a45 0 7px, #3b2b70 7px 14px)' }];
+  const level = () => Math.max(0, Math.min(12, read().lvl | 0)), keep = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch {} return null; }, tiny = a => a >= 1e12 ? a / 1e12 + 'T' : a >= 1e9 ? a / 1e9 + 'B' : a >= 1e6 ? a / 1e6 + 'M' : a / 1e3 + 'K';
+  const perks = i => { const o = [`${tiny(GIFTS[i])} hourly claim`]; for (const v in BIG) if (BIG[v] === i) o.push(`${tiny(+v)} chip`); if (TOPS[i] > (TOPS[i - 1] || 0) && i) o.push(`${tiny(TOPS[i])} top bet on the slots and Loot Drop`); for (const f of FELTS) if (f.at === i && i) o.push(`${f.name} felt`); for (const b of BACKS) if (b.at === i && i) o.push(`${b.name} cards`); return o; };
+  const look = () => { const l = keep('frigate-look') || {}, L = level(), ok = (list, k) => list[k] && list[k].at <= L ? k : 0; return { felt: ok(FELTS, l.felt | 0), back: ok(BACKS, l.back | 0) }; };
+  function dress() { let e = document.getElementById('look'); if (!e) { e = document.createElement('style'); e.id = 'look'; document.head.append(e); } const l = look(), f = FELTS[l.felt].c, b = BACKS[l.back].c; e.textContent = (f ? f.map((c, i) => `#felt stop:nth-child(${i + 1}) { stop-color: ${c}; }`).join(' ') + ` div#felt { background: radial-gradient(ellipse at 50% 40%, ${f[0]}, ${f[1]} 55%, ${f[2]}); }` : '') + (b ? ` .back, .pc.back { background: ${b}; }` : ''); }
+  function buy() { const b = read(), k = level() + 1, cost = PRICE[k]; if (!cost || b.bal < cost) return false; write({ ...b, bal: b.bal - cost, lvl: k }); dress(); return true; }
+  // Games with a saved bet run in one tab at a time, or the same bet could pay twice.
+  function solo(key) {
+    let mine = null, dead = false; const raw = Storage.prototype.setItem, now = () => { try { return localStorage.getItem(key); } catch { return mine; } }; mine = now();
+    const check = () => { if (!dead && now() !== mine) { dead = true; const d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button'); d.id = 'elsewhere'; d.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1.5rem;background:rgba(12,14,17,.92);color:#fff;text-align:center;font:600 1.2rem/1.4 Barlow,system-ui,sans-serif'; p.textContent = 'You\'re playing this in another tab.'; b.textContent = 'Play here instead'; b.style.cssText = 'font:700 1.25rem/1 "Barlow Condensed","Arial Narrow",sans-serif;min-height:3rem;padding:0 1.3rem;border:0;border-radius:.4rem;background:#ffb21a;color:#1d1503;cursor:pointer'; b.onclick = () => location.reload(); d.append(p, b); document.body.append(d); } return dead; };
+    Storage.prototype.setItem = function (k, v) { if (k === key) { if (String(v) === mine || check()) return; mine = String(v); } return raw.call(this, k, v); }; blocked = check; addEventListener('storage', e => { if (e.key === key || e.key === null) check(); }); for (const t of ['pointerdown', 'click', 'keydown']) addEventListener(t, e => { if (check() && !(e.target.closest && e.target.closest('#elsewhere'))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
+  let blocked = () => false; dress(); addEventListener('storage', e => { if (e.key === 'frigate-look') dress(); });
   return {
+    NAMES, PRICE, FELTS, BACKS, perks, tiny, look, solo, dress, buy, get level() { return level(); }, get top() { return TOPS[level()]; }, get gift() { return GIFTS[level()]; }, locked: v => BIG[v] > level(),
     LOW: 50, get bal() { return read().bal; },
     refill() { const b = read(); write({ ...b, bal: FRESH, refills: b.refills + 1 }); },
     link(g, name) {                                // g.bal (or g.chips) now reads and writes the bank
@@ -175,7 +195,7 @@ function plan(order) {                             // decide how the race looks 
 // ---- Money
 const have = () => g.bal, sum = () => g.bets.reduce((a, b) => a + b, 0);
 const DENOMS = [[1e6, '#c8921a', '1M'], [1e5, '#2f7fb8', '100K'], [25000, '#1f8a5b', '25K'], [5000, '#c23a2e', '5K'], [1000, '#b8791b', '1K'], [500, '#7b4fc4', '500'], [100, '#33383d', '100'], [1, '#8d979c', '']];
-DENOMS[0][1] = '#d1476f'; const CHIPS = [...DENOMS].reverse().slice(1).map(([v, c, t]) => ({ v, c, t })).concat({ v: Infinity, c: '#17191c', t: 'All' });
+DENOMS[0][1] = '#d1476f'; DENOMS.unshift([1e9, '#8c1d40', '1B'], [1e8, '#3c4f9e', '100M'], [1e7, '#17807d', '10M']); const CHIPS = [...DENOMS].reverse().slice(1).map(([v, c, t]) => ({ v, c, t })).concat({ v: Infinity, c: '#17191c', t: 'All' });
 function start() {
   if (busy) { hurry = true; return ui(); } if (performance.now() < lock) return;
   if (g.bal < Bank.LOW && !sum()) { Bank.refill(); say('Fresh 5,000. The stable pretends not to know you.'); return ui(); }
@@ -199,13 +219,14 @@ function ui() {
   document.querySelectorAll('.pair').forEach((b, i) => { b.querySelector('b').textContent = mult(v.odds[i]); const s = b.querySelector('small'); s.textContent = v.bets[i] ? tiny(v.bets[i]) : ''; s.hidden = !v.bets[i]; b.disabled = busy; b.className = 'pair' + (v.hit === i ? ' hit' : v.bets[i] ? ' on' : '') + (v.hit >= 0 && v.hit !== i ? ' dull' : ''); b.setAttribute('aria-label', `${NAMES[PAIRS[i][0]]} and ${NAMES[PAIRS[i][1]]}, ${mult(v.odds[i])}` + (v.bets[i] ? `, ${n(v.bets[i])} bet` : '')); });
   $('bal').textContent = big(g.bal - hold); $('bet').textContent = big(view && busy ? view.bets.reduce((a, b) => a + b, 0) : sum());
   $('go').textContent = busy ? 'Faster' : broke ? 'Refill 5,000' : view ? sum() ? 'Next race' : 'New odds' : 'Race'; $('go').disabled = busy ? hurry || run.done : !broke && !view && !sum(); $('clear').disabled = busy || !sum(); $('double').disabled = busy || !!view || !sum() || free < sum();
-  document.querySelectorAll('.chip').forEach((c, i) => { c.setAttribute('aria-pressed', g.sel === i); c.hidden = CHIPS[i].v >= 25000 && CHIPS[i].v < Infinity && CHIPS[i].v > g.bal - hold && g.sel !== i; });
+  document.querySelectorAll('.chip').forEach((c, i) => { c.setAttribute('aria-pressed', g.sel === i); c.hidden = Bank.locked(CHIPS[i].v) || CHIPS[i].v >= 25000 && CHIPS[i].v < Infinity && CHIPS[i].v > g.bal - hold && g.sel !== i; });
   const past = busy && !(view && view.hit >= 0) ? g.hist.slice(1) : g.hist;      // no spoilers
   $('hist').textContent = past.length ? 'Last finishes: ' + past.join(', ') : 'Any two, any order.'; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound); save();
 }
 PAIRS.forEach(([a, b], i) => { const e = document.createElement('button'); e.innerHTML = `<span class="who"><img src="${URI[a]}" alt=""><img src="${URI[b]}" alt=""></span><span class="o"><b></b><small hidden></small></span>`; e.className = 'pair'; $('board').append(e);
   e.onclick = () => { if (busy) return; audio(); if (view) { nextRace(); g.bets = g.bets.map(() => 0); } const add = Math.min(CHIPS[g.sel].v, g.bal - sum()); if (add <= 0) { say(g.bal ? 'That\'s everything you\'ve got.' : 'Your pockets are empty.'); return ui(); } g.bets[i] += add; sfx.chip(); say(`${NAMES[a]} and ${NAMES[b]} to finish first and second.`); ui(); }; });
-CHIPS.forEach((c, i) => { const e = document.createElement('button'); e.className = 'chip'; e.style.setProperty('--c', c.c); e.textContent = c.t; e.setAttribute('aria-label', c.v === Infinity ? 'All in chip' : 'Chip worth ' + n(c.v)); e.onclick = () => { g.sel = i; ui(); }; $('chiprow').append(e); });
+if (Bank.locked(CHIPS[g.sel].v)) g.sel = CHIPS.length - 1;
+CHIPS.forEach((c, i) => { const e = document.createElement('button'); e.className = 'chip'; e.style.setProperty('--c', c.c); e.textContent = c.t; e.classList.toggle('long', c.t.length > 3); e.setAttribute('aria-label', c.v === Infinity ? 'All in chip' : 'Chip worth ' + n(c.v)); e.onclick = () => { g.sel = i; ui(); }; $('chiprow').append(e); });
 $('go').onclick = () => { if (!busy && view && g.bal >= Bank.LOW) { nextRace(); say(sum() ? 'Same pairs, new odds. Change them or let it ride.' : 'New odds are up. Pick a pair.'); return ui(); } if (!busy && view) nextRace(); start(); };
 $('clear').onclick = () => { g.bets = g.bets.map(() => 0); ui(); }; $('double').onclick = () => { if (sum() * 2 <= g.bal) { g.bets = g.bets.map(b => b * 2); audio(); sfx.chip(); ui(); } }; $('sound').onclick = () => { g.sound = !g.sound; audio(); sfx.chip(); ui(); };
 const sync = () => { if (busy) return; if (sum() > g.bal) g.bets = g.bets.map(() => 0); ui(); }; Bank.watch(sync);
@@ -234,16 +255,17 @@ const Board = (() => {
   const url = DB + '/.json?print=silent&x-http-method-override=PATCH', cap = x => Math.max(0, Math.min(1e15, Math.floor(x) || 0)); let flying = false;
   const fast = () => { const d = (get('frigate-drag') || {}).top; return d >= 5 && d <= 60 ? d : 0; };      // best quarter mile, from the drag strip
   const allowed = () => get('frigate-drag-ok') === true;      // the database has to accept times before they're included by default
-  const row = (me, gone, time = allowed()) => { const b = get('frigate-bank') || { bal: 5000, best: 5000, refills: 0 }; return { ['keys/' + me.id]: { s: me.key, n: NOW }, ['players/' + me.id]: gone ? null : { name: me.name, bal: cap(b.bal), best: cap(b.best), refills: Math.min(1e6, cap(b.refills)), ...(time && fast() ? { drag: fast() } : {}), t: NOW } }; };
-  const sig = me => { const b = get('frigate-bank') || {}; return [me.id, me.name, b.bal, b.best, b.refills, fast()].join('|'); };
+  const may = k => k === 'drag' ? allowed() : get('frigate-lvl-ok') === true, due = k => may(k) || Math.abs(Date.now() - (get(`frigate-${k}-try`) || 0)) > 6e5, rank = () => (get('frigate-bank') || {}).lvl | 0;      // the database has to accept levels too
+  const row = (me, gone, x = { drag: may('drag'), lvl: may('lvl') }) => { const b = get('frigate-bank') || { bal: 5000, best: 5000, refills: 0 }; return { ['keys/' + me.id]: { s: me.key, n: NOW }, ['players/' + me.id]: gone ? null : { name: me.name, bal: cap(b.bal), best: cap(b.best), refills: Math.min(1e6, cap(b.refills)), ...(x.drag && fast() ? { drag: fast() } : {}), ...(x.lvl && rank() ? { lvl: rank() } : {}), t: NOW } }; };
+  const sig = me => { const b = get('frigate-bank') || {}; return [me.id, me.name, b.bal, b.best, b.refills, fast(), rank()].join('|'); };
   async function send(force) {                     // at most one update every few seconds, shared between tabs
     const me = get('frigate-me'), was = get('frigate-sent') || {}; if (!me || flying || (!force && (was.sig === sig(me) || Math.abs(Date.now() - (was.at || 0)) < 4000))) return false;
     flying = true; const s = sig(me); put('frigate-sent', { sig: was.sig, at: Date.now() });
-    const post = time => fetch(url, { method: 'POST', body: JSON.stringify(row(me, false, time)) });
+    const post = x => fetch(url, { method: 'POST', body: JSON.stringify(row(me, false, x)) });
     try {
-      const time = !!fast() && (allowed() || Math.abs(Date.now() - (get('frigate-drag-try') || 0)) > 6e5); let r = await post(time);
-      if (time && r.ok) put('frigate-drag-ok', true); if (time && r.status === 401) { put('frigate-drag-ok', null); put('frigate-drag-try', Date.now()); r = await post(false); }
-      if (r.ok) put('frigate-sent', { sig: s, at: Date.now() }); return r.ok; } catch { return false; } finally { flying = false; }
+      const x = { drag: !!fast() && due('drag'), lvl: !!rank() && due('lvl') }; let r = await post(x);
+      for (const k of ['lvl', 'drag']) if (r.status === 401 && x[k]) { put(`frigate-${k}-ok`, null); put(`frigate-${k}-try`, Date.now()); x[k] = false; r = await post(x); }
+      if (r.ok) { for (const k in x) if (x[k]) put(`frigate-${k}-ok`, true); put('frigate-sent', { sig: s, at: Date.now() }); } return r.ok; } catch { return false; } finally { flying = false; }
   }
   setInterval(send, 5000); setTimeout(send, 800);
   addEventListener('pagehide', () => { const me = get('frigate-me'), was = get('frigate-sent') || {}; if (me && was.sig !== sig(me) && navigator.sendBeacon) navigator.sendBeacon(url, JSON.stringify(row(me))); });
