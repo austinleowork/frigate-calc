@@ -18,7 +18,7 @@ Live: https://austinleowork.github.io/frigate-calc/
 
 - Plain HTML, CSS and JavaScript. No framework, no build step, no packages. **Each page is one self-contained file, and the HTML files are the source: edit them directly.** Pictures are drawn in code (SVG or canvas) and sounds are made with WebAudio, off by default.
 - `.github/workflows/update.yml` publishes on every push to `main` (about a minute) and refreshes `schedule.json` from MetaForge every 2 hours. That job commits to `main` too, so pull before you push. Only `*.html` and `schedule.json` get published.
-- `index.html` is the front page. Every easter egg is a link on a word there. `garage.html` is the menu of all games plus the hourly claim, levels, looks and leaderboard. A new game needs a link in both.
+- `index.html` is the front page. Every easter egg is a link on a word there. `garage.html` is the menu of all games plus the hourly claim, levels, looks and leaderboard. A new game needs a link in both. On every other page, the top left link goes to the garage and the Frigate status in the top right goes to the front page.
 - `calc.html` is a real calculator, and 0 ÷ 0 opens the chicken game. `goose.html` (behind Canada) does not use chips.
 
 ## Shared code
@@ -50,7 +50,7 @@ Bought in the garage and kept for good, even when broke. The tables are in `Bank
 
 ## Pit Stop
 
-`pit.html`. Hold and let go to tighten four wheels, fuel up, then leave on green. Rival stop times decide your place, and loose wheels or low fuel can end the race. The rules sit between `The rules of a pit stop` and `end of rules`. After changing any of them, run `node tests/pit_odds.js`, which plays it with made-up players from clumsy to very good. A good player should about break even, and only very steady hands should profit. Each race has a top bet because of that. It is the same for every level.
+`pit.html`. Hold and let go to tighten four wheels, fuel up, then leave on green. Rival stop times decide your place, and loose wheels or low fuel can end the race. The rules sit between `The rules of a pit stop` and `end of rules`. After changing any of them, run `node tests/pit_odds.js`, which plays it with made-up players from clumsy to very good. The clock starts with the player's first hold, not when they bet. Sunday Cup is meant to be friendly: a casual player loses only a little there and a good one comes out ahead. In the other two, a good player should about break even. Each race has a top bet because of that. It is the same for every level.
 
 ## Firebase
 

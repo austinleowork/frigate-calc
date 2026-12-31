@@ -27,7 +27,7 @@
 </style>
 </head>
 <body>
-<header><a href="./">Back to the frigate</a><span id="frigate"></span></header>
+<header><a href="garage.html">Back to the garage</a><a id="frigate" href="./">Is the Frigate up?</a></header>
 <main>
   <div id="stage"><canvas id="strip" role="img" aria-label="A race car in its pit box seen from above, with a hamster at every wheel and a torque dial"></canvas></div>
   <p id="msg" role="status"></p>
@@ -36,7 +36,7 @@
     <div id="betbox"><div class="num"><span>Balance</span><strong id="bal"></strong></div><div class="bet"><button id="less" aria-label="Lower bet">−</button><strong id="bet"></strong><button id="more" aria-label="Raise bet">+</button><button id="max">Max</button></div><p id="cap"></p><ul id="pays"></ul><button id="refill">Refill 5,000</button></div></div>
   <div class="foot"><span id="rec"></span><button id="sound"></button></div>
   <details><summary>How to run a pit stop</summary>
-    <p><b>One control:</b> hold the big button, the picture, Space or W. Let go to stop.</p>
+    <p><b>One control:</b> hold the big button, the picture, Space or W. Let go to stop. Your clock starts with your first hold, so take your time.</p>
     <p><b>Wheels:</b> hold until the needle is in the green, then let go. Too early and that wheel is loose, so it might come off. Too late and you strip the nut, which costs 0.6 seconds. Every gun runs a little faster or slower than the last.</p>
     <p><b>Fuel:</b> hold to fill. A full tank is always safe. Leaving early saves time, but you might run dry. "Trouble" is the chance that a wheel or the tank ends your race. Overfill it and you spill, which costs 0.7 seconds.</p>
     <p><b>Go:</b> your clock stops while traffic goes by. Press the moment it turns green. Leaving on red adds 1.2 seconds.</p>
@@ -107,9 +107,9 @@ const Bank = (() => {
 // ---- The rules of a pit stop. Times are in seconds.
 // full: how long the gun takes to hit 100. green: where a wheel is tight. pays: 1st to 6th place, times the bet. par and sd: how quick the rivals are.
 const RACES = {
-  sunday: { name: 'Sunday Cup', line: 'Slow gun, wide green, forgiving crowd.', full: 1.05, green: [.74, .98], pays: [2, 1.5, 1.2, .8, .4, .2], max: 100000, par: [6, 6.4, 6.85, 7.4, 8.1], sd: .22 },
-  night: { name: 'Night Enduro', line: 'Quicker gun, smaller green, more coffee.', full: .9, green: [.76, .98], pays: [2.8, 1.9, 1.4, .8, .3, .1], max: 250000, par: [5.35, 5.75, 6.2, 6.7, 7.4], sd: .22 },
-  final: { name: 'Frigate Final', line: 'Blink and the wheel is stripped.', full: .76, green: [.77, .98], pays: [4, 2.6, 1.7, .9, .3, 0], max: 500000, par: [4.75, 5.1, 5.5, 6, 6.6], sd: .2 } };
+  sunday: { name: 'Sunday Cup', line: 'Slow gun, wide green, forgiving crowd.', full: 1.05, green: [.74, .98], pays: [1.6, 1.25, 1.1, .9, .6, .3], max: 100000, par: [6.15, 6.6, 7.1, 7.7, 8.5], sd: .22 },
+  night: { name: 'Night Enduro', line: 'Quicker gun, smaller green, more coffee.', full: .9, green: [.76, .98], pays: [2.8, 1.9, 1.4, .8, .3, .1], max: 250000, par: [5.27, 5.67, 6.12, 6.62, 7.32], sd: .22 },
+  final: { name: 'Frigate Final', line: 'Blink and the wheel is stripped.', full: .76, green: [.77, .98], pays: [4, 2.6, 1.7, .9, .3, 0], max: 500000, par: [4.68, 5.03, 5.43, 5.93, 6.53], sd: .2 } };
 const SWAP = .22, STRIP = .6, PUMP = 1.7, BRIM = 1.07, SPILL = .7, JUMP = 1.2;      // moving to the next wheel, stripping a nut, filling the tank, where it overflows, a spill, leaving on red
 const torque = (full, t) => (t / full) ** 1.35;                    // how far the needle is after holding for t
 const loose = (race, q) => q >= race.green[0] ? 0 : Math.min(.95, .04 + (race.green[0] - q) * 2);      // chance a wheel let go at q comes off
@@ -144,16 +144,17 @@ const gun = () => R().full * (.9 + Math.random() * .2);
 function start() {
   if (now() < lock) return; if (g.bal < BETS[1] && g.bet) { g.bet = 0; } fit(); audio(); const bet = g.bet; g.bal -= bet; g.live = bet ? { bet } : null; g.stops++; save();
   const names = [...RIVALS].sort(() => Math.random() - .5), times = rivalTimes(R()); S = { race: R(), bet, times, rivals: times.map((t, i) => ({ t, name: names[i][0], c: names[i][1] })), clock: 0, mark: null, k: 0, wheels: [], full: gun(), down: null, ready: 0, t0: now(), fuel: 0, jump: false, passed: 0 };
-  phase = 'in'; pops = []; bits = []; say('Box, box, box! Hold to tighten, let go in the green.'); sfx.zoom(); ui(); if (innerWidth <= 860) $('strip').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  phase = 'in'; pops = []; bits = []; say('Box, box, box!'); sfx.zoom(); ui(); if (innerWidth <= 860) $('strip').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
 }
 function press() {
   const t = now(); if (phase === 'idle' || phase === 'done') return start();
   if (phase === 'light') { if (t - S.t0 < 250) return; if (t < S.green) { S.jump = true; S.clock += JUMP; pop('UNSAFE RELEASE', '#ff9d92', 0, -20, 46); sfx.bad(); } return leave(t); }
-  if (['in', 'wheel', 'fuel'].includes(phase)) S.down = t;
+  if (['in', 'wheel', 'fuel'].includes(phase)) { S.down = t; if (phase === 'wheel' && !S.k && S.mark === null) roll(t); }
 }
+function roll(t) { S.mark = t; say('Let go in the green!'); ui(); }      // the clock waits for your first hold
 function release() {
   if (!S || S.down === null) return; const t = now(), held = t - Math.max(S.down, S.ready);
-  if (phase === 'in' || held < 80) { S.down = null; whir(0); return; }      // too short to mean it
+  if (phase === 'in' || held < 80) { if (phase === 'wheel' && !S.k && S.mark >= S.down) { S.mark = null; ui(); } S.down = null; whir(0); return; }      // too short to mean it
   if (phase === 'wheel') wheelDone(needle(t), t); else if (phase === 'fuel') fuelDone(tank(t), t);
 }
 function wheelDone(q, t) {
@@ -178,7 +179,7 @@ function done() {
 }
 function tick(t, dt) {
   for (const p of pops) p.a += dt; pops = pops.filter(p => p.a < 1.1); for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 700 * dt; } bits = bits.filter(b => b.t > 0); if (!S) return;
-  if (phase === 'in' && t - S.t0 > 850) { phase = 'wheel'; S.mark = S.ready = t; ui(); }
+  if (phase === 'in' && t - S.t0 > 850) { phase = 'wheel'; S.ready = t; if (S.down !== null) roll(t); else { say('Ready when you are. The clock starts when you hold.'); ui(); } }
   if (phase === 'wheel' && S.down !== null) { const q = needle(t); whir(180 + q * 520); if (q >= S.race.green[1]) wheelDone(q, t); }
   else if (phase === 'fuel' && S.down !== null) { const f = tank(t); whir(90 + f * 130, 'triangle'); if (f >= BRIM) fuelDone(f, t); }
   else if (phase === 'spill' && t >= S.ready) red(t);
@@ -257,7 +258,7 @@ let last = 0; function frame(ts) {
 function ui() {
   const busy = phase !== 'idle' && phase !== 'done', broke = !busy && g.bal < BETS[1]; if (!busy) fit(); const i = BETS.indexOf(g.bet), r = R();
   $('bal').textContent = wide(g.bal - hold); $('bet').textContent = g.bet ? n(g.bet) : 'Free'; $('less').disabled = busy || !i; $('more').disabled = $('max').disabled = busy || i === BETS.length - 1 || BETS[i + 1] > Math.min(g.bal, r.max); $('cap').textContent = g.bet ? `Bets top out at ${n(r.max)} here.` : 'A free stop. Nothing to win, nothing to lose.'; $('refill').hidden = !broke;
-  $('main').textContent = phase === 'idle' ? g.bet ? `Race for ${n(g.bet)}` : 'Free practice' : phase === 'done' ? g.bet ? `Race again for ${n(g.bet)}` : 'Practice again' : phase === 'light' ? now() < S.green ? 'Wait...' : 'GO!' : phase === 'out' || phase === 'spill' ? 'Hold on...' : 'Hold'; $('main').classList.toggle('green', phase === 'light' && now() >= S.green);
+  $('main').textContent = phase === 'idle' ? g.bet ? `Race for ${n(g.bet)}` : 'Free practice' : phase === 'done' ? g.bet ? `Race again for ${n(g.bet)}` : 'Practice again' : phase === 'light' ? now() < S.green ? 'Wait...' : 'GO!' : phase === 'out' || phase === 'spill' ? 'Hold on...' : phase === 'in' || phase === 'wheel' && S.mark === null ? 'Hold to start' : 'Hold'; $('main').classList.toggle('green', phase === 'light' && now() >= S.green);
   document.querySelectorAll('.rc').forEach(b => { b.disabled = busy; b.setAttribute('aria-pressed', b.dataset.r === g.race); b.querySelector('small').textContent = g.fast[b.dataset.r] ? `${RACES[b.dataset.r].line} Your best: ${secs(g.fast[b.dataset.r])}` : RACES[b.dataset.r].line; });
   $('pays').replaceChildren(...r.pays.map((x, k) => { const e = document.createElement('li'); e.innerHTML = `<b>${place(k + 1)}</b>${x}x`; if (phase === 'done' && !S.bad && S.place === k + 1) e.className = 'on'; return e; }));
   $('rec').textContent = g.stops ? `${n(g.stops)} ${g.stops === 1 ? 'stop' : 'stops'}, ${n(g.wins)} ${g.wins === 1 ? 'win' : 'wins'}.` : 'The hamsters are ready. Mostly.'; $('sound').textContent = g.sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', !!g.sound);
