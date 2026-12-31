@@ -19,7 +19,7 @@ Live: https://austinleowork.github.io/frigate-calc/
 - Plain HTML, CSS and JavaScript. No framework, no build step, no packages. **Each page is one self-contained file, and the HTML files are the source: edit them directly.** Pictures are drawn in code (SVG or canvas) and sounds are made with WebAudio, off by default.
 - `.github/workflows/update.yml` publishes on every push to `main` (about a minute) and refreshes `schedule.json` from MetaForge every 2 hours. That job commits to `main` too, so pull before you push. Only `*.html` and `schedule.json` get published.
 - `index.html` is the front page. Every easter egg is a link on a word there. `garage.html` is the menu of all games plus the hourly claim, levels, looks and leaderboard. A new game needs a link in both. On every other page, the top left link goes to the garage and the Frigate status in the top right goes to the front page.
-- In the garage, the leaderboard sits at the top (first four plus you, with a button for the rest), then levels, then the games, with jump links above it all. The backdrop is one drawing, `#bg`, that stays still while the page scrolls. Text that sits right on it needs a dark shadow or a panel to stay readable.
+- In the garage, the leaderboard sits at the top (first four plus you, with a button for the rest), then levels, then the games, with jump links above it all. The backdrop, `#bg`, is dark brick with soft lamp light, kept quiet on purpose. Austin found a full night garage scene too busy but liked the design, so it is saved in `art/night-garage.svg` for later.
 - `calc.html` is a real calculator, and 0 ÷ 0 opens the chicken game. `goose.html` (behind Canada) does not use chips.
 
 ## Shared code
