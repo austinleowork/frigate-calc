@@ -1,16 +1,17 @@
 """Copy the shared code into every page that uses it.
-Bank comes from garage.html and Board comes from blackjack.html.
+Sync and Bank come from garage.html and Board comes from blackjack.html.
 Run with --check to only report pages that don't match."""
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BANK = re.compile(r"const Bank = \(\(\) => \{.*?\n\}\)\(\);", re.S)
+SYNC = re.compile(r"const Sync = \(\(\) => \{.*?\n\}\)\(\);", re.S)
 BOARD = re.compile(r"<script>\nconst Board = \(\(\) => \{.*?</script>", re.S)
 
 
 def stale(fix=False):
     out = []
-    for name, find, source in (("Bank", BANK, "garage.html"), ("Board", BOARD, "blackjack.html")):
+    for name, find, source in (("Sync", SYNC, "garage.html"), ("Bank", BANK, "garage.html"), ("Board", BOARD, "blackjack.html")):
         good = find.search((ROOT / source).read_text(encoding="utf-8"))
         if not good:
             sys.exit(f"{source} has no {name} block")

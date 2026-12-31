@@ -118,6 +118,99 @@
 <div id="foot"><button id="sound"></button></div>
 </main>
 <script>
+// ---- One save on more than one device, for anyone who made a code in the garage. It has to run before anything reads this browser's storage.
+const Sync = (() => {
+  const DB = window.SAVE_DB || 'https://frigate-calc-default-rtdb.firebaseio.com', LINK = 'frigate-link', OLD = 'frigate-before-link', TURN = 'frigate-link-turn', POKER = /poker/.test(location.pathname), NOW = { '.sv': 'timestamp' };
+  const HERE = /^frigate-(link|link-turn|before-link|sent|poker|poker-host|poker-key|.*-ok|.*-try)$/;      // these belong to one device and are never shared
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, parse = s => { try { return JSON.parse(s) || {}; } catch { return {}; } }, rnd = k => Array.from(crypto.getRandomValues(new Uint8Array(k)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join('');
+  const rawSet = Storage.prototype.setItem, rawDel = Storage.prototype.removeItem, put = (k, v) => { try { v === null ? rawDel.call(localStorage, k) : rawSet.call(localStorage, k, typeof v === 'string' ? v : JSON.stringify(v)); } catch {} };
+  const collect = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('frigate-') && !HERE.test(k)) o[k] = localStorage.getItem(k); } } catch {} return o; };
+  const hash = s => { if (s === undefined) return 0; let h = 5381; for (let i = 0; i < s.length; i++) h = h * 33 ^ s.charCodeAt(i); return (h >>> 0) + 1; };
+  const baseOf = k => { const b = parse(k['frigate-bank']); return { bal: b.bal || 0, refills: b.refills || 0, h: Object.fromEntries(Object.entries(k).map(([a, v]) => [a, hash(v)])) }; };
+  const start = collect(), live = () => { const l = get(LINK); return l && l.code && l.dev ? l : null; }, dirty = (l, k = collect()) => { const h = baseOf(k).h; return Object.keys({ ...h, ...l.base.h }).some(a => h[a] !== l.base.h[a]); };
+  // Once another device has the save, or this page is about to reload, nothing it still has in memory may be saved.
+  let frozen = false; Storage.prototype.setItem = function (k, v) { if (!(frozen && this === localStorage && String(k).startsWith('frigate-'))) rawSet.call(this, k, v); }; Storage.prototype.removeItem = function (k) { if (!(frozen && this === localStorage && String(k).startsWith('frigate-'))) rawDel.call(this, k); };
+
+  // ---- Joining two saves. S is the shared one, L is this device's, and base is what this device last sent.
+  // Whichever side changed something wins. Balances add up what each side won or lost. Cars, levels and best times are never lost.
+  const SOLO = ['blackjack', 'roulette', 'craps', 'mines', 'chicken', 'crash', 'race', 'barn', 'pit'].map(k => 'frigate-' + k);
+  function join(S, L, base, mine) {                // no base means this device is new here, and "mine" says to keep its balance
+    const o = {}, s = parse(S['frigate-bank']), l = parse(L['frigate-bank']), pick = k => base ? hash(L[k]) === (base.h[k] || 0) ? S[k] : hash(S[k]) === (base.h[k] || 0) ? L[k] : S[k] ?? L[k] : mine ? L[k] ?? S[k] : S[k] ?? L[k]; let twice = false;
+    for (const k of Object.keys({ ...S, ...L })) { const v = pick(k); if (v !== undefined) o[k] = v; if (base && SOLO.includes(k) && hash(L[k]) !== (base.h[k] || 0) && hash(S[k]) !== (base.h[k] || 0)) twice = true; }
+    let by = base ? (l.bal || 0) - base.bal : 0; if (twice && by > 0) by = 0;      // both devices may have finished the same bet, and it pays once
+    const b = mine ? l : s; o['frigate-bank'] = JSON.stringify({ ...b, bal: Math.max(0, Math.round((b.bal || 0) + by)), best: Math.max(s.best || 0, l.best || 0), refills: Math.max(0, (b.refills || 0) + (base ? (l.refills || 0) - base.refills : 0)), lvl: Math.max(s.lvl | 0, l.lvl | 0) });
+    for (const [k, v] of Object.entries(L)) { if (k.startsWith('frigate-own-')) o[k] = v; if (k.startsWith('frigate-best-')) o[k] = S[k] ? String(Math.min(+S[k], +v)) : v; }
+    for (const k of ['frigate-drag', 'frigate-drag-keep']) { const a = parse(S[k]), c = parse(L[k]); if (!o[k] && !S[k] && !L[k]) continue; const r = parse(o[k]), t = { ...a.times }; for (const i in c.times) t[i] = t[i] ? Math.min(t[i], c.times[i]) : c.times[i]; o[k] = JSON.stringify({ ...r, own: [...new Set([...(a.own || []), ...(c.own || [])])], times: t, ...(k === 'frigate-drag' && Object.keys(t).length ? { top: Math.min(...Object.values(t)) } : {}), runs: Math.max(a.runs || 0, c.runs || 0), wins: Math.max(a.wins || 0, c.wins || 0) }); }
+    if (S['frigate-hourly'] || L['frigate-hourly']) o['frigate-hourly'] = String(Math.max(+S['frigate-hourly'] || 0, +L['frigate-hourly'] || 0));
+    if (!base && S['frigate-me']) o['frigate-me'] = S['frigate-me']; return o;
+  }
+  const apply = o => { for (const k of Object.keys(collect())) if (!(k in o)) put(k, null); for (const k in o) put(k, o[k]); put(TURN, rnd(8)); };
+
+  // ---- Talking to the database. Every save has a number, and only the next number up is accepted, so an old copy can't land on a new one.
+  let state = 'off', busy = false, wait = 0, fails = 0, told = () => {}; const set = s => { state = s; told(s); };
+  const url = DB + '/.json?print=silent&x-http-method-override=PATCH', quick = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+  const fetchAt = async (code, part = '') => { const r = await fetch(`${DB}/saves/${code}${part}.json`, { cache: 'no-store', signal: quick(4500) }); if (!r.ok) throw r.status; return r.json(); };
+  const load = async code => { const c = await fetchAt(code); if (!c) return null; const s = parse(c.s); return { v: c.v, t: c.t, k: s.k || {}, last: s.last || {} }; };
+  function draft(l) {                              // the next save to send, noted down first so we know it if the answer never comes back
+    const k = collect(), n = rnd(8), v = l.v + 1; l.pend = [...(l.pend || []), { n, v, base: baseOf(k) }].slice(-6); put(LINK, l); return { n, v, body: JSON.stringify({ ['saves/' + l.code]: { s: JSON.stringify({ k, last: { ...l.last, [l.dev]: n } }), v, d: l.dev, t: NOW } }) };
+  }
+  function landed(l, v, n, base, last) { l.v = v; l.base = base; l.last = { ...last, [l.dev]: n }; l.pend = (l.pend || []).filter(p => p.v > v); put(LINK, l); }
+  async function push() {                          // true when it's saved
+    const l = live(); if (!l) return false; const p = draft(l); let r; try { r = await fetch(url, { method: 'POST', body: p.body, signal: quick(9000) }); } catch { return false; }
+    if (!r.ok) return false; const m = live(); if (m && m.code === l.code && p.v > m.v) { const q = (m.pend || []).find(x => x.n === p.n); if (q) landed(m, p.v, p.n, q.base, m.last); } return true;
+  }
+  async function newer() {                         // the shared save, if another device has changed it since we last did
+    const l = live(); if (!l) return null; const v = await fetchAt(l.code, '/v'); if (v === l.v) return null; const c = await load(l.code); if (!c) { l.v = 0; put(LINK, l); return null; }
+    const m = live(); if (!m || m.code !== l.code) return null; const p = (m.pend || []).find(x => x.n === c.last[m.dev]); if (p && p.v > m.v) landed(m, p.v, p.n, p.base, c.last); return c.v === live().v ? null : c;
+  }
+  function take(c, from) { const l = live(), o = join(c.k, from, l.base); frozen = true; apply(o); put(LINK, { ...l, v: c.v, base: baseOf(c.k), last: c.last, pend: [] }); }
+
+  // ---- The screen that covers a game while its save is fetched, or once another device takes over
+  let shade = null, cover = false; const stop = e => { if (cover && e.type === 'click' && shade && e.target.closest && e.target.closest('#otherdevice button')) { e.stopImmediatePropagation(); location.reload(); } else if (cover && !(e.target.closest && e.target.closest('#otherdevice, header'))) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } };
+  for (const t of ['pointerdown', 'click', 'keydown', 'submit']) addEventListener(t, stop, true);
+  function show(text, button) {
+    if (!shade) { shade = document.createElement('div'); shade.id = 'otherdevice'; shade.setAttribute('role', 'alertdialog'); shade.style.cssText = 'position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1.5rem;background:rgba(12,14,17,.93);color:#fff;text-align:center;font:600 1.2rem/1.4 Barlow,system-ui,sans-serif'; document.body.append(shade); }
+    const p = document.createElement('p'); p.textContent = text; shade.replaceChildren(p); if (button) { const b = document.createElement('button'); b.textContent = button; b.style.cssText = 'font:700 1.25rem/1 "Barlow Condensed","Arial Narrow",sans-serif;min-height:3rem;padding:0 1.3rem;border:0;border-radius:.4rem;background:#ffb21a;color:#1d1503;cursor:pointer'; shade.append(b); b.focus(); }
+  }
+  const hide = () => { cover = false; if (shade) shade.remove(); shade = null; };
+  function lose() { if (state === 'lost') return; set('lost'); frozen = !POKER; cover = true; if (es) es.close(); es = null; show('You\'re playing on another device.', 'Play here instead'); }      // poker keeps running, or chips on the table would go missing
+
+  async function begin() {
+    const l = live(); if (!l) return; set('load'); cover = true; const slow = setTimeout(() => { if (state === 'load') show('Getting your save...'); }, 350);
+    try {
+      let c = await newer(); for (let i = 0; c && i < 4; i++) { take(c, i || POKER ? collect() : start); if (await push()) break; c = await newer(); if (!c) break; }
+      if (frozen) return location.reload(); set('ok'); listen();
+    } catch (e) { if (frozen) return location.reload(); set(e === 401 ? 'shut' : 'away'); } finally { clearTimeout(slow); if (!frozen) hide(); }
+  }
+  async function look() {                          // has anyone else taken over?
+    if (busy || !live() || ['off', 'lost', 'load'].includes(state)) return; busy = true;
+    try { if (await newer()) lose(); else { set('ok'); listen(); if (dirty(live()) && Date.now() >= wait) { if (await push()) { fails = 0; wait = 0; } else { wait = Date.now() + Math.min(6e4, 3000 * 2 ** ++fails); if (await newer()) lose(); } } } } catch (e) { set(e === 401 ? 'shut' : 'away'); wait = Date.now() + 1e4; } finally { busy = false; }
+  }
+  let es = null; function listen() { if (es || document.hidden || !window.EventSource || state !== 'ok') return; const l = live(); es = new EventSource(`${DB}/saves/${l.code}/d.json`); es.addEventListener('put', e => { const d = parse(e.data).data; if (d && d !== l.dev) look(); }); }
+  setInterval(() => { const l = live(); if (l && (state === 'ok' && dirty(l) || state === 'away' || state === 'shut') && Date.now() >= wait) look(); }, 3000);
+  function leave() { const l = live(); if (!l || state !== 'ok' || !navigator.sendBeacon) return; const k = collect(), top = (l.pend || [])[(l.pend || []).length - 1]; if (dirty(l, k) && !(top && JSON.stringify(top.base) === JSON.stringify(baseOf(k)))) navigator.sendBeacon(url, draft(l).body); }
+  addEventListener('online', () => { wait = 0; look(); }); addEventListener('pagehide', leave); document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); if (es) es.close(); es = null; } else look(); });
+  addEventListener('pageshow', e => { if (e.persisted && live()) location.reload(); }); addEventListener('storage', e => { if (e.key === TURN) { frozen = true; location.reload(); } });
+
+  // ---- What the garage uses
+  const WORDS = 'SALTY PEANUT NUGGET DIZZY GUS BOSS CHIP HONK GOOSE FRIGATE TURBO NITRO PISTON CLUTCH DIESEL MUFFLER GASKET TORQUE BUMPER DRIFT TARP HEARSE WAGON ROCKET PICKLE WAFFLE TACO NOODLE BISCUIT PRETZEL'.split(' ');
+  const clean = s => { const m = String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').match(/^([A-Z]{3,8})(\d{4})$/); return m ? m[1] + '-' + m[2] : null; };
+  async function create() {
+    for (let i = 0; i < 5; i++) {
+      const code = `${WORDS[Math.floor(Math.random() * WORDS.length)]}-${String(Math.floor(Math.random() * 1e4)).padStart(4, '0')}`; if (await fetchAt(code, '/v')) continue;
+      put(LINK, { code, dev: rnd(8), v: 0, base: { bal: 0, refills: 0, h: {} }, last: {}, pend: [] }); if (await push()) { set('ok'); listen(); return code; } put(LINK, null);
+    } throw 0;
+  }
+  async function enter(c, code, mine) {            // c is what load(code) gave
+    const old = collect(), o = join(c.k, old, null, mine), was = parse(old['frigate-me']), me = parse(o['frigate-me']); if (!get(OLD)) put(OLD, old); frozen = true; apply(o); put(LINK, { code, dev: rnd(8), v: c.v, base: baseOf(c.k), last: c.last, pend: [] }); await push();
+    if (was.id && was.key && was.id !== me.id) try { await fetch(url, { method: 'POST', body: JSON.stringify({ ['keys/' + was.id]: { s: was.key, n: NOW }, ['players/' + was.id]: null }), signal: quick(4000) }); } catch {}      // one person, one row on the leaderboard
+    put('frigate-sent', null); location.reload();
+  }
+  function part(undo) { const o = undo && get(OLD); frozen = true; if (es) es.close(); put(LINK, null); if (o) apply(o); put(OLD, null); put('frigate-sent', null); put(TURN, rnd(8)); location.reload(); }
+  const ready = () => { begin(); }; if (document.readyState === 'loading') addEventListener('DOMContentLoaded', ready); else ready();
+  return { get code() { return (live() || {}).code || ''; }, get state() { return state; }, get undo() { return !!get(OLD); }, set onstate(f) { told = f; }, DB, clean, load, create, enter, part, bank: k => parse(k['frigate-bank']), cars: k => [...new Set([...(parse(k['frigate-drag']).own || []), ...(parse(k['frigate-drag-keep']).own || [])])].length, collect, join };
+})();
+
 // ---- One bank for every game on the site, kept in this browser.
 const Bank = (() => {
   const KEY = 'frigate-bank', FRESH = 5000; let mem = null;

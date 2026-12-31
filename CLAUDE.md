@@ -23,10 +23,11 @@ Live: https://austinleowork.github.io/frigate-calc/
 
 ## Shared code
 
-Two blocks are copied word for word into the game pages. Change one copy, then run `python3 tools/sync_shared.py`.
+Three blocks are copied word for word into the game pages. Change one copy, then run `python3 tools/sync_shared.py`.
 
 | Block | Edit it in | Copied to |
 |---|---|---|
+| `const Sync` (one save on several devices) | `garage.html` | every page that uses chips |
 | `const Bank` (balance, levels, looks, one-tab lock) | `garage.html` | every page that uses chips |
 | `const Board` script (sends your score) | `blackjack.html` | the games, except poker, which has its own |
 
@@ -37,6 +38,7 @@ Two blocks are copied word for word into the game pages. Change one copy, then r
 ## What is saved in each browser
 
 - `frigate-bank`: `{bal, best, refills, lvl}`. New players start with 5,000 and can refill when broke. `lvl` is the bought level, 0 to 12.
+- `frigate-link` (the device code) and `frigate-before-link` (what a device had before it was linked, for Undo).
 - `frigate-look` (felt and card back), `frigate-me` (leaderboard name and key), `frigate-poker` (poker buy-in receipt), `frigate-drag-keep` and `frigate-drag` (cars and drag races), and one `frigate-<game>` key per game.
 - **Don't rename or reshape these.** Friends have billions and cars saved there, and nothing on a server can bring them back.
 
@@ -52,9 +54,20 @@ Bought in the garage and kept for good, even when broke. The tables are in `Bank
 
 `pit.html`. Hold and let go to tighten four wheels, fuel up, then leave on green. Rival stop times decide your place, and loose wheels or low fuel can end the race. The rules sit between `The rules of a pit stop` and `end of rules`. After changing any of them, run `node tests/pit_odds.js`, which plays it with made-up players from clumsy to very good. The clock starts with the player's first hold, not when they bet. Sunday Cup is meant to be friendly: a casual player loses only a little there and a good one comes out ahead. In the other two, a good player should about break even. Each race has a top bet because of that. It is the same for every level.
 
+## Playing on more than one device
+
+Made in the garage under "Play on another device". A code like `SALTY-4821` (no password, on purpose) opens the same save anywhere. The save sits in Firebase under `saves/<code>`.
+
+- Everything in storage that starts with `frigate-` is shared, except the keys in `HERE` (the link itself, poker chips on a table, and a few device settings). New games are covered without doing anything.
+- One device plays at a time. Opening the site on one covers the other with "Play here instead".
+- Each save has a number, and the database only takes the next number up, so an old copy can't replace a newer one.
+- `Sync.join` puts two saves together: balances add up what each device won or lost, and cars, levels and best quarter miles are never lost. A new game that saves a bet in progress goes in its `SOLO` list, so one bet can't pay on two devices.
+- `Sync` must stay above `Bank` in each page, because it has to see the storage before the game changes it.
+- Nobody is linked until they make a code. Without one, nothing is sent.
+
 ## Firebase
 
-- Realtime Database, free plan, no accounts. `players` is the leaderboard, `keys` stops people overwriting each other, `tables` is poker. Scores are on the honor system. That is fine, it's friends.
+- Realtime Database, free plan, no accounts. `players` is the leaderboard, `keys` stops people overwriting each other, `tables` is poker, `saves` is for playing on several devices. Scores are on the honor system. That is fine, it's friends.
 - `firebase-rules.json` is a reference copy. The rules in the Firebase console are the real ones.
 - The database address in the pages is meant to be public. Never commit a private key or a service account.
 - Tests must not write to the real database. The ones here block it or use the fake one in `tests/fake_db.py`.
@@ -73,6 +86,7 @@ The host's browser deals. Other players send moves through `tables`. Each player
 - `python3 tests/boost.py`: the Frigate multiplier, and who sees the new player row.
 - `python3 tests/barn.py`: Barn Find's money, refreshes and two tabs.
 - `python3 tests/pit.py`: Pit Stop's money, played with a real mouse, plus refreshes and two tabs.
+- `python3 tests/devices.py`: one save on two devices, using the fake database. Run it after touching `Sync` or `Bank`.
 - `python3 tests/poker.py`: three players at one table, using the fake database.
 
 Tests that check exact money use a made-up schedule or none, so the real Frigate can't change the result.
