@@ -57,7 +57,7 @@ Bought in the garage and kept for good, even when broke. The tables are in `Bank
 
 ## Mall Stack
 
-`tower.html`. Stop the sliding cubes on top of each other, and cash out whenever. After changing the widths, speeds or payouts, run `node tests/tower_odds.js`, which plays it with made-up humans from clumsy to very good. An average player should reach the top about 1 in 4 on Chill, 1 in 10 on Normal, 1 in 30 on Fast and 1 in 100 on Turbo. It pays players back more than they bet on purpose. The top bet on each speed keeps that small.
+`tower.html`. Stop the sliding cubes on top of each other, and cash out whenever. After changing the widths, speeds or payouts, run `node tests/tower_odds.js`, which plays it with made-up humans from clumsy to very good. An average player should reach the top about 1 in 10 on Normal, 1 in 30 on Fast and 1 in 100 on Turbo. It pays players back more than they bet on purpose. The top bet on each speed keeps that small.
 
 ## Playing on more than one device
 
