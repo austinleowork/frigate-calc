@@ -142,14 +142,14 @@
   <div class="num"><span>Balance</span><strong id="chips"></strong></div>
   <div id="act">
     <div id="betting"><div class="row" id="chiprow"></div><div class="row" style="margin-top:.5rem"><button id="clear">Clear</button><button id="twice">Double bet</button><button id="allin">All in</button><button class="go" id="deal">Deal</button></div></div>
-    <div class="row" id="playing"><button class="go" id="hit">Hit</button><button class="go" id="stand">Stand</button><button id="double">Double</button><button id="split">Split</button></div>
+    <div class="row" id="playing"><button class="go" id="stand">Stand</button><button class="go" id="hit">Hit</button><button id="double">Double</button><button id="split">Split</button></div>
     <div class="row" id="over"><button class="go" id="restart">Refill 5,000</button></div>
   </div>
   <div class="num"><span>Bet</span><strong id="bet"></strong></div>
 </div>
 <div id="foot"><button id="sound"></button></div>
 <details id="how"><summary>Side bets and rules</summary>
-  <p>Tap <b>Brandon's Bounty</b>, <b>Pairs</b> or <b>21+3</b> on the felt, then add chips. Tap your bet circle to go back to your main bet. Side bets are settled right after the deal, before you play your hand, and they stay up for the next hand until you clear them. Each one tops out at 500,000.</p>
+  <p>Tap <b>Brandon's Bounty</b>, <b>Pairs</b> or <b>21+3</b> on the felt, then add chips. Tap your bet circle to go back to your main bet. Side bets are settled right after the deal, before you play your hand, and they stay up for the next hand until you clear them. Each one tops out at 1,000,000.</p>
   <div class="tables"><table><caption>Brandon's Bounty: your first two cards make 20</caption><tr><th>Any 20</th><td>6 to 1</td></tr><tr><th>Pair of kings</th><td>8 to 1</td></tr><tr><th>Suited 20</th><td>10 to 1</td></tr><tr><th>Matched 20, same 10, J or Q twice</th><td>20 to 1</td></tr><tr><th>Suited kings</th><td>30 to 1</td></tr><tr><th>Kings of spades</th><td>100 to 1</td></tr><tr><th>Kings of spades, Gus has blackjack</th><td>1,000 to 1</td></tr></table><table><caption>Perfect Pairs: your first two cards</caption><tr><th>Mixed pair</th><td>6 to 1</td></tr><tr><th>Same color pair</th><td>12 to 1</td></tr><tr><th>Perfect pair, same card twice</th><td>25 to 1</td></tr></table>
   <table><caption>21+3: your two cards plus Gus's face-up card</caption><tr><th>Flush</th><td>5 to 1</td></tr><tr><th>Straight</th><td>10 to 1</td></tr><tr><th>Three of a kind</th><td>30 to 1</td></tr><tr><th>Straight flush</th><td>40 to 1</td></tr><tr><th>Suited three of a kind</th><td>100 to 1</td></tr></table></div>
   <p>Brandon's Bounty hits about 1 hand in 9 and pays back 94.9%. Perfect Pairs hits about 1 hand in 13 and pays back 93.9% over time. 21+3 hits about 1 in 10 and pays back 95.4%. Regular blackjack is a better bet than any of them, as usual.</p>
@@ -196,7 +196,7 @@ const shuffled = () => {
   return d.slice(-60);                             // six decks, fresh every hand; only the top of the shoe is ever needed
 };
 // ---- Side bets, decided by the first three cards face up. Each returns [name, what it pays to 1] or null.
-const SIDEMAX = 500000, isRed = c => c[1] === SUITS[1] || c[1] === SUITS[2], SPOTS = { kb: 'Brandon\'s Bounty', pp: 'Perfect Pairs', tp: '21+3' };
+const SIDEMAX = 1000000, isRed = c => c[1] === SUITS[1] || c[1] === SUITS[2], SPOTS = { kb: 'Brandon\'s Bounty', pp: 'Perfect Pairs', tp: '21+3' };
 const pairUp = (a, b) => a[0] !== b[0] ? null : a[1] === b[1] ? ['Perfect pair', 25] : isRed(a) === isRed(b) ? ['Same color pair', 12] : ['Mixed pair', 6];
 function threeUp(...c) {
   const v = c.map(x => RANKS.indexOf(x[0])).sort((a, b) => a - b), suited = c.every(x => x[1] === c[0][1]), same = v[0] === v[2], run = (v[1] === v[0] + 1 && v[2] === v[1] + 1) || (v[0] === 0 && v[1] === 11 && v[2] === 12);
