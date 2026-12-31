@@ -35,14 +35,27 @@ with sync_playwright() as p:
     for q in(a,B):q.evaluate("document.getElementById('cash').disabled=false;document.getElementById('cash').onclick()");q.wait_for_timeout(200)
     rep('chicken cash twice',bal(a),999000+a.evaluate("Math.floor(1000*pays('Easy',5))"))
   def crash():
-    a,b2,c=two('crash.html');a.evaluate("g.bet=1000;g.bal-=1000;g.round={bet:1000,crash:50,t0:Date.now(),auto:0,cashed:0};save()");a.reload();a.wait_for_timeout(200);B=b2();a.wait_for_timeout(2500);r=[]
-    for q in(a,B):q.evaluate("document.getElementById('go').disabled=false;document.getElementById('go').click()");q.wait_for_timeout(100);r.append(bal(a))
-    rep('crash cash twice %s'%r,r[1],r[0])
+    go="document.getElementById('go').disabled=false;document.getElementById('go').click()"
+    for first in('old','new'):                     # the flight survives a second tab, and only the first cash out pays
+      a,b2,c=two('crash.html');a.evaluate("g.bet=1000;press();g.round.crash=50;save()");B=b2();a.wait_for_timeout(2000)
+      if not B.evaluate("phase=='fly'"):bad.append('crash flight');print('BROKEN crash flight did not survive a second tab')
+      x,y=(a,B) if first=='old' else (B,a);x.evaluate(go);won=bal(a)
+      if won<=1000000:bad.append('crash cash');print('BROKEN crash cash out did not pay',won)
+      y.wait_for_timeout(200);y.evaluate(go);y.wait_for_timeout(100);rep('crash cash twice, %s tab first (won %d)'%(first,won-999000),bal(a),won)
+      if bal(a)!=won:bad.append('crash balance');print('BROKEN crash balance moved',bal(a))
+      c.close()
+    a,b2,c=two('crash.html');a.evaluate("g.bet=1000;press();g.round.crash=1.5;g.round.t0=Date.now()-60000;phase='idle';save()");a.reload();a.wait_for_timeout(300);rep('crash blew up while away',bal(a),999000)
+  def race():
+    a,b2,c=two('race.html');a.evaluate("g.bet=1000;press();w.t=60");m=bal(a);B=b2();B.wait_for_timeout(200)
+    for q in(a,B):q.evaluate("if(phase=='race')cash()");q.wait_for_timeout(200)
+    rep('race cash after a second tab (bet left %d)'%m,bal(a),999000)
+    a,b2,c=two('race.html');a.evaluate("g.bet=1000;press();w.t=60;cash()");won=bal(a)
+    if won<=1000000:bad.append('race cash');print('BROKEN race cash out did not pay',won)
   def bj():
     a,b2,c=two('blackjack.html');a.evaluate("g.bet=1000;g.chips-=1000;g.phase='play';g.at=0;g.hands=[{c:[['10','♠'],['K','♥']],stake:1000}];g.dealer=[['10','♦'],['7','♣']];g.deck=shuffled();save();still();ui()");B=b2();r=[]
     for q in(a,B):
       q.evaluate("document.getElementById('stand').disabled=false;act(stand)");q.wait_for_timeout(3500);r.append(bal(a))
     rep('blackjack win twice %s'%r,r[1],r[0])
-  for n,f in dict(roulette=roul,craps=crp,mines=mine,chicken=chick,crash=crash,blackjack=bj).items():t(n,f)
+  for n,f in dict(roulette=roul,craps=crp,mines=mine,chicken=chick,crash=crash,race=race,blackjack=bj).items():t(n,f)
 srv.kill()
 sys.exit(1 if bad else 0)

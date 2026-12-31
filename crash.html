@@ -68,7 +68,7 @@
   <details><summary>How it works and the odds</summary>
     <p>Bet, launch, and cash out before the frigate blows up. You get your bet times the number on screen. <b>Half</b> (or the H key) pays out half your bet and lets the other half keep flying, once per launch. Auto cash out then applies to what's left. The crash point is picked before launch, and your last flights don't change the next one.</p>
     <table id="odds"></table>
-    <p>About 1 launch in 34 blows up on the pad, and you get half your bet back when it does. Every cash-out point pays back about 99.5% over time, so there's no secret best number. Cashing out in halves doesn't change that. If you close the page mid-flight without auto cash out, whatever is still flying is gone.</p>
+    <p>About 1 launch in 34 blows up on the pad, and you get half your bet back when it does. Every cash-out point pays back about 99.5% over time, so there's no secret best number. Cashing out in halves doesn't change that. If you close the page mid-flight, the ship keeps going without you. Come back before it blows and you can still cash out.</p>
   </details>
 </main>
 <script>
@@ -168,8 +168,9 @@ function press() {
   if (phase === 'fly') { log(g.round.crash); g.round = null; engine(false); }
   launch();
 }
-// Left mid-flight last time? Settle it now.
-if (g.round) { const r = g.round; if (!r.cashed && r.auto && r.auto <= r.crash) { cash(r.auto); say(`While you were gone, auto cash out paid ${n(r.prize)}.`); } else if (!r.cashed) { const back = salvage(r); say(back ? `It blew up on the pad. You got half back: ${n(back)}.` : `You jumped ship mid-flight, so ${n(rest(r))} went down with it.${r.half ? ` You kept the ${n(r.banked)} you'd banked.` : ''}`); } log(r.crash); g.round = null; save(); }
+// Refreshed, or opened a second tab mid-flight? The ship is still up there. If it already blew, settle it now.
+if (g.round && Date.now() - g.round.t0 < timeOf(g.round.crash) * 1000) { phase = 'fly'; say(g.round.cashed ? 'You\'re already out. The ship is still going.' : 'Your ship is still flying. Cash out before it blows.'); }
+else if (g.round) { const r = g.round; if (!r.cashed && r.auto && r.auto <= r.crash) { cash(r.auto); say(`While you were gone, auto cash out paid ${n(r.prize)}.`); } else if (!r.cashed) { const back = salvage(r); say(back ? `It blew up on the pad. You got half back: ${n(back)}.` : `It blew up at ${x2(r.crash)} while you were gone. You lose ${n(rest(r))}.${r.half ? ` You kept the ${n(r.banked)} you'd banked.` : ''}`); } log(r.crash); g.round = null; save(); }
 
 // ---- Sound, all synthesized
 let ac = null, master = null, drone = null;

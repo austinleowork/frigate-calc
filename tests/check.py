@@ -11,7 +11,7 @@ srv=subprocess.Popen([sys.executable,"-m","http.server","8331","-d",ROOT],stderr
 pages=sorted(os.path.basename(x) for x in glob.glob(ROOT+'/*.html'))
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get("CHROME") or None,args=["--no-sandbox"]);bad=0;links=set()
-  for nm,w,h in(("desktop",1456,833),("phone",390,844)):
+  for nm,w,h in(("desktop",1456,833),("austin",1200,800),("phone",390,844)):
     for bal in (30000000,0):
       c=b.new_context(viewport={"width":w,"height":h});c.route("**/*googleapis*/**",lambda r:r.abort());c.route("**/*firebaseio*/**",lambda r:r.fulfill(status=200,headers={"access-control-allow-origin":"*"},content_type="application/json",body="{}"));g=c.new_page();er=[];g.on("pageerror",lambda e:er.append(str(e)));g.goto(U+"calc.html");g.evaluate("b=>localStorage['frigate-bank']=JSON.stringify({bal:b,best:30000000,refills:3})",bal)
       for f in pages:
@@ -25,7 +25,7 @@ with sync_playwright() as p:
         if re.search(r'\bNaN\b|undefined|\[object',x['txt']):prob.append('junk text')
         if prob:bad+=1;print(nm,bal,f,prob)
       c.close()
-  print(len(pages),'pages x 4, problems:',bad,'| missing links:',[l for l in links if l not in pages],'| never linked:',[f for f in pages if f not in links and f!='index.html'])
+  print(len(pages),'pages x 6, problems:',bad,'| missing links:',[l for l in links if l not in pages],'| never linked:',[f for f in pages if f not in links and f!='index.html'])
 srv.kill()
 sys.path.insert(0, ROOT + '/tools'); from sync_shared import stale
 old = stale(); print('shared code:', old or 'matches on every page'); sys.exit(1 if bad or old else 0)
