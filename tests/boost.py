@@ -26,7 +26,7 @@ PLAYS = {
   'baccarat': ("Math.random=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);g.bets.P=10000;ui();deal();quick=true", 9000),
 }
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--no-sandbox"])
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--no-sandbox", "--host-resolver-rules=MAP *.firebaseio.com 127.0.0.1:1", "--no-proxy-server"])
     def page(up, size=(1200, 800), bal=1000000):
         c = b.new_context(viewport={"width": size[0], "height": size[1]})
         c.route("**/*", lambda r: r.fulfill(status=200, content_type="application/json", body=sched(up)) if 'schedule.json' in r.request.url else r.continue_() if 'localhost' in r.request.url else r.abort())

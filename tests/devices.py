@@ -11,7 +11,7 @@ def ok(c, m):
     if not c: bad.append(m)
 with sync_playwright() as p:
     # Goodbye messages skip the test's own blocking, so the real database is cut off in the browser itself
-    b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--no-sandbox", "--host-resolver-rules=MAP *.firebaseio.com 127.0.0.1:1", "--proxy-bypass-list=*.firebaseio.com"])
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--no-sandbox", "--host-resolver-rules=MAP *.firebaseio.com 127.0.0.1:1", "--no-proxy-server"])
     def device(bal, size=(1200, 800), **more):
         c = b.new_context(viewport={"width": size[0], "height": size[1]}); keep = {'frigate-bank': json.dumps({"bal": bal, "best": bal, "refills": 0, "lvl": more.pop('lvl', 0)}), **{'frigate-' + k.replace('_', '-'): v if isinstance(v, str) else json.dumps(v) for k, v in more.items()}}
         c.add_init_script("window.SAVE_DB='http://localhost:8573';if(!localStorage['frigate-bank'])Object.assign(localStorage,%s)" % json.dumps(keep)); c.route("**/*", lambda r: r.continue_() if 'localhost' in r.request.url else r.abort()); return c
