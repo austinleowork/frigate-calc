@@ -1,6 +1,6 @@
 # austin and brandons frigate calc (calc is short for calculator)
 
-A joke site for a few friends. The front page says whether the ARC Raiders Frigate is on in NA and EU. Behind the words are 22 hidden mini games, most sharing one fake-chip balance. No real money, ever.
+A joke site for a few friends. The front page says whether the ARC Raiders Frigate is on in NA and EU. Behind the words are 23 hidden mini games, most sharing one fake-chip balance. No real money, ever.
 
 Live: https://austinleowork.github.io/frigate-calc/
 
@@ -27,11 +27,12 @@ Two blocks are copied word for word into the game pages. Change one copy, then r
 
 | Block | Edit it in | Copied to |
 |---|---|---|
-| `const Bank` (balance, levels, looks, one-tab lock) | `garage.html` | all 22 pages that use chips |
+| `const Bank` (balance, levels, looks, one-tab lock) | `garage.html` | every page that uses chips |
 | `const Board` script (sends your score) | `blackjack.html` | the games, except poker, which has its own |
 
 - `Bank.link(g, 'bal')` joins a game's state to the shared balance. It also takes over `g.best` and `g.refills`, so never use those two names for a game's own records.
-- `Bank.solo(KEY)` allows one tab at a time. Any game that saves a bet in progress needs it, or the same bet can pay twice from two tabs. Blackjack, roulette, craps, mines, chicken, crash and race use it.
+- `Bank.solo(KEY)` allows one tab at a time. Any game that saves a bet in progress needs it, or the same bet can pay twice from two tabs. Blackjack, roulette, craps, mines, chicken, crash, race and Barn Find use it.
+- `Bank.win(profit)` is the Frigate multiplier: while the Frigate is up in NA or EU, profit pays 1.2x (`BOOST`). Every chip game calls it once, when the player sees the result, with what they won minus what they bet. It does nothing on a loss. Poker is left out on purpose, because friends could pass chips back and forth.
 
 ## What is saved in each browser
 
@@ -42,6 +43,10 @@ Two blocks are copied word for word into the game pages. Change one copy, then r
 ## Levels
 
 Bought in the garage and kept for good, even when broke. The tables are in `Bank`: `NAMES`, `PRICE`, `GIFTS` (hourly claim), `TOPS` (top bet on the slots and Loot Drop), `BIG` (bigger chips), `FELTS` and `BACKS`. The rank badges are drawn in `garage.html`.
+
+## Barn Find
+
+`barn.html`. Bid against Gus and The Boss on a car under a tarp. The rules sit between `What can be under the tarp` and `end of rules`. After changing any of them, run `node tests/barn_odds.js`, which works out perfect play exactly. It should stay a little above zero (about 7% of the sale size now), and careless play should lose. Salty the peanut drives the Peanut Mobile there, and shows up in the Highway traffic and the Derby infield just for looks.
 
 ## Firebase
 
@@ -61,7 +66,11 @@ The host's browser deals. Other players send moves through `tables`. Each player
 - `python3 tests/check.py`: every page on desktop and phone, rich and broke. Errors, sideways scrolling, links, and whether the shared code matches.
 - `python3 tests/levels.py`: buying levels and what they unlock.
 - `python3 tests/two_tabs.py`: the same bet can't pay twice.
+- `python3 tests/boost.py`: the Frigate multiplier, and who sees the new player row.
+- `python3 tests/barn.py`: Barn Find's money, refreshes and two tabs.
 - `python3 tests/poker.py`: three players at one table, using the fake database.
+
+Tests that check exact money use a made-up schedule or none, so the real Frigate can't change the result.
 
 The tests save screenshots in a `frigate-shots` folder in the system's temp folder. Set `CHROME` to a browser's path to use that one instead of Playwright's.
 
