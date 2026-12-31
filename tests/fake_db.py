@@ -21,7 +21,7 @@ def sub(v,now):
 def allowed(old,new,p,now):
   if p[0] in('players','keys'):return len(p)==2
   if p[0]=='saves':
-    o=old.get('saves',{}).get(p[1]);s=new.get('saves',{}).get(p[1]);return len(p)==2 and bool(re.fullmatch('[A-Z]{3,8}-[0-9]{4}',p[1])) and s is not None and s['v']==(o['v']+1 if o else 1) and set(s)=={'s','v','d','t'} and len(s['s'])<200000 and bool(re.fullmatch('[a-z0-9]{8}',s['d'])) and s['t']==now
+    o=old.get('saves',{}).get(p[1]);s=new.get('saves',{}).get(p[1]);return len(p)==2 and bool(re.fullmatch('[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}',p[1])) and s is not None and s['v']==(o['v']+1 if o else 1) and set(s)=={'s','v','d','t'} and len(s['s'])<200000 and bool(re.fullmatch('[a-z0-9]{8}',s['d'])) and s['t']==now
   if p[0]!='tables' or len(p)<3 or not re.fullmatch('[A-Z2-9]{5}',p[1]):return False
   o=old.get('tables',{}).get(p[1],{});n=new['tables'][p[1]]
   if p[2]=='own':

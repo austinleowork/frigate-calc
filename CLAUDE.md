@@ -56,7 +56,7 @@ Bought in the garage and kept for good, even when broke. The tables are in `Bank
 
 ## Playing on more than one device
 
-Made in the garage under "Play on another device". A code like `SALTY-4821` (no password, on purpose) opens the same save anywhere. The save sits in Firebase under `saves/<code>`.
+Made in the garage under "Play on another device". A random 12 letter code like `K7QM-4XWP-9RTD` (no password, on purpose) opens the same save anywhere. The save sits in Firebase under `saves/<code>`.
 
 - Everything in storage that starts with `frigate-` is shared, except the keys in `HERE` (the link itself, poker chips on a table, and a few device settings). New games are covered without doing anything.
 - One device plays at a time. Opening the site on one covers the other with "Play here instead".

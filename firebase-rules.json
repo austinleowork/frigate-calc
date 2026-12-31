@@ -107,7 +107,7 @@
       "$c": {
         ".read": true,
         ".write": "newData.exists() && newData.child('v').val() === (data.exists() ? data.child('v').val() + 1 : 1)",
-        ".validate": "$c.matches(/^[A-Z]{3,8}-[0-9]{4}$/) && newData.hasChildren(['s', 'v', 'd', 't'])",
+        ".validate": "$c.matches(/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/) && newData.hasChildren(['s', 'v', 'd', 't'])",
         "s": {
           ".validate": "newData.isString() && newData.val().length < 200000"
         },
