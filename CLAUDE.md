@@ -54,6 +54,10 @@ Bought in the garage and kept for good, even when broke. The tables are in `Bank
 
 `pit.html`. Hold and let go to tighten four wheels, fuel up, then leave on green. Rival stop times decide your place, and loose wheels or low fuel can end the race. The rules sit between `The rules of a pit stop` and `end of rules`. After changing any of them, run `node tests/pit_odds.js`, which plays it with made-up players from clumsy to very good. The clock starts with the player's first hold, not when they bet. Sunday Cup is meant to be friendly: a casual player loses only a little there and a good one comes out ahead. In the other two, a good player should about break even. Each race has a top bet because of that. It is the same for every level.
 
+## Mall Stack
+
+`tower.html`. Stop the sliding cubes on top of each other, and cash out whenever. After changing the widths, speeds or payouts, run `node tests/tower_odds.js`, which plays it with made-up humans from clumsy to very good. An average player should reach the top about 1 in 4 on Chill, 1 in 10 on Normal, 1 in 30 on Fast and 1 in 100 on Turbo. It pays players back more than they bet on purpose. The top bet on each speed keeps that small.
+
 ## Playing on more than one device
 
 Made in the garage under "Play on another device". A random 12 letter code like `K7QM-4XWP-9RTD` (no password, on purpose) opens the same save anywhere. The save sits in Firebase under `saves/<code>`.

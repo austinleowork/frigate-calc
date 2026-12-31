@@ -52,7 +52,7 @@
   <div class="foot"><span></span><button id="sound"></button></div>
   <details><summary>How it works</summary>
     <p><b>Controls:</b> click or tap the machine, hit the big button, or press Space or W to stop the cubes. C cashes out.</p>
-    <p><b>Stacking:</b> stop each row on top of the last one. Cubes hanging over the side fall off, and your next row is only as wide as what's left. You start with 4 cubes, get at most 3 from row 3, 2 from row 6 and just 1 from row 9. It starts slow and speeds up as you climb. Miss completely and the bet is gone. Cash out between rows whenever you like.</p>
+    <p><b>Stacking:</b> stop each row on top of the last one. Cubes hanging over the side fall off, and your next row is only as wide as what's left. You start with 4 cubes, get at most 3 from row 3, 2 from row 8 and just 1 on the very top row. It starts slow and speeds up as you climb. Miss completely and the bet is gone. Cash out between rows whenever you like.</p>
     <p><b>Is it rigged?</b> No. Real machines are famous for quietly refusing to let you win. This one stops exactly where you see the cubes when you press. The motor is old, though: hops aren't perfectly even, and it's worse at higher speeds, so nobody can play it on rhythm alone.</p>
     <p><b>What it pays back:</b> it depends on you. This is a skill game, so if you're good, you'll come out ahead. That's why easier speeds have a lower max bet. Tip: the trick is pressing a beat early. If you wait until the cubes line up, you're already late.</p>
     <p><b>Leaving:</b> close the page mid-game and the machine cashes you out for whatever you've stacked.</p></details>
@@ -213,13 +213,13 @@ const Bank = (() => {
   };
 })();
 // ---- The machine. Seven columns, twelve rows. A strip of cubes hops side to side; stop it over the row below and whatever hangs off is gone.
-const COLS = 7, ROWS = 12, WIDEST = [4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 1];
+const COLS = 7, ROWS = 12, WIDEST = [4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 1];
 // slow and fast are seconds per hop on the bottom and top rows. "uneven" is how much the old motor wanders from hop to hop, more so near the top.
 const LEVELS = {
-  Chill: { slow: .32, fast: .085, uneven: .26, max: 50000, pays: [0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.4, 2, 3, 5] },
-  Normal: { slow: .27, fast: .07, uneven: .3, max: 100000, pays: [0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.3, 1.6, 2.5, 4.5, 9] },
-  Fast: { slow: .21, fast: .058, uneven: .34, max: 250000, pays: [0.8, 0.9, 1, 1.05, 1.1, 1.15, 1.25, 1.4, 2, 3.8, 8, 20] },
-  Turbo: { slow: .16, fast: .047, uneven: .38, max: 500000, pays: [0.7, 0.85, 1, 1.05, 1.1, 1.2, 1.35, 1.7, 3, 7, 18, 60] } };
+  Chill: { slow: .32, fast: .15, uneven: .26, max: 50000, pays: [0.9, 1, 1.05, 1.1, 1.2, 1.3, 1.4, 1.6, 1.9, 2.4, 3.2, 5] },
+  Normal: { slow: .27, fast: .12, uneven: .3, max: 100000, pays: [0.9, 1, 1.05, 1.15, 1.25, 1.4, 1.6, 1.9, 2.5, 3.5, 5, 9] },
+  Fast: { slow: .21, fast: .095, uneven: .34, max: 250000, pays: [0.8, 0.95, 1.05, 1.2, 1.35, 1.6, 2, 2.6, 3.7, 6, 10, 20] },
+  Turbo: { slow: .16, fast: .075, uneven: .38, max: 500000, pays: [0.7, 0.9, 1.1, 1.3, 1.6, 2, 2.8, 4.2, 7, 13, 25, 60] } };
 const beat = (l, r) => l.slow + (l.fast - l.slow) * (r / (ROWS - 1)) ** .6;
 const hop = (l, r, rnd) => beat(l, r) * (1 + (rnd() * 2 - 1) * l.uneven * 1.732 * Math.min(1, .3 + r / 10));
 function nextRow(t, rnd) { const r = t.rows.length, below = t.rows[r - 1], w = Math.min(below ? below.w : 4, WIDEST[r]); t.cur = { r, w, x: Math.floor(rnd() * (COLS - w + 1)), dir: rnd() < .5 ? -1 : 1, left: hop(LEVELS[t.lv], r, rnd) }; return t; }
@@ -322,7 +322,7 @@ function frame() {
   const fast = phase === 'over' && end && end.won ? 10 : 3; for (let i = 0; i < 16; i++) for (const s of [0, 1]) { const on = calm || (i + Math.floor(clock * fast)) % 4 === 0, x = s ? left + cw - 12 : left + 12, y = G.y + 6 + i * (c * ROWS - 12) / 15; if (on) dot(x, y, 9, 'rgba(255,214,110,.3)'); dot(x, y, 4.5, on ? '#fff3b8' : '#223a9c'); }
   for (let r = 0; r < ROWS; r++) { const y = Y(r), hot = r === now; if (hot) { cx.fillStyle = 'rgba(255,255,255,.07)'; cx.fillRect(G.x, y, c * 7, c); } for (let i = 0; i < COLS; i++) box(G.x + i * c + 2, y + 2, c - 4, c - 4, 6, '#17132b');
     const done = r < k, tx = G.x + c * 7 + 46, big = r === ROWS - 1; if (hot) box(G.x + c * 7 + 6, y + 4, 80, c - 8, 8, '#ffd23c'); else if (r === k - 1 && phase !== 'idle' && !lost) box(G.x + c * 7 + 6, y + 4, 80, c - 8, 8, '#1c7a4d'); text(P[r] ? xs(P[r]) : '0x', tx, y + c / 2 + 1, big ? 32 : 26, hot ? '#1d1503' : done && !lost ? '#b9ffd6' : big ? '#ff8ad0' : P[r] >= 1 ? '#e8e4ff' : '#8f88b5', '', 0); }
-  for (const [r, w] of [[5, 2], [8, 1]]) { cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.setLineDash([5, 6]); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(G.x, Y(r) + c); cx.lineTo(G.x + c * 7, Y(r) + c); cx.stroke(); cx.setLineDash([]); if (k <= r) text(w === 1 ? '1 CUBE FROM HERE' : '2 CUBES FROM HERE', G.x + c * 3.5, Y(r) + c / 2, 19, 'rgba(255,255,255,.34)', '', 0); }
+  for (const [r, w] of [2, 1].map(w => [WIDEST.indexOf(w), w])) { cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.setLineDash([5, 6]); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(G.x, Y(r) + c); cx.lineTo(G.x + c * 7, Y(r) + c); cx.stroke(); cx.setLineDash([]); if (k <= r) text(w === 1 ? 'LAST ROW, 1 CUBE' : '2 CUBES FROM HERE', G.x + c * 3.5, Y(r) + c / 2, 19, 'rgba(255,255,255,.34)', '', 0); }
   if (t) { t.rows.forEach((b, r) => { for (let i = 0; i < b.w; i++) cube(G.x + (b.x + i) * c, Y(r), c, CUBE[r], lost ? .5 : 1); if (glow > 0 && r === k - 1) { cx.fillStyle = `rgba(255,255,255,${glow * .6})`; cx.fillRect(G.x + b.x * c, Y(r), b.w * c, c); } }); if (t.cur) { const b = t.rows[k - 1]; if (b) { cx.fillStyle = 'rgba(255,255,255,.1)'; cx.fillRect(G.x + b.x * c, Y(k), b.w * c, c); } for (let i = 0; i < t.cur.w; i++) cube(G.x + (t.cur.x + i) * c, Y(t.cur.r), c, CUBE[t.cur.r]); } }
   else { const f = Math.floor(clock * 2.4); for (let r = 0; r < 7; r++) { const w = WIDEST[r], x = r < f % 9 ? 2 : -1; if (x >= 0) for (let i = 0; i < w; i++) cube(G.x + (x + i) * c, Y(r), c, CUBE[r], .8); } }
   cx.save(); cx.beginPath(); cx.rect(G.x - 6, G.y - 2, c * 7 + 12, c * ROWS + 4); cx.clip(); for (const j of junk) { j.vy += 26 * dt; j.y -= j.vy * dt; j.x += j.vx * dt; j.a += j.s * dt; cube(G.x + j.x * c, Y(0) - j.y * c, c, CUBE[j.r], .9, j.a); } cx.restore(); junk = junk.filter(j => j.y > -2);
