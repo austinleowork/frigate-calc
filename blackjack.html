@@ -28,7 +28,7 @@
   .face.red { color: #c0261f; } .face span { display: block; width: 28px; text-align: center; } .face .s { font-size: 28px; }
   .face .big { position: absolute; right: 9px; bottom: 9px; width: auto; font-size: 68px; line-height: .8; }
   .back { transform: rotateY(180deg); border: 6px solid #fbf7ec; background: repeating-linear-gradient(45deg, #a8323a 0 7px, #8a2530 7px 14px); }
-  .tot { left: 0; top: 0; min-width: 46px; padding: 5px 10px 6px; border-radius: 22px; background: rgba(10,20,16,.86); color: #fff; font: 800 28px/1 var(--head); text-align: center; transition: transform .3s; }
+  .tot { transform-origin: 0 0; left: 0; top: 0; min-width: 46px; padding: 5px 10px 6px; border-radius: 22px; background: rgba(10,20,16,.86); color: #fff; font: 800 28px/1 var(--head); text-align: center; transition: transform .3s; }
   .tot.bust { background: #c0261f; }
   #spot-main { left: -291px; top: 527px; width: 138px; height: 94px; min-height: 0; padding: 0; background: none; border: 0; border-radius: 50%; } #spot-main:disabled, .spot:disabled { opacity: 1; cursor: default; } #room.pick #spot-main.aim { box-shadow: 0 0 0 4px rgba(255,210,122,.85), 0 0 22px rgba(255,190,80,.7); }
   .spot { top: 390px; width: 82px; height: 82px; min-height: 0; padding: 0; border: 3px solid rgba(216,196,108,.75); border-radius: 14px; background: rgba(6,52,36,.55); color: #e9d98a; } #spot-pp { left: -303px; } #spot-tp { left: 221px; } #spot-kb { left: -303px; top: 284px; } #spot-kb b { font-size: 17px; top: 5px; } #spot-kb small { display: block; font-size: 11.5px; line-height: 1; margin-bottom: 2px; } #spot-kb i { top: 46px; }
@@ -125,7 +125,7 @@
 <g transform="translate(232 262)"><path d="M0 18L74 0L112 30L112 66L36 84L0 56Z" fill="#17131b"/><path d="M0 18L74 0L112 30L36 48Z" fill="#3a3340"/><path d="M4 30L30 50V72L4 54Z" fill="#fbf7ec"/></g>
 <path d="M-1600 668Q0 624 1600 668V720H-1600Z" fill="#1a0e08" opacity=".45"/><path d="M-1600 682Q0 638 1600 682V720H-1600Z" fill="url(#rail)"/><path d="M-1600 690Q0 646 1600 690" fill="none" stroke="#a56a43" stroke-width="3" opacity=".7"/>
 <g transform="translate(-440 672)"><ellipse cy="14" rx="48" ry="14" fill="#120a06"/><path d="M-32 -74H32L26 12Q0 22 -26 12Z" fill="#cfe5ea" opacity=".3"/><path d="M-29 -46H29L25 10Q0 19 -25 10Z" fill="#c9761d" opacity=".88"/><rect x="-18" y="-44" width="22" height="22" rx="4" fill="#fff" opacity=".45" transform="rotate(12 -8 -34)"/><ellipse cy="-74" rx="32" ry="8" fill="none" stroke="#e8f5f8" stroke-width="3" opacity=".8"/></g>
-</svg><div id="bank" class="stack"></div><div id="betstack" class="stack"></div><div id="betstack2" class="stack"></div><div id="paystack" class="stack"></div><button id="spot-main" aria-label="Put chips on your main bet"></button><button class="spot" id="spot-kb"><b><small>BRANDON'S</small>BOUNTY</b><i></i><span class="pileup"></span><em></em></button><button class="spot" id="spot-pp"><b>PAIRS</b><i></i><span class="pileup"></span><em></em></button><button class="spot" id="spot-tp"><b>21+3</b><i></i><span class="pileup"></span><em></em></button><div id="cards"></div><div id="dt" class="tot" hidden></div><div id="pt" class="tot" hidden></div><div id="pt2" class="tot" hidden></div><div id="bubble" aria-live="polite"></div><div id="pop" aria-hidden="true"></div></div></div>
+</svg><div id="bank" class="stack"></div><div id="betstack" class="stack"></div><div id="betstack2" class="stack"></div><div id="betstack3" class="stack"></div><div id="betstack4" class="stack"></div><div id="paystack" class="stack"></div><button id="spot-main" aria-label="Put chips on your main bet"></button><button class="spot" id="spot-kb"><b><small>BRANDON'S</small>BOUNTY</b><i></i><span class="pileup"></span><em></em></button><button class="spot" id="spot-pp"><b>PAIRS</b><i></i><span class="pileup"></span><em></em></button><button class="spot" id="spot-tp"><b>21+3</b><i></i><span class="pileup"></span><em></em></button><div id="cards"></div><div id="dt" class="tot" hidden></div><div id="pt" class="tot" hidden></div><div id="pt2" class="tot" hidden></div><div id="pt3" class="tot" hidden></div><div id="pt4" class="tot" hidden></div><div id="bubble" aria-live="polite"></div><div id="pop" aria-hidden="true"></div></div></div>
 <section id="side" aria-label="Coin flip side bet"><h2>Side action</h2><div id="coin"><div id="cflip"><svg class="cf mini" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="#b97a12"/><circle r="86" fill="#ffcb52"/><circle r="86" fill="none" stroke="#e2a126" stroke-width="5" stroke-dasharray="4 9"/><g transform="translate(0 4) scale(.8)">  <g fill="#2b282f"><circle cx="-60" cy="-52" r="29"/><circle cx="60" cy="-52" r="29"/></g><g fill="#e3a2a6"><circle cx="-62" cy="-56" r="15"/><circle cx="62" cy="-56" r="15"/></g>
   <path d="M0 78C-30 78 -34 50 -56 34C-84 12 -82 -62 0 -66C82 -62 84 12 56 34C34 50 30 78 0 78Z" fill="#a5a3ac"/>
   <path d="M0 74C-26 74 -30 46 -48 30C-72 8 -66 -40 -30 -42C-14 -42 -6 -30 0 -18C6 -30 14 -42 30 -42C66 -40 72 8 48 30C30 46 26 74 0 74Z" fill="#fbf7f0"/>
@@ -153,7 +153,8 @@
 <div id="foot"><button id="sound"></button></div>
 <details id="how"><summary>Side bets and rules</summary>
   <p><b>Free Bet table.</b> Switch tables at the top left between hands. Gus pays for your double on a two-card hard 9, 10 or 11, and for splitting any pair except tens. Win and you get paid on his chips too. Lose and you only lose your own. The catch: when Gus busts with exactly 22, everyone still in gets a push, not a win. Blackjack still pays 3 to 2, and any other double or split costs you the usual.</p>
-  <p>With good play Gus keeps about 0.4% on the regular table and about 1.2% on Free Bet. More fun, slightly more expensive.</p>
+  <p>On both tables you can split again if you catch another match, up to four hands. Split aces get one card each, but another ace can be split too.</p>
+  <p>With good play Gus keeps about 0.4% on the regular table and about 0.7% on Free Bet. More fun, slightly more expensive.</p>
   <p>Tap <b>Brandon's Bounty</b>, <b>Pairs</b> or <b>21+3</b> on the felt, then add chips. Tap your bet circle to go back to your main bet. Side bets are settled right after the deal, before you play your hand, and they stay up for the next hand until you clear them. Each one tops out at 1,000,000.</p>
   <div class="tables"><table><caption>Brandon's Bounty: your first two cards make 20</caption><tr><th>Any 20</th><td>6 to 1</td></tr><tr><th>Pair of kings</th><td>8 to 1</td></tr><tr><th>Suited 20</th><td>10 to 1</td></tr><tr><th>Matched 20, same 10, J or Q twice</th><td>20 to 1</td></tr><tr><th>Suited kings</th><td>30 to 1</td></tr><tr><th>Kings of spades</th><td>100 to 1</td></tr><tr><th>Kings of spades, Gus has blackjack</th><td>1,000 to 1</td></tr></table><table><caption>Perfect Pairs: your first two cards</caption><tr><th>Mixed pair</th><td>6 to 1</td></tr><tr><th>Same color pair</th><td>12 to 1</td></tr><tr><th>Perfect pair, same card twice</th><td>25 to 1</td></tr></table>
   <table><caption>21+3: your two cards plus Gus's face-up card</caption><tr><th>Flush</th><td>5 to 1</td></tr><tr><th>Straight</th><td>10 to 1</td></tr><tr><th>Three of a kind</th><td>30 to 1</td></tr><tr><th>Straight flush</th><td>40 to 1</td></tr><tr><th>Suited three of a kind</th><td>100 to 1</td></tr></table></div>
@@ -239,10 +240,14 @@ function deal() {
   else if (d) finish(0, `Gus has blackjack. You lose ${n(g.bet)}.`, 'lose');
   if (g.sres.lines.length) g.msg = g.sres.lines.map(([w, v]) => `${w}! +${n(v)}.`).join(' ') + ' ' + g.msg;
 }
-function next() {                                  // this hand is finished: on to the other one, or over to Gus
-  const h = cur(), t = total(h.c); g.at++;
-  while (g.at < g.hands.length && total(cur().c) === 21) g.at++;
-  if (g.at < g.hands.length) g.msg = (t > 21 ? `Left hand busts with ${t}.` : `Left hand has ${t}.`) + ' Now the right.';
+// Up to four hands. Split aces get one card each and stop, unless that card is another ace.
+const MAXHANDS = 4, handName = i => g.hands.length === 2 ? SIDE[i] + ' hand' : 'Hand ' + (i + 1);
+const pairOf = h => g.hands.length < MAXHANDS && h.c.length === 2 && worth(h.c[0]) === worth(h.c[1]);
+const settled = h => total(h.c) === 21 || (!!h.ace && !pairOf(h));
+const skip = () => { while (g.at < g.hands.length && settled(cur())) g.at++; return g.at < g.hands.length; };
+function next() {                                  // this hand is finished: on to the next one, or over to Gus
+  const h = cur(), t = total(h.c), was = handName(g.at); g.at++;
+  if (skip()) g.msg = (t > 21 ? `${was} busts with ${t}.` : `${was} has ${t}.`) + (g.hands.length === 2 ? ' Now the right.' : ` Now hand ${g.at + 1}.`);
   else gusPlays();
 }
 function hit() { cur().c.push(g.deck.pop()); if (total(cur().c) >= 21) next(); }
@@ -253,12 +258,12 @@ const freeDouble = h => !!g.free && h.c.length === 2 && !h.c.some(c => c[0] === 
 const freeSplit = h => !!g.free && h.c[0][0] === h.c[1][0] && worth(h.c[0]) !== 10;
 function double() { const h = cur(), k = size(h); if (freeDouble(h)) h.free = (h.free || 0) + k; else { g.chips -= k; h.stake += k; } h.c.push(g.deck.pop()); next(); }
 const worth = c => c[0] === 'A' ? 11 : +c[0] || 10;
-const canSplit = () => g.phase === 'play' && g.hands.length === 1 && cur().c.length === 2 && worth(cur().c[0]) === worth(cur().c[1]);
+const canSplit = () => g.phase === 'play' && pairOf(cur());
 function split() {
-  const h = cur(), aces = h.c[0][0] === 'A', gift = freeSplit(h); if (!gift) g.chips -= h.stake;
-  g.hands = h.c.map((c, i) => gift && i ? { c: [c], stake: 0, free: h.stake } : { c: [c], stake: h.stake }); for (const x of g.hands) x.c.push(g.deck.pop());
-  g.msg = 'Left hand first.';
-  if (aces) { g.at = 2; gusPlays(); } else if (total(cur().c) === 21) next();
+  const h = cur(), k = size(h), ace = h.c[0][0] === 'A', gift = freeSplit(h); if (!gift) g.chips -= k;
+  const a = { c: [h.c[0]], stake: h.stake, free: h.free || 0, ace }, b = { c: [h.c[1]], stake: gift ? 0 : k, free: gift ? k : 0, ace };
+  g.hands.splice(g.at, 1, a, b); for (const x of [a, b]) x.c.push(g.deck.pop());
+  if (skip()) g.msg = g.hands.length === 2 ? g.at ? 'Now the right hand.' : 'Left hand first.' : `Playing hand ${g.at + 1} of ${g.hands.length}.`; else gusPlays();
 }
 function gusPlays() {
   if (g.hands.some(h => total(h.c) <= 21)) while (total(g.dealer) < 17) g.dealer.push(g.deck.pop());
@@ -274,7 +279,7 @@ function gusPlays() {
     else finish(paid, `Tie at ${p}. Bet returned.`, 'push');
   } else {
     const up = paid - staked(), [a, b] = g.hands.map(h => h.res), end = up > 0 ? `You win ${n(up)}.` : up < 0 ? `You lose ${n(-up)}.` : 'You break even.';
-    finish(paid, (p22 ? 'Gus busts with 22, so it\'s a push. ' : d > 21 ? `Gus busts with ${d}. ` : '') + (a === b ? `Both hands ${{ busts: 'bust', wins: 'win', loses: 'lose', ties: 'tie' }[a]}. ` : `Left ${a}, right ${b}. `) + end, p22 ? up < 0 ? 'lose' : 'p22' : d > 21 ? 'dead' : up > 0 ? 'win' : up < 0 ? 'lose' : 'push');
+    finish(paid, (p22 ? 'Gus busts with 22, so it\'s a push. ' : d > 21 ? `Gus busts with ${d}. ` : '') + (g.hands.length > 2 ? [['wins', 'won'], ['ties', 'pushed'], ['loses', 'lost'], ['busts', 'busted']].map(([k, w]) => [g.hands.filter(h => h.res === k).length, w]).filter(x => x[0]).map(x => x.join(' ')).join(', ') + '. ' : a === b ? `Both hands ${{ busts: 'bust', wins: 'win', loses: 'lose', ties: 'tie' }[a]}. ` : `Left ${a}, right ${b}. `) + end, p22 ? up < 0 ? 'lose' : 'p22' : d > 21 ? 'dead' : up > 0 ? 'win' : up < 0 ? 'lose' : 'push');
   }
 }
 
@@ -330,28 +335,32 @@ function make(c, down) {
 }
 function face(e, c) { const f = e.querySelector('.face'), s = c[1] + '\uFE0E'; f.classList.toggle('red', '\u2665\u2666'.includes(c[1])); f.innerHTML = `<span>${c[0]}</span><span class="s">${s}</span><span class="big">${s}</span>`; e.setAttribute('aria-label', label(c)); }
 const spread = (es, mid, y, size, gap, room) => { const k = es.length, a = Math.min(gap, room / Math.max(1, k - 1)), w = 100 * size + a * (k - 1), x = mid - w / 2; es.forEach((e, i) => e.style.transform = `translate(${x + a * i}px, ${y}px) rotate(${size < 1 ? 0 : (i - (k - 1) / 2) * 1.6}deg) scale(${size})`); return [x, w]; };
+const PT = ['pt', 'pt2', 'pt3', 'pt4'], BS = ['betstack', 'betstack2', 'betstack3', 'betstack4'];
+// Split layouts: [middle of each hand], top, card size, gap, spare width, total's top, total's size
+const LAY = { 2: [[-52, 182], 484, .84, 42, 118, 572, 1], 3: [[-84, 68, 220], 492, .72, 32, 64, 564, .9], 4: [[-100, 14, 128, 242], 498, .62, 25, 40, 556, .82] };
 function arrange() {
-  const two = el.p.length > 1, [dx] = spread(el.d, 0, 314, .8, 88, 250); $('dt').style.transform = `translate(${Math.max(dx - 62, -217)}px, 350px)`;
-  el.p.forEach((es, i) => { const [x, w] = two ? spread(es, i ? 182 : -52, 484, .84, 42, 118) : spread(es, 34, 486, 1, 62, 240); $(i ? 'pt2' : 'pt').style.transform = two ? `translate(${x - 14}px, 572px)` : `translate(${x + w + 14}px, 540px)`; });
+  const [dx] = spread(el.d, 0, 314, .8, 88, 250), L = LAY[el.p.length]; $('dt').style.transform = `translate(${Math.max(dx - 62, -217)}px, 350px)`;
+  el.p.forEach((es, i) => { const [x, w] = L ? spread(es, L[0][i], ...L.slice(1, 5)) : spread(es, 34, 486, 1, 62, 240); $(PT[i]).style.transform = L ? `translate(${x - 14}px, ${L[5]}px) scale(${L[6]})` : `translate(${x + w + 14}px, 540px)`; });
 }
 function totals(hole) {
   const live = g.phase === 'play' && g.hands.length > 1;
-  for (const [id, h, w] of [['pt', (g.hands[0] || { c: [] }).c.slice(0, el.p[0].length), 'You have '], ['pt2', el.p[1] ? g.hands[1].c.slice(0, el.p[1].length) : [], 'Right hand has '], ['dt', g.dealer.slice(0, hole ? 1 : el.d.length), 'Gus shows ']]) { const t = total(h); $(id).hidden = !h.length; $(id).textContent = t; $(id).setAttribute('aria-label', w + t); $(id).classList.toggle('bust', t > 21); }
-  el.p.forEach((es, i) => { const off = live && i !== g.at; es.forEach(e => e.classList.toggle('off', off)); $(i ? 'pt2' : 'pt').classList.toggle('now', live && !off); });
+  for (const [id, h, w] of [...PT.map((id, i) => [id, el.p[i] && g.hands[i] ? g.hands[i].c.slice(0, el.p[i].length) : [], g.hands.length > 1 ? handName(i) + ' has ' : 'You have ']), ['dt', g.dealer.slice(0, hole ? 1 : el.d.length), 'Gus shows ']]) { const t = total(h); $(id).hidden = !h.length; $(id).textContent = t; $(id).setAttribute('aria-label', w + t); $(id).classList.toggle('bust', t > 21); }
+  el.p.forEach((es, i) => { const off = live && i !== g.at; es.forEach(e => e.classList.toggle('off', off)); $(PT[i]).classList.toggle('now', live && !off); });
 }
-const spots = () => g.hands.length > 1 ? [[SPOT[0] - 31, SPOT[1]], [SPOT[0] + 31, SPOT[1]]] : [SPOT];
+const spots = () => { const [x, y] = SPOT, k = g.hands.length; return k < 2 ? [SPOT] : k === 2 ? [[x - 31, y], [x + 31, y]] : [[x - 31, y - 16, .84], [x + 31, y - 16, .84], [x - 31, y + 24, .84], [x + 31, y + 24, .84]].slice(0, k); };
+const place = (f, list) => BS.forEach((id, i) => { const at = list[i]; if (at) f(id, at, at[2] || 1, 1); else jump(id, SPOT, 1, 0); });
 const brief = a => a >= 1e6 ? +(a / 1e6).toFixed(2) + 'M' : a >= 1000 ? +(a / 1000).toFixed(1) + 'K' : String(a);
 function sideSpots() {
   const betting = (g.phase === 'bet' || g.phase === 'done') && !busy, live = busy || g.phase === 'play', done = live && shownSides; if (!betting) aim = 'main'; $('room').classList.toggle('pick', betting && aim !== 'main' || betting && sideTotal() > 0); $('spot-main').classList.toggle('aim', aim === 'main'); $('spot-main').disabled = !betting;
   for (const k in SPOTS) { const e = $('spot-' + k), a = g.sb[k], w = done && g.sres && g.sres[k]; e.disabled = !betting; e.classList.toggle('aim', betting && aim === k); e.classList.toggle('hit', !!w); e.classList.toggle('gone', !!(done && a && !w)); const v = a ? `<svg viewBox="0 0 200 160">${pile(breakdown(a).flatMap(([c, k]) => Array(Math.min(k, 3)).fill(c)).slice(0, k === 'kb' ? 1 : 2), 100)}</svg>` : ''; if (e.dataset.v !== String(a)) { e.dataset.v = a; e.querySelector('.pileup').innerHTML = v; } e.querySelector('i').textContent = a ? '' : { kb: 'to 1000x', pp: 'to 25x', tp: 'to 100x' }[k]; e.querySelector('em').textContent = done && a ? w ? '+' + brief(w - a) : '' : a ? brief(a) : ''; e.setAttribute('aria-label', `${SPOTS[k]} side bet, ${a ? n(a) + ' on it' : 'empty'}`); }
 }
 const lammer = h => h && h.free ? `<b class="lam"${h.free > g.bet ? ' style="font-size:12px;padding:5px 0 6px">FREE x2' : '>FREE'}</b>` : '';
-function stakes(list) { const hs = g.phase === 'play' || busy ? g.hands : []; $('betstack').innerHTML = (list[0] ? one(list[0]) : '') + lammer(hs[0]); $('betstack2').innerHTML = (list[1] ? one(list[1]) : '') + lammer(hs[1]); $('bet').textContent = n(list.reduce((a, b) => a + b, 0) + (g.phase === 'play' || busy ? 0 : sideTotal())); }
+function stakes(list) { const hs = g.phase === 'play' || busy ? g.hands : []; BS.forEach((id, i) => $(id).innerHTML = (list[i] ? one(list[i]) : '') + lammer(hs[i])); $('bet').textContent = n(list.reduce((a, b) => a + b, 0) + (g.phase === 'play' || busy ? 0 : sideTotal())); }
 async function give(w, i, down, h = 0) {
   const e = make((w === 'p' ? g.hands[h].c : g.dealer)[i], down); e.style.transition = 'none'; e.style.transform = 'translate(250px, 290px) rotate(28deg) scale(.7)'; $('cards').append(e); e.offsetWidth; e.style.transition = '';
   (w === 'p' ? el.p[h] : el.d).push(e); sfx.card(); arrange(); await wait(250);
 }
-function sweep() { for (const e of cards()) { e.style.transform = 'translate(-330px, 280px) rotate(-30deg) scale(.6)'; e.style.opacity = 0; setTimeout(() => e.remove(), 320); } el = { p: [[]], d: [] }; $('pt').hidden = $('pt2').hidden = $('dt').hidden = true; }
+function sweep() { for (const e of cards()) { e.style.transform = 'translate(-330px, 280px) rotate(-30deg) scale(.6)'; e.style.opacity = 0; setTimeout(() => e.remove(), 320); } el = { p: [[]], d: [] }; for (const id of [...PT, 'dt']) $(id).hidden = true; }
 
 function meters() { $('chips').textContent = n(shown()); $('bank').innerHTML = many(shown()); }
 const twice = () => { const kb = Math.min(SIDEMAX, g.sb.kb * 2), pp = Math.min(SIDEMAX, g.sb.pp * 2), tp = Math.min(SIDEMAX, g.sb.tp * 2); return { bet: g.bet * 2, kb, pp, tp, sum: g.bet * 2 + kb + pp + tp }; };
@@ -359,12 +368,12 @@ function ui() {
   const live = g.phase === 'play', betting = g.phase === 'bet' || g.phase === 'done';
   const have = g.chips - coinHold;
   if (betting && !flipping) { g.bet = Math.min(g.bet, have); let left = have - g.bet; for (const k in g.sb) { g.sb[k] = Math.min(g.sb[k], SIDEMAX, left); left -= g.sb[k]; } } sideSpots(); const all = g.bet + sideTotal();
-  if (!busy) { $('msg').textContent = g.msg; stakes(live ? g.hands.map(h => h.stake) : [g.bet]); const at = live ? spots() : [SPOT]; jump('betstack', at[0]); jump('betstack2', at[1] || SPOT, 1, at[1] ? 1 : 0); }
+  if (!busy) { $('msg').textContent = g.msg; stakes(live ? g.hands.map(h => h.stake) : [g.bet]); place(jump, live ? spots() : [SPOT]); }
   meters();
   $('betting').hidden = !(betting && !busy); $('over').hidden = !(g.phase === 'lost' && !busy); $('playing').hidden = !(busy || live);
-  $('hit').disabled = $('stand').disabled = busy; const h = live && cur(); const fd = !busy && h && freeDouble(h), fs = !busy && canSplit() && freeSplit(h);
-  $('double').disabled = busy || !h || h.c.length !== 2 || (!fd && have < size(h)); $('double').textContent = fd ? 'Free double' : 'Double'; $('double').classList.toggle('gift', !!fd);
-  $('split').hidden = busy || !canSplit(); $('split').disabled = !fs && have < (h ? h.stake : 0); $('split').textContent = fs ? 'Free split' : 'Split'; $('split').classList.toggle('gift', !!fs);
+  $('stand').disabled = busy; const h = live && cur(); $('hit').disabled = busy || !!(h && h.ace); const fd = !busy && h && freeDouble(h), fs = !busy && canSplit() && freeSplit(h);
+  $('double').disabled = busy || !h || !!h.ace || h.c.length !== 2 || (!fd && have < size(h)); $('double').textContent = fd ? 'Free double' : 'Double'; $('double').classList.toggle('gift', !!fd);
+  $('split').hidden = busy || !canSplit(); $('split').disabled = !fs && have < (h ? size(h) : 0); $('split').textContent = fs ? 'Free split' : 'Split'; $('split').classList.toggle('gift', !!fs);
   $('room').classList.toggle('fb', !!g.free); $('arctext').textContent = g.free ? 'BLACKJACK 3 TO 2 \u00b7 22 PUSHES' : 'BLACKJACK PAYS 3 TO 2';
   for (const [id, f] of [['mreg', false], ['mfree', true]]) { $(id).disabled = !(betting && !busy); $(id).setAttribute('aria-pressed', !!g.free === f); }
   document.querySelectorAll('[data-add]').forEach(b => { const v = +b.dataset.add; b.disabled = all + v > have || (aim !== 'main' && g.sb[aim] + v > SIDEMAX); b.hidden = v >= 5000 && v > have || (aim !== 'main' && v > SIDEMAX); });
@@ -374,7 +383,7 @@ function ui() {
   save();
 }
 function still() {                                 // put everything where it belongs with no animation (page load, refresh)
-  $('cards').replaceChildren(); $('pt2').hidden = true; const live = g.phase === 'play';
+  $('cards').replaceChildren(); const live = g.phase === 'play';
   el = { p: g.hands.length ? g.hands.map(h => h.c.map(c => make(c))) : [[]], d: g.dealer.map((c, i) => make(c, live && i === 1)) }; $('cards').append(...el.d, ...el.p.flat()); arrange(); totals(live);
   jump('bank', RAIL); jump('paystack', HOUSE, .6, 0); if (live) { mood('idle'); quip('play'); } else react(); ui();
 }
@@ -385,7 +394,7 @@ async function settle() {
   if (wins > 0) { $('paystack').innerHTML = one(wins); jump('paystack', HOUSE, .6, 0); await wait(120); put('paystack', [SPOT[0] - 74, SPOT[1] - 4]); await wait(650); sfx.chip(); }
   else await wait(500);
   const go = (id, back) => back ? put(id, RAIL, 1, 0) : put(id, HOUSE, .5, 0), split2 = g.hands.length > 1;
-  go('betstack', split2 ? g.hands[0].paid : g.paid); if (split2) go('betstack2', g.hands[1].paid); if (wins > 0) put('paystack', RAIL, 1, 0);
+  if (split2) g.hands.forEach((h, i) => go(BS[i], h.paid)); else go('betstack', g.paid); if (wins > 0) put('paystack', RAIL, 1, 0);
   await wait(420); handHold = 0; meters(); await wait(380); $('pop').className = win ? '' : up ? 'bad' : 'meh';
 }
 // Side bets settle as soon as the cards are out, before the hand is played.
@@ -397,9 +406,9 @@ async function act(fn) {
   if (busy || performance.now() < lock) return;
   busy = true; audio(); const newHand = fn === deal, chipsNow = () => g.hands.map(h => h.stake + '+' + (h.free || 0)).join(), was = chipsNow(), gifts = () => g.hands.reduce((t, h) => t + (h.free || 0), 0), hadGift = newHand ? 0 : gifts();
   if (newHand) { sweep(); mood('idle'); }
-  fn(); if (newHand) { sideHold = g.sres.pay; shownSides = false; } save(); handHold = g.phase === 'play' ? 0 : g.paid;
-  if (fn === split) { const [a, b] = el.p[0]; el.p = [[a], [b]]; arrange(); $('pt').hidden = true; quip('split'); jump('betstack2', SPOT, 1, 1); }
-  if (newHand || was !== chipsNow()) { stakes(g.hands.map(h => h.stake)); spots().forEach((at, i) => put(i ? 'betstack2' : 'betstack', at)); if (newHand) jump('betstack2', SPOT, 1, 0); sfx.chip(); }
+  const from = g.at; fn(); if (newHand) { sideHold = g.sres.pay; shownSides = false; } save(); handHold = g.phase === 'play' ? 0 : g.paid;
+  if (fn === split) { const [a, b] = el.p[from]; el.p.splice(from, 1, [a], [b]); arrange(); for (const id of PT) $(id).hidden = true; quip('split'); jump(BS[g.hands.length - 1], SPOT, 1, 1); }
+  if (newHand || was !== chipsNow()) { stakes(g.hands.map(h => h.stake)); place(put, spots()); sfx.chip(); }
   ui(); if (gifts() > hadGift && !newHand) quip('gift');
   if (newHand) { $('msg').textContent = 'Cards are coming.'; $('bubble').textContent = 'Good luck.'; await wait(200); await give('p', 0); await give('d', 0); await give('p', 1); await give('d', 1, true); totals(true); await sideShow(); }
   if (fn === split) await wait(380);
